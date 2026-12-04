@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { COURTS, GAMES, cityById, courtById } from '../data/sample.js'
 import { countCourtFilters, countGameFilters, filterCourts, filterGames, inSearchArea } from '../lib/filters.js'
@@ -6,10 +6,10 @@ import { useSearch } from '../lib/search.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
 import SearchArea from '../components/SearchArea.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
-const CourtMap = lazy(() => import('../components/CourtMap.jsx'))
 import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { Sheet } from '../components/Controls.jsx'
 import { FilterIcon } from '../components/Icons.jsx'
+import SafeMap from '../components/SafeMap.jsx'
 
 const upcomingCount = (courtId) => GAMES.filter((g) => g.court === courtId).length
 
@@ -77,9 +77,7 @@ export default function Explore() {
       {isDesktop && (
         <div className="explore-map">
           <div className="map-box">
-            <Suspense fallback={null}>
-              <CourtMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
-            </Suspense>
+            <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
             <span className="map-label">
               {city.name} · {search.areas.length ? search.areas.join(', ') : 'all areas'}
             </span>

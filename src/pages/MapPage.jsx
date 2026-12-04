@@ -1,10 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { COURTS, GAMES, cityById, courtById } from '../data/sample.js'
 import { inSearchArea } from '../lib/filters.js'
 import { useSearch } from '../lib/search.jsx'
 import SearchArea from '../components/SearchArea.jsx'
-const CourtMap = lazy(() => import('../components/CourtMap.jsx'))
+import SafeMap from '../components/SafeMap.jsx'
 
 export default function MapPage() {
   const search = useSearch()
@@ -22,9 +22,7 @@ export default function MapPage() {
     <div className="page">
       <SearchArea />
       <div className="map-box">
-        <Suspense fallback={null}>
-          <CourtMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
-        </Suspense>
+        <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
       </div>
       {picked ? (
         <div className="card">
