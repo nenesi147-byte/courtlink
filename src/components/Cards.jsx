@@ -1,0 +1,47 @@
+import { Link } from 'react-router-dom'
+import { courtById } from '../data/sample.js'
+
+export function GameCard({ game, showCourt = true }) {
+  const court = courtById(game.court)
+  const full = game.open <= 0
+  const teenOk = game.age === 'Open to 13 and over'
+  return (
+    <Link className="card" to={`/games/${game.id}`}>
+      <span className="card-top">
+        <span className="card-when">
+          {game.day}, {game.time}
+        </span>
+        <span className={full ? 'pill pill-closed' : 'pill pill-warm'}>{full ? 'Full' : `${game.open} of ${game.total} open`}</span>
+      </span>
+      <span className="card-title">
+        {game.format} · {game.skill}
+      </span>
+      {showCourt && court && (
+        <span className="card-sub">
+          {court.name}, {court.area}
+        </span>
+      )}
+      <span className="chip-row">
+        <span className="pill">{game.cost}</span>
+        {court && <span className="pill">{court.type}</span>}
+        <span className={teenOk ? 'pill pill-ink' : 'pill'}>{game.age}</span>
+      </span>
+    </Link>
+  )
+}
+
+export function CourtCard({ court, cityName, upcoming }) {
+  return (
+    <Link className="card" to={`/courts/${court.id}`}>
+      <span className="card-top">
+        <span className="card-title">{court.name}</span>
+        <span className="pill pill-ink">{court.type}</span>
+      </span>
+      <span className="card-sub">
+        {court.area}, {cityName} · {court.cost}
+      </span>
+      <span className="card-meta">{court.facilities.join(', ')}</span>
+      <span className="card-when">{upcoming ? `${upcoming} upcoming ${upcoming === 1 ? 'game' : 'games'}` : 'No games scheduled yet'}</span>
+    </Link>
+  )
+}
