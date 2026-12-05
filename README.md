@@ -75,6 +75,17 @@ The code lives on GitHub. Cloudflare Pages watches this repository and rebuilds 
 
 Supabase project `courtlink` (London region). Tables: `countries`, `regions` (states), `cities`, `courts`, `games`, `profiles` (public) and `private_profiles` (owner only). Row level security is on for every table. Sign up rules live in the `private.handle_new_user` trigger. The `keep-awake` job makes a small request every 6 hours so the free project isn't paused for inactivity.
 
+## Backups
+
+Supabase's free plan keeps no backups, so a GitHub Actions job (`.github/workflows/backup.yml`) copies the database every night at 02:23 UTC and keeps the last 30 copies under the repository's Actions tab, in the run for each night. It can also be started by hand there ("Nightly database backup", Run workflow).
+
+- Each copy holds four files: the structure of the `public` and `private` schemas, all their data, the accounts (`auth.users` and `auth.identities`), and a list of scheduled jobs.
+- This repository is public, so each copy is locked with the `BACKUP_PASSPHRASE` secret before upload. Without it the file can't be opened, and if it's lost, so are the backups. Keep it in a password manager.
+- Not included: court photos (Supabase Storage) and the vault secrets (push notification keys and the webhook secret). After a restore into a new project these are made again.
+- GitHub pauses scheduled jobs in a public repository after 60 days without any commits, and emails the owner. Re-enable it from the Actions tab.
+
+To open a copy: download it from the run, then `gpg -d courtlink-backup-DATE.tar.gz.gpg | tar -xz` and type the passphrase. To restore into an empty Supabase project, run the files in order with `psql`: `1-structure.sql`, then `3-accounts.sql`, then `2-data.sql`.
+
 ## For a developer
 
 ```sh

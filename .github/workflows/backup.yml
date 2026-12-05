@@ -1,0 +1,90 @@
+# Nightly backup of CourtLink's database, for free.
+#
+# Supabase's free plan keeps no backups, so this copies the database every night and keeps
+# 30 days of copies here as workflow files ("artifacts"). This repository is public, so every
+# copy is locked with a passphrase (AES256) before upload; without the passphrase the files are
+# unreadable. Restoring is described in the README under "Backups".
+#
+# Needs two repository secrets (Settings, Secrets and variables, Actions):
+#   SUPABASE_DB_URL     the Session pooler connection string from Supabase, with the database password in it
+#   BACKUP_PASSPHRASE   a long passphrase that only the owner keeps
+
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: '23 2 * * *' # 02:23 UTC, 03:23 in Lagos
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets first."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::BACKUP_PASSPHRASE is too short. Use at least 16 characters."
+            exit 1
+          fi
+
+      - name: Install the PostgreSQL 17 tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Copy the database
+        run: |
+          set -euo pipefail
+          PG=/usr/lib/postgresql/17/bin
+          day=$(date -u +%Y-%m-%d)
+          dir="courtlink-backup-$day"
+          mkdir "$dir"
+          # Tables, functions, rules and permissions of CourtLink's own schemas.
+          $PG/pg_dump "$SUPABASE_DB_URL" --schema-only --no-owner --schema=public --schema=private > "$dir/1-structure.sql"
+          # Everything stored in those tables.
+          $PG/pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --schema=public --schema=private > "$dir/2-data.sql"
+          # Accounts (email, scrambled password, sign in methods), which live in Supabase's auth schema.
+          $PG/pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --table=auth.users --table=auth.identities > "$dir/3-accounts.sql"
+          # Scheduled jobs (keep-awake and others), as a list to recreate by hand if needed.
+          $PG/psql "$SUPABASE_DB_URL" -At -c "select jobname || ' | ' || schedule || ' | ' || command from cron.job order by jobname" > "$dir/4-scheduled-jobs.txt" || echo "(could not read scheduled jobs)" > "$dir/4-scheduled-jobs.txt"
+          # A quick sanity check: the copy must contain the main tables.
+          for t in public.courts public.games public.profiles public.cities; do
+            grep -q "COPY $t " "$dir/2-data.sql" || { echo "::error::$t is missing from the copy"; exit 1; }
+          done
+          grep -q "COPY auth.users " "$dir/3-accounts.sql" || { echo "::error::accounts are missing from the copy"; exit 1; }
+          wc -c "$dir"/*
+          tar -czf "$dir.tar.gz" "$dir"
+          rm -rf "$dir"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$dir.tar.gz.gpg" "$dir.tar.gz"
+          rm "$dir.tar.gz"
+          echo "BACKUP_FILE=$dir.tar.gz.gpg" >> "$GITHUB_ENV"
+          ls -l "$dir.tar.gz.gpg"
+
+      - name: Keep the locked copy for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
