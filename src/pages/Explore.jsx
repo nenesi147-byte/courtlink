@@ -45,6 +45,12 @@ function ExploreReady() {
       },
       { replace: true }
     )
+
+  // A link that already has a court search in it opens on the Courts list.
+  useEffect(() => {
+    if (query && search.tab !== 'courts') search.setTab('courts')
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const view = placeView(data, search.place)
   const placeKey = `${search.country}/${search.region}/${search.city}`
 
