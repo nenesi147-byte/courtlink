@@ -10,7 +10,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 
 ## What CourtLink keeps
 
-- **Your account:** your email address, your password (stored scrambled, so nobody can read it, including us), your display name and your date of birth.
+- **Your account:** your email address, your password (stored scrambled, so nobody can read it, including us), your display name and your date of birth. If you continue with Google instead of a password, Google tells CourtLink your name, email address and the link to your Google profile picture. CourtLink doesn't show that picture anywhere.
 - **For players under 18:** a parent or guardian's email address, and whether they approved the account.
 - **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
@@ -57,7 +57,7 @@ These services handle information so CourtLink can work:
 - **Brevo** sends CourtLink's emails: confirmations, password resets and parent approvals.
 - **OpenFreeMap** provides the map images. Your browser loads them directly, so OpenFreeMap receives your IP address.
 - **Your browser's notification service**, such as Google, Apple or Mozilla, delivers notifications if you turn them on.
-- **Google** is asked for a location when someone pastes a Google Maps link while adding a court. Directions links open Google Maps.
+- **Google** signs you in if you choose "Continue with Google". It's also asked for a location when someone pastes a Google Maps link while adding a court, and directions links open Google Maps.
 - **WhatsApp** receives a game's link only if you choose to share it there.
 
 ## Where your information is processed

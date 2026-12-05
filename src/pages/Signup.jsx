@@ -6,6 +6,7 @@ import { ageFrom } from '../lib/dates.js'
 import { Field, FormError } from '../components/Form.jsx'
 import { safeNext } from './Login.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import GoogleButton from '../components/GoogleButton.jsx'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
 
@@ -114,6 +115,7 @@ export default function Signup() {
     <div className="page page-narrow">
       <h1 className="page-title">Create your account</h1>
       <p className="muted">Free, for players aged 13 and over.</p>
+      <GoogleButton />
       <form className="card form" onSubmit={submit} noValidate>
         <Field label="Name other players see" help="First name and last initial, like Kofi B. Players under 18 show their first name only." error={errors.name}>
           {(p) => <input {...p} autoComplete="nickname" maxLength={40} value={form.name} onChange={set('name')} />}

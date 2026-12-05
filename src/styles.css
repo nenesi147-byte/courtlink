@@ -2080,3 +2080,43 @@ input[type='file']:focus-visible + .file-button,
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ---------- Google sign-in ---------- */
+
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #747775;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-weight: 600;
+}
+[data-theme='dark'] .btn-google {
+  background: #131314;
+  color: #e3e3e3;
+  border-color: #8e918f;
+}
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tx2);
+  font-size: 13px;
+}
+.or-line::before,
+.or-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ln);
+}

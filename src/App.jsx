@@ -20,6 +20,7 @@ import EditProfile from './pages/EditProfile.jsx'
 import PlayerPage from './pages/PlayerPage.jsx'
 import Rules from './pages/Rules.jsx'
 import Legal from './pages/Legal.jsx'
+import FinishSignup from './pages/FinishSignup.jsx'
 import AdminReports from './pages/AdminReports.jsx'
 import CreateGame from './pages/CreateGame.jsx'
 import Inbox from './pages/Inbox.jsx'
@@ -55,6 +56,7 @@ export default function App() {
             <Route path="profile/edit" element={<EditProfile />} />
             <Route path="players/:id" element={<PlayerPage />} />
             <Route path="rules" element={<Rules />} />
+            <Route path="finish-signup" element={<FinishSignup />} />
             <Route path="terms" element={<Legal page="terms" />} />
             <Route path="privacy" element={<Legal page="privacy" />} />
             <Route path="admin/reports" element={<AdminReports />} />

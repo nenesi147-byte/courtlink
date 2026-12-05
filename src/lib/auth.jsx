@@ -139,6 +139,33 @@ export function AuthProvider({ children }) {
         return data
       },
 
+      // Google sign-in. New Google accounts come back without a profile and finish signing up first.
+      async signInWithGoogle() {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: `${window.location.origin}/finish-signup` },
+        })
+        if (error) throw new Error("Google sign-in isn't available right now. Use your email instead.")
+      },
+
+      // Signed in (through Google) but hasn't finished signing up yet.
+      needsFinish: Boolean(userId) && loadedFor === userId && !profile,
+
+      async completeSignup({ displayName, dateOfBirth, parentContact, homeRegion, homeCity, homeArea }) {
+        const { error } = await supabase.rpc('complete_signup', {
+          p_display_name: displayName,
+          p_date_of_birth: dateOfBirth,
+          p_home_region: homeRegion || null,
+          p_home_city: homeCity || null,
+          p_home_area: homeArea || null,
+          p_parent_contact: parentContact || null,
+          p_terms_accepted: true,
+          p_terms_version: TERMS_VERSION,
+        })
+        if (error) throw new Error(friendlyAuthError(error))
+        await loadProfile(userId)
+      },
+
       async signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error

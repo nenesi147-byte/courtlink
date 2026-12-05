@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { friendlyAuthError, useAuth } from '../lib/auth.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import GoogleButton from '../components/GoogleButton.jsx'
 
 // Only allow going back to a page on this site after logging in.
 export function safeNext(params) {
@@ -59,6 +60,7 @@ export default function Login() {
   return (
     <div className="page page-narrow">
       <h1 className="page-title">Log in</h1>
+      <GoogleButton />
       <form className="card form" onSubmit={submit} noValidate>
         <Field label="Email">
           {(p) => <input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />}

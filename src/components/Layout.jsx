@@ -6,6 +6,7 @@ import { useInbox } from '../lib/inbox.jsx'
 import { initialsOf } from './ProfileCard.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import TermsGate from './TermsGate.jsx'
+import FinishGuard from './FinishGuard.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
 const DESKTOP_LINKS = [
@@ -79,7 +80,9 @@ export default function Layout() {
       </header>
 
       <main className="main">
-        <Outlet />
+        <FinishGuard>
+          <Outlet />
+        </FinishGuard>
       </main>
 
       <StorageNotice />
