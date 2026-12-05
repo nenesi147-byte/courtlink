@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { PUSH_ERRORS, permission, pushSupport, thisDeviceSubscription, turnOff, turnOn } from '../lib/push.js'
 import { Switch } from './Controls.jsx'
 
-const DEFAULTS = { messages: true, requests: true, answers: true, cancellations: true }
+const DEFAULTS = { messages: true, requests: true, answers: true, cancellations: true, reminders: true }
 
 // Turn notifications on or off for this device, and choose what you hear about.
 export default function NotificationSettings() {
@@ -24,7 +24,7 @@ export default function NotificationSettings() {
       .catch(() => active && setDeviceOn(false))
     supabase
       .from('notification_prefs')
-      .select('messages, requests, answers, cancellations')
+      .select('messages, requests, answers, cancellations, reminders')
       .maybeSingle()
       .then(({ data }) => active && setPrefs(data || DEFAULTS))
     return () => {
@@ -56,6 +56,7 @@ export default function NotificationSettings() {
       p_requests: next.requests,
       p_answers: next.answers,
       p_cancellations: next.cancellations,
+      p_reminders: next.reminders,
     })
     if (e) {
       setPrefs(prefs)
@@ -127,6 +128,12 @@ export default function NotificationSettings() {
             )}
             <Switch on={prefs.answers} onChange={(v) => savePref('answers', v)} label="Answers to my requests" />
             <Switch on={prefs.cancellations} onChange={(v) => savePref('cancellations', v)} label="Games I asked to join being cancelled" />
+            <Switch
+              on={prefs.reminders !== false}
+              onChange={(v) => savePref('reminders', v)}
+              label="Reminders before my games"
+              description="About an hour before a game you're organizing or playing in."
+            />
           </>
         )}
       </div>
