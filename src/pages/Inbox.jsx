@@ -63,7 +63,7 @@ export default function Inbox() {
   const open = useMatch('/inbox/:id')
   const openId = open?.params.id
   // An open chat sets its own title.
-  useTitle(open ? undefined : 'Inbox')
+  useTitle(open && auth.user && !auth.isTeen ? undefined : 'Inbox')
 
   if (!auth.ready) return null
   if (!auth.user) {
