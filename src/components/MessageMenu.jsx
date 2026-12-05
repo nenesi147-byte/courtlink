@@ -55,20 +55,41 @@ function Popover({ anchor, title, detail, items, onClose, alignRight }) {
     closeRef.current = onClose
   })
 
-  // Below the message if it fits, otherwise above, and always inside the window.
+  // Below the message if it fits, otherwise above, and always inside the window. It follows
+  // the message when the chat or the page scrolls, and closes once the message is out of view.
   useLayoutEffect(() => {
-    if (!anchor || !panel.current) return
-    const a = anchor.getBoundingClientRect()
-    const p = panel.current.getBoundingClientRect()
-    const fitsBelow = a.bottom + 6 + p.height <= window.innerHeight - 8
-    const top = fitsBelow ? a.bottom + 6 : Math.max(8, a.top - 6 - p.height)
-    const wanted = alignRight ? a.right - p.width : a.left
-    const left = Math.min(Math.max(8, wanted), window.innerWidth - p.width - 8)
-    setPos({ top, left })
+    if (!anchor) return
+    let frame = 0
+    const place = () => {
+      frame = 0
+      if (!panel.current || !anchor.isConnected) return closeRef.current()
+      const a = anchor.getBoundingClientRect()
+      const box = anchor.closest('.messages')?.getBoundingClientRect()
+      const top = box ? Math.max(box.top, 0) : 0
+      const bottom = box ? Math.min(box.bottom, window.innerHeight) : window.innerHeight
+      if (a.bottom < top || a.top > bottom) return closeRef.current()
+      const p = panel.current.getBoundingClientRect()
+      const fitsBelow = a.bottom + 6 + p.height <= window.innerHeight - 8
+      const y = fitsBelow ? a.bottom + 6 : Math.max(8, a.top - 6 - p.height)
+      const wanted = alignRight ? a.right - p.width : a.left
+      const x = Math.min(Math.max(8, wanted), window.innerWidth - p.width - 8)
+      setPos({ top: y, left: x })
+    }
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(place)
+    }
+    place()
+    window.addEventListener('scroll', later, true)
+    window.addEventListener('resize', later)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', later, true)
+      window.removeEventListener('resize', later)
+    }
   }, [anchor, alignRight])
 
-  // Focus the first action. Close on Escape (focus goes back to the message's button), on a
-  // click elsewhere, or when the chat scrolls or the window changes size.
+  // Focus the first action. Close on Escape (focus goes back to the message's button) or on a
+  // click elsewhere.
   useEffect(() => {
     panel.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true })
     const close = () => closeRef.current()
@@ -82,18 +103,11 @@ function Popover({ anchor, title, detail, items, onClose, alignRight }) {
         anchor?.focus?.()
       }
     }
-    const onScroll = (e) => {
-      if (!panel.current?.contains(e.target)) close()
-    }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey, true)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', close)
     return () => {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', close)
     }
   }, [anchor])
 

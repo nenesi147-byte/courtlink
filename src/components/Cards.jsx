@@ -1,13 +1,16 @@
 import { Link } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
 
-export function GameCard({ game, showCourt = true }) {
+// preview: shows the card as it will look, without linking anywhere (used while creating a game).
+export function GameCard({ game, showCourt = true, preview = false }) {
   const { courtById } = useData()
   const court = courtById(game.court)
   const full = game.open <= 0
   const teenOk = game.age === 'Open to 13 and over'
+  const Wrap = preview ? 'div' : Link
+  const wrap = preview ? { className: 'card game-preview' } : { className: 'card', to: `/games/${game.id}` }
   return (
-    <Link className="card" to={`/games/${game.id}`}>
+    <Wrap {...wrap}>
       <span className="card-top">
         <span className="card-when">
           {game.day}, {game.time}
@@ -22,12 +25,13 @@ export function GameCard({ game, showCourt = true }) {
           {court.name}, {court.area}
         </span>
       )}
+      {showCourt && !court && preview && <span className="card-sub muted">No court picked yet</span>}
       <span className="chip-row">
         <span className="pill">{game.cost}</span>
         {court && <span className="pill">{court.typeLabel}</span>}
         <span className={teenOk ? 'pill pill-ink' : 'pill'}>{game.age}</span>
       </span>
-    </Link>
+    </Wrap>
   )
 }
 

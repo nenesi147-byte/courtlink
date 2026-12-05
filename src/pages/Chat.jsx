@@ -79,7 +79,7 @@ async function copyText(text) {
 
 // One text message. Tap shows the full date (or selects it while selecting). Press and hold,
 // right click, or the ⋯ button opens its actions.
-function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, onTap, onMenu, onJump }) {
+function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, onTap, onMenu, onJump }) {
   const more = useRef(null)
   const press = useLongPress((target) => onMenu(m, target))
   const deleted = Boolean(m.deleted_at)
@@ -129,6 +129,7 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
           type="button"
           className="msg-more"
           aria-haspopup="menu"
+          aria-expanded={menuOpen}
           aria-label={`Options for ${mine ? 'your message' : `${name}'s message`} at ${shortTime(at)}`}
           onClick={() => onMenu(m, more.current)}
         >
@@ -632,6 +633,7 @@ function Chat({ id }) {
                 selected={selected.includes(m.id)}
                 expanded={expanded === m.id}
                 flash={flash === m.id}
+                menuOpen={menu?.m.id === m.id}
                 onTap={(x) => (selecting ? toggleSelected(x) : setExpanded((e) => (e === x.id ? null : x.id)))}
                 onMenu={(x, anchor) => {
                   if (selecting) toggleSelected(x)

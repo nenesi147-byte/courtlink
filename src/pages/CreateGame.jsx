@@ -11,6 +11,7 @@ import { addCourtLink } from '../lib/placeView.js'
 import { Field, FormError } from '../components/Form.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import { GameCard } from '../components/Cards.jsx'
 
 const FORMATS = { '1v1': 2, '3v3': 6, '4v4': 8, '5v5': 10 }
 const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
@@ -121,6 +122,30 @@ function CreateForm() {
   const date = form.date || localDate(timeZone, 1)
   const open = Number(form.total) - Number(form.filled)
 
+  // The card players will see, built from the form as it's filled in. Words match the real card.
+  const dayText =
+    date === localDate(timeZone)
+      ? 'Today'
+      : date === localDate(timeZone, 1)
+        ? 'Tomorrow'
+        : new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const timeText = /^\d{2}:\d{2}$/.test(form.time)
+    ? new Date(`1970-01-01T${form.time}:00Z`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+    : 'time to pick'
+  const amount = Math.round(Number(form.amount))
+  const preview = {
+    id: 'preview',
+    court: form.courtId,
+    day: dayText,
+    time: timeText,
+    format: form.format,
+    skill: form.skill,
+    cost: !form.paid ? 'Free' : amount >= 1 ? `${currency}${amount.toLocaleString('en-US')}` : 'Paid',
+    open: Math.max(open || 0, 0),
+    total: Number(form.total) || 0,
+    age: form.age === '13plus' ? 'Open to 13 and over' : 'Adults only',
+  }
+
   // A new format resets the player count to that format's usual size.
   function pickFormat(format) {
     setForm((f) => ({ ...f, format, total: FORMATS[format], filled: Math.min(Number(f.filled) || 1, FORMATS[format] - 1) }))
@@ -168,125 +193,138 @@ function CreateForm() {
   }
 
   return (
-    <div className="page page-narrow">
+    <div className="page page-narrow create-page">
       <h1 className="page-title">Create a game</h1>
-      <form className="card form" onSubmit={submit} noValidate>
-        <div className="field">
-          <span className="label">Where</span>
-          <PlacePicker
-            label="Where"
-            value={place}
-            onChange={(next) => {
-              setPlace(next)
-              set('courtId', '')
-            }}
-          />
-        </div>
-        <Field label="Court" error={errors.court}>
-          {(p) => (
-            <select {...p} value={form.courtId} onChange={(e) => set('courtId', e.target.value)}>
-              <option value="">{courts.length ? 'Choose a court' : 'No courts listed here yet'}</option>
-              {courts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}, {c.area}
-                  {place.city ? '' : `, ${data.placeOf(c).name}`}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <p className="field-help" style={{ marginTop: -6 }}>
-          Court not listed? <Link to={`${addCourtLink(place)}&next=create`}>Add it</Link>
-        </p>
-
-        <div className="field-row">
-          <Field label="Date" error={errors.date}>
-            {(p) => <input {...p} type="date" min={minDate} max={maxDate} value={date} onChange={(e) => set('date', e.target.value)} />}
-          </Field>
-          <Field label="Start time" error={errors.time}>
-            {(p) => <input {...p} type="time" step={900} value={form.time} onChange={(e) => set('time', e.target.value)} />}
-          </Field>
-        </div>
-        <p className="field-help" style={{ marginTop: -6 }}>
-          Local time {where ? `in ${where.name}` : "at the court"}.
-        </p>
-
-        <div className="filter-group" role="group" aria-label="Format">
-          <span className="label">Format</span>
-          <div className="chip-row">
-            {Object.keys(FORMATS).map((f) => (
-              <Chip key={f} on={form.format === f} onClick={() => pickFormat(f)}>
-                {f}
-              </Chip>
-            ))}
+      <div className="create-layout">
+        <form id="create-game" className="card form" onSubmit={submit} noValidate>
+          <h2 className="form-section">Where and when</h2>
+          <div className="field">
+            <span className="label">Where</span>
+            <PlacePicker
+              label="Where"
+              value={place}
+              onChange={(next) => {
+                setPlace(next)
+                set('courtId', '')
+              }}
+            />
           </div>
-        </div>
-
-        <div className="filter-group" role="group" aria-label="Skill level">
-          <span className="label">Skill level</span>
-          <div className="chip-row">
-            {SKILLS.map((s) => (
-              <Chip key={s} on={form.skill === s} onClick={() => set('skill', s)}>
-                {s}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        <div className="field-row stack-phone">
-          <Field label="Total players" help="Include subs if you want them." error={errors.total}>
-            {(p) => <input {...p} type="number" inputMode="numeric" min={FORMATS[form.format]} max={30} value={form.total} onChange={(e) => set('total', e.target.value)} />}
+          <Field label="Court" error={errors.court}>
+            {(p) => (
+              <select {...p} value={form.courtId} onChange={(e) => set('courtId', e.target.value)}>
+                <option value="">{courts.length ? 'Choose a court' : 'No courts listed here yet'}</option>
+                {courts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}, {c.area}
+                    {place.city ? '' : `, ${data.placeOf(c).name}`}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
-          <Field label="Players you already have" help="Including you." error={errors.filled}>
-            {(p) => <input {...p} type="number" inputMode="numeric" min={1} max={29} value={form.filled} onChange={(e) => set('filled', e.target.value)} />}
-          </Field>
-        </div>
-        {open > 0 && (
-          <p className="muted" style={{ marginTop: -6 }}>
-            {open} open {open === 1 ? 'spot' : 'spots'} will show on CourtLink.
+          <p className="field-help" style={{ marginTop: -6 }}>
+            Court not listed? <Link to={`${addCourtLink(place)}&next=create`}>Add it</Link>
           </p>
-        )}
 
-        <div className="filter-group" role="group" aria-label="Cost">
-          <span className="label">Cost</span>
-          <div className="chip-row">
-            <Chip on={!form.paid} onClick={() => set('paid', false)}>
-              Free
-            </Chip>
-            <Chip on={form.paid} onClick={() => set('paid', true)}>
-              Paid
-            </Chip>
-          </div>
-        </div>
-        {form.paid && (
-          <>
-            <Field label={`Cost per player (${currency})`} error={errors.amount}>
-              {(p) => <input {...p} type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />}
+          <div className="field-row">
+            <Field label="Date" error={errors.date}>
+              {(p) => <input {...p} type="date" min={minDate} max={maxDate} value={date} onChange={(e) => set('date', e.target.value)} />}
             </Field>
-            <p className="note-dashed">CourtLink doesn't handle payments. Collect money at the court, and never ask players to pay a stranger in advance.</p>
-          </>
-        )}
-
-        <div className="filter-group" role="group" aria-label="Who can join">
-          <span className="label">Who can join</span>
-          <div className="chip-row">
-            <Chip on={form.age === 'adults'} onClick={() => set('age', 'adults')}>
-              Adults only
-            </Chip>
-            <Chip on={form.age === '13plus'} onClick={() => set('age', '13plus')}>
-              Open to 13 and over
-            </Chip>
+            <Field label="Start time" error={errors.time}>
+              {(p) => <input {...p} type="time" step={900} value={form.time} onChange={(e) => set('time', e.target.value)} />}
+            </Field>
           </div>
-          {form.age === '13plus' && (
-            <p className="field-help">Players aged 13 to 17 can see this game and ask to join. Private chats with teen players are turned off, so you only see their name and note.</p>
-          )}
-        </div>
+          <p className="field-help" style={{ marginTop: -6 }}>
+            Local time {where ? `in ${where.name}` : "at the court"}.
+          </p>
 
-        <FormError>{formError}</FormError>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Publishing…' : 'Publish game'}
-        </button>
-      </form>
+          <h2 className="form-section">The game</h2>
+          <div className="filter-group" role="group" aria-label="Format">
+            <span className="label">Format</span>
+            <div className="chip-row">
+              {Object.keys(FORMATS).map((f) => (
+                <Chip key={f} on={form.format === f} onClick={() => pickFormat(f)}>
+                  {f}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          <div className="filter-group" role="group" aria-label="Skill level">
+            <span className="label">Skill level</span>
+            <div className="chip-row">
+              {SKILLS.map((s) => (
+                <Chip key={s} on={form.skill === s} onClick={() => set('skill', s)}>
+                  {s}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          <div className="field-row stack-phone">
+            <Field label="Total players" help="Include subs if you want them." error={errors.total}>
+              {(p) => <input {...p} type="number" inputMode="numeric" min={FORMATS[form.format]} max={30} value={form.total} onChange={(e) => set('total', e.target.value)} />}
+            </Field>
+            <Field label="Players you already have" help="Including you." error={errors.filled}>
+              {(p) => <input {...p} type="number" inputMode="numeric" min={1} max={29} value={form.filled} onChange={(e) => set('filled', e.target.value)} />}
+            </Field>
+          </div>
+          {open > 0 && (
+            <p className="muted" style={{ marginTop: -6 }}>
+              {open} open {open === 1 ? 'spot' : 'spots'} will show on CourtLink.
+            </p>
+          )}
+
+          <h2 className="form-section">Cost and who can join</h2>
+          <div className="filter-group" role="group" aria-label="Cost">
+            <span className="label">Cost</span>
+            <div className="chip-row">
+              <Chip on={!form.paid} onClick={() => set('paid', false)}>
+                Free
+              </Chip>
+              <Chip on={form.paid} onClick={() => set('paid', true)}>
+                Paid
+              </Chip>
+            </div>
+          </div>
+          {form.paid && (
+            <>
+              <Field label={`Cost per player (${currency})`} error={errors.amount}>
+                {(p) => <input {...p} type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />}
+              </Field>
+              <p className="note-dashed">CourtLink doesn't handle payments. Collect money at the court, and never ask players to pay a stranger in advance.</p>
+            </>
+          )}
+
+          <div className="filter-group" role="group" aria-label="Who can join">
+            <span className="label">Who can join</span>
+            <div className="chip-row">
+              <Chip on={form.age === 'adults'} onClick={() => set('age', 'adults')}>
+                Adults only
+              </Chip>
+              <Chip on={form.age === '13plus'} onClick={() => set('age', '13plus')}>
+                Open to 13 and over
+              </Chip>
+            </div>
+            {form.age === '13plus' && (
+              <p className="field-help">Players aged 13 to 17 can see this game and ask to join. Private chats with teen players are turned off, so you only see their name and note.</p>
+            )}
+          </div>
+
+        </form>
+
+        <aside className="create-aside" aria-label="Preview and publish">
+          <span className="label">Preview</span>
+          <GameCard game={preview} preview />
+          <p className="field-help" style={{ margin: 0 }}>
+            This is how your game will show on Explore and on the court's page.
+          </p>
+          <FormError>{formError}</FormError>
+          <button type="submit" form="create-game" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Publishing…' : 'Publish game'}
+          </button>
+        </aside>
+      </div>
     </div>
   )
 }
