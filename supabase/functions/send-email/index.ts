@@ -1,4 +1,5 @@
-// Sends CourtLink's own emails (for now: asking a parent to approve a teen's account) through Brevo.
+// Sends CourtLink's own emails through Brevo: asking a parent to approve a teen's account, and telling
+// the support inbox that a report came in.
 //
 // Only the database can call this: each request carries a secret that only the database knows.
 // Brevo's key and the sender address are Edge Function secrets (BREVO_API_KEY, BREVO_SENDER_EMAIL),
@@ -72,6 +73,53 @@ function parentApproval(teen: string, link: string, expires: string) {
   return { subject, text, html }
 }
 
+const REPORT_KINDS: Record<string, string> = { player: 'a player', game: 'a game', court: 'a court', chat: 'a chat' }
+const REPORT_REASONS: Record<string, string> = {
+  harassment: 'Harassment, threats or bullying',
+  inappropriate: 'Offensive or inappropriate',
+  unsafe: 'Unsafe, especially for young players',
+  fake: 'Fake or misleading',
+  spam: 'Spam or a scam',
+  other: 'Something else',
+}
+
+// Tells the support inbox that a report came in. It carries no names or messages: those stay in CourtLink.
+function reportAlert(kind: string, reason: string, open: number) {
+  const what = REPORT_KINDS[kind]
+  const why = REPORT_REASONS[reason]
+  const link = `${SITE}/admin/reports`
+  const subject = `New CourtLink report: ${why}`
+  const text = [`Someone reported ${what} for: ${why}.`, `Open reports: ${open}.`, '', `Review it here: ${link}`].join('\n')
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f4f0;font-family:Arial,Helvetica,sans-serif;color:#111111">
+<div style="max-width:520px;margin:0 auto;padding:24px"><div style="background:#ffffff;border-radius:16px;padding:24px">
+<p style="margin:0 0 12px">Someone reported <strong>${esc(what)}</strong> for: ${esc(why)}.</p>
+<p style="margin:0 0 12px">Open reports: ${open}.</p>
+<p style="margin:20px 0 0"><a href="${link}" style="background:#ff6b00;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review reports</a></p>
+</div></div></body></html>`
+  return { subject, text, html }
+}
+
+async function send(apiKey: string, sender: string, to: string, mail: { subject: string; text: string; html: string }, tag: string, replyTo?: string) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': apiKey.trim(), 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { name: 'CourtLink', email: sender.trim() },
+      ...(replyTo ? { replyTo: { name: 'CourtLink', email: replyTo } } : {}),
+      to: [{ email: to }],
+      subject: mail.subject,
+      textContent: mail.text,
+      htmlContent: mail.html,
+      tags: [tag],
+    }),
+  })
+  if (!res.ok) {
+    console.error('brevo refused', res.status, (await res.text()).slice(0, 300))
+    return reply({ error: 'Email not sent', status: res.status }, 502)
+  }
+  return reply({ sent: true })
+}
+
 // Asks Brevo whether the key works and the sender is verified. Sends no email.
 async function check(apiKey: string, sender: string) {
   const headers = { 'api-key': apiKey, accept: 'application/json' }
@@ -126,6 +174,14 @@ Deno.serve(async (req) => {
     return reply({ error: 'Email sending is not set up' }, 503)
   }
 
+  if (body.kind === 'report_alert') {
+    const kind = String(body.target_kind ?? '')
+    const reason = String(body.reason ?? '')
+    if (!REPORT_KINDS[kind] || !REPORT_REASONS[reason]) return reply({ error: 'Bad report' }, 400)
+    const open = Math.max(0, Math.min(100000, Number(body.open_reports) || 0))
+    return send(apiKey, sender, CONTACT_EMAIL, reportAlert(kind, reason, open), 'report-alert')
+  }
+
   if (body.kind !== 'parent_approval') return reply({ error: 'Unknown email' }, 400)
   const to = String(body.to ?? '')
   const teen = String(body.teen_name ?? '').slice(0, 40) || 'A player'
@@ -134,23 +190,5 @@ Deno.serve(async (req) => {
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || to.length > 120) return reply({ error: 'Bad address' }, 400)
   if (!/^https:\/\/courtlink-e49\.pages\.dev\/parent-approval#token=[0-9a-f]{48}$/.test(link)) return reply({ error: 'Bad link' }, 400)
 
-  const mail = parentApproval(teen, link, expires)
-  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: { 'api-key': apiKey.trim(), 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({
-      sender: { name: 'CourtLink', email: sender.trim() },
-      replyTo: { name: 'CourtLink', email: CONTACT_EMAIL },
-      to: [{ email: to }],
-      subject: mail.subject,
-      textContent: mail.text,
-      htmlContent: mail.html,
-      tags: ['parent-approval'],
-    }),
-  })
-  if (!res.ok) {
-    console.error('brevo refused', res.status, (await res.text()).slice(0, 300))
-    return reply({ error: 'Email not sent', status: res.status }, 502)
-  }
-  return reply({ sent: true })
+  return send(apiKey, sender, to, parentApproval(teen, link, expires), 'parent-approval', CONTACT_EMAIL)
 })

@@ -53,6 +53,7 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false)
   const [profile, setProfile] = useState(null)
   const [privateProfile, setPrivateProfile] = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   // Which account the loaded profile belongs to, so pages never act on a half loaded state.
   const [loadedFor, setLoadedFor] = useState(null)
   // True when this visit came from a password reset link, so a new password can be set without the old one.
@@ -83,15 +84,18 @@ export function AuthProvider({ children }) {
     if (!userId) {
       setProfile(null)
       setPrivateProfile(null)
+      setIsAdmin(false)
       setLoadedFor(null)
       return
     }
-    const [pub, priv] = await Promise.all([
+    const [pub, priv, admin] = await Promise.all([
       supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle(),
       supabase.from('private_profiles').select('date_of_birth, home_region, home_city, home_area, parent_contact, terms_version').eq('id', userId).maybeSingle(),
+      supabase.rpc('is_admin'),
     ])
     setProfile(pub.data ?? null)
     setPrivateProfile(priv.data ?? null)
+    setIsAdmin(admin.data === true)
     setLoadedFor(userId)
   }, [userId])
 
@@ -109,6 +113,7 @@ export function AuthProvider({ children }) {
       profileLoading: Boolean(userId) && loadedFor !== userId,
       reloadProfile: loadProfile,
       isTeen: profile?.account_type === 'teen',
+      isAdmin,
       isLocked: profile?.account_status === 'pending_parent' || profile?.account_status === 'suspended',
 
       async signUp({ email, password, displayName, dateOfBirth, parentContact, homeRegion, homeCity, homeArea }) {
@@ -199,7 +204,7 @@ export function AuthProvider({ children }) {
         if (error) throw error
       },
     }),
-    [ready, session, profile, privateProfile, loadedFor, loadProfile, userId, recovering]
+    [ready, session, profile, privateProfile, isAdmin, loadedFor, loadProfile, userId, recovering]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

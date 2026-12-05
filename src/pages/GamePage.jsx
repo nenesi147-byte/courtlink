@@ -11,6 +11,7 @@ import ShareGame from '../components/ShareGame.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import ReportButton from '../components/ReportButton.jsx'
 
 const NOTE_MAX = 300
 const STATUS_ORDER = { pending: 0, accepted: 1, declined: 2, withdrawn: 3 }
@@ -430,6 +431,8 @@ function GameReady() {
       )}
 
       {!game.isFree && !noOrganizer && <p className="muted" style={{ fontSize: 13 }}>CourtLink doesn't handle money. Pay at the court, and never pay a stranger in advance.</p>}
+
+      {!mine && <ReportButton kind="game" targetId={game.id} />}
     </div>
   )
 }

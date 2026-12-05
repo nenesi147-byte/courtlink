@@ -76,6 +76,12 @@ export default function Settings() {
         )}
       </section>
 
+      {auth.isAdmin && (
+        <Link className="btn btn-secondary" to="/admin/reports" style={{ alignSelf: 'flex-start' }}>
+          Review reports
+        </Link>
+      )}
+
       {auth.user && <NotificationSettings />}
       {auth.user && <BlockedPlayers />}
       {auth.user && <DeleteAccount />}

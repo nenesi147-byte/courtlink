@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import ReportButton from '../components/ReportButton.jsx'
 
 // Another player's public profile. Teen profiles are hidden by the database.
 export default function PlayerPage() {
@@ -42,7 +43,12 @@ export default function PlayerPage() {
       <BackButton />
       {blocks.isBlocked(state.profile.id) && <p className="note-dashed">You blocked this player.</p>}
       <ProfileCard profile={state.profile} />
-      {auth.user && auth.user.id !== state.profile.id && <BlockButton playerId={state.profile.id} name={state.profile.display_name} />}
+      {auth.user && auth.user.id !== state.profile.id && (
+        <>
+          <BlockButton playerId={state.profile.id} name={state.profile.display_name} />
+          <ReportButton kind="player" targetId={state.profile.id} />
+        </>
+      )}
     </div>
   )
 }

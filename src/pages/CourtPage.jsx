@@ -11,6 +11,7 @@ import { GameCard } from '../components/Cards.jsx'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import ReportButton from '../components/ReportButton.jsx'
 
 const SOURCE_NOTES = {
   OpenStreetMap: 'Location from OpenStreetMap contributors. Cost, hours and surface are not confirmed yet, so check before you go.',
@@ -226,6 +227,8 @@ function CourtReady() {
           {removeError && <p className="form-error">{removeError}</p>}
         </div>
       )}
+
+      {!mine && <ReportButton kind="court" targetId={court.id} />}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 Last updated 5 December 2026
 
-These terms are an agreement between you and {{operator}}, who runs CourtLink ("CourtLink", "we" or "us"), for your use of courtlink-e49.pages.dev. Please read them with the [privacy notice](/privacy) and the [community rules](/rules).
+CourtLink is run by {{people}} under {{operator}} ("CourtLink", "we" or "us"). These terms are an agreement between you and {{operator}} for your use of courtlink-e49.pages.dev. Please read them with the [privacy notice](/privacy) and the [community rules](/rules).
 
 ## What CourtLink is
 
@@ -26,7 +26,7 @@ We are responsible for running CourtLink safely, and we take these steps:
 - Teens need a parent or guardian's approval, their profiles aren't public, and they can't have private chats with adults.
 - We never show anyone's home location, and we never ask for your live location.
 - You can block any player. Blocked players can't message you or ask to join your games.
-- You can report a player, game, court, photo or message to {{email}}. We review every report and act on it.
+- You can report a player, game, court or chat with the Report button on it, or by emailing {{email}}. We review every report and act on it.
 - We remove content, and suspend or close accounts, that break these terms or the community rules or that put other people at risk.
 
 ## Playing at games

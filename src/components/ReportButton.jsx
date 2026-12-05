@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase.js'
+import { useAuth } from '../lib/auth.jsx'
+import { friendlyDbError } from '../lib/inbox.jsx'
+import { REPORT_REASONS } from '../lib/reports.js'
+import { Sheet } from './Controls.jsx'
+import { Field } from './Form.jsx'
+
+const WHAT = { player: 'this player', game: 'this game', court: 'this court', chat: 'this chat' }
+
+// Lets a signed in player report a player, game, court or chat to CourtLink's reviewers.
+export default function ReportButton({ kind, targetId, compact = false }) {
+  const auth = useAuth()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [details, setDetails] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
+
+  if (!auth.user) return null
+
+  function close() {
+    setOpen(false)
+    setError('')
+  }
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!reason) {
+      setError('Choose a reason.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    const { error: err } = await supabase.rpc('file_report', { p_kind: kind, p_target: String(targetId), p_reason: reason, p_details: details.trim() || null })
+    setBusy(false)
+    if (err) {
+      setError(friendlyDbError(err, "Your report didn't send. Try again."))
+      return
+    }
+    setSent(true)
+    setOpen(false)
+  }
+
+  if (sent) {
+    return (
+      <p className="note-dashed report-sent" role="status">
+        Thanks. Your report was sent, and CourtLink will review it. The person you reported isn't told who reported them.
+      </p>
+    )
+  }
+
+  return (
+    <>
+      <button type="button" className={compact ? 'btn btn-secondary btn-small btn-quiet-danger' : 'btn-text report-link'} onClick={() => setOpen(true)}>
+        Report {WHAT[kind]}
+      </button>
+      {open && (
+        <Sheet title={`Report ${WHAT[kind]}`} onClose={close}>
+          <form className="form" onSubmit={submit}>
+            <fieldset className="report-reasons">
+              <legend className="label">What's wrong?</legend>
+              {REPORT_REASONS.map((r) => (
+                <label key={r.key} className="check">
+                  <input type="radio" name="report-reason" value={r.key} checked={reason === r.key} onChange={() => setReason(r.key)} />
+                  <span>{r.label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <Field label="More details (optional)">
+              {(p) => <textarea {...p} rows={3} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} />}
+            </Field>
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+              CourtLink's reviewers see your report and, for a chat, that chat's messages. The person you report isn't told who sent it. If someone is in
+              danger right now, contact local emergency services first.
+            </p>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ? 'Sending…' : 'Send report'}
+            </button>
+          </form>
+        </Sheet>
+      )}
+    </>
+  )
+}

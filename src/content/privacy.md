@@ -6,7 +6,7 @@ This notice explains what CourtLink keeps about you, why, who can see it, where 
 
 ## Who runs CourtLink
 
-{{operator}} runs CourtLink and decides how your information is used. Contact: {{email}}.
+CourtLink is run by {{people}} under {{operator}}, which decides how your information is used. Contact: {{email}}.
 
 ## What CourtLink keeps
 
@@ -16,7 +16,8 @@ This notice explains what CourtLink keeps about you, why, who can see it, where 
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
 - **What you do on CourtLink:** games you post, requests to join games, chats and messages, courts you add (their location, details, an optional photo and an optional contact email), players you block, and your notification settings.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
-- **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure.
+- **Reports:** reports you send, reports about you, and what was reported.
+- **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
 
 ## Why CourtLink uses your information
 
@@ -42,6 +43,7 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 - **Players under 18:** their profile isn't public. An organizer sees a teen's first name only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **The two people in a chat:** that chat's messages.
+- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages. The person reported isn't told who reported them.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
@@ -60,6 +62,8 @@ These services handle information so CourtLink can work:
 
 Your information is processed outside Nigeria. Supabase stores it on servers in London, UK. Brevo is based in the European Union. Cloudflare, Google, Apple and Mozilla are based in the United States and may process information in other countries where they operate.
 
+Each service gets only the information it needs for its job. Supabase, Cloudflare and Brevo handle it under their own data protection terms.
+
 ## Teens and parents
 
 - Nobody under 13 can sign up.
@@ -72,7 +76,8 @@ Your information stays while you have an account. When you delete your account i
 
 - your profile, private details, join requests, chats and messages are deleted straight away;
 - upcoming games you organize are cancelled, and past games show "Former player" instead of your name;
-- courts you added stay listed without your name, because other players rely on them. Email us if you want one removed.
+- courts you added stay listed without your name, because other players rely on them. Email us if you want one removed;
+- reports you sent stay with CourtLink's reviewers, without your name.
 
 ## Your choices
 
@@ -80,7 +85,8 @@ Your information stays while you have an account. When you delete your account i
 - Turn notifications on or off in Settings.
 - Block a player from their profile or a chat.
 - Delete your account in Settings.
-- For a copy of your information, a correction, or any other privacy question, email {{email}}.
+- For a copy of your information, a correction or deletion, email {{email}} from the address on your account. CourtLink checks that the request comes from you, then acts on it straight away.
+- Any other privacy question: {{email}}.
 
 ## Changes to this notice
 

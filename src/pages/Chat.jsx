@@ -10,6 +10,7 @@ import BackButton from '../components/BackButton.jsx'
 import BlockButton from '../components/BlockButton.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import ReportButton from '../components/ReportButton.jsx'
 
 const POLL_MS = 4000
 const MAX_LENGTH = 1000
@@ -27,6 +28,8 @@ function eventText(kind, mine, name) {
       return mine ? 'You withdrew from this game' : `${name} withdrew from this game`
     case 'game_cancelled':
       return mine ? 'You cancelled this game' : `${name} cancelled this game`
+    case 'removed':
+      return 'A message was removed by CourtLink'
     default:
       return ''
   }
@@ -307,12 +310,11 @@ export default function Chat() {
           {sendError}
         </p>
       )}
-      {!iBlocked && (
-        <details className="chat-more">
-          <summary>Safety options</summary>
-          <BlockButton playerId={chat.otherId} name={chat.otherName} compact />
-        </details>
-      )}
+      <details className="chat-more">
+        <summary>Safety options</summary>
+        {!iBlocked && <BlockButton playerId={chat.otherId} name={chat.otherName} compact />}
+        <ReportButton kind="chat" targetId={chat.id} compact />
+      </details>
     </div>
   )
 }

@@ -1960,3 +1960,74 @@ input[type='file']:focus-visible + .file-button,
   margin: 0 auto;
   border-radius: 20px;
 }
+
+/* ---------- Reports ---------- */
+
+.report-reasons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-reasons legend {
+  margin-bottom: 6px;
+}
+.report-link {
+  align-self: flex-start;
+  padding: 0;
+  font-size: 14px;
+  color: var(--tx2);
+}
+
+.admin-report {
+  gap: 10px;
+}
+.admin-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+}
+.admin-report-head strong {
+  font-size: 16px;
+}
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.admin-messages li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.admin-input {
+  flex: 1;
+  min-width: 180px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ln2);
+  background: var(--sf);
+  color: var(--tx);
+  font: inherit;
+  font-size: 16px;
+}

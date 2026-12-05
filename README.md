@@ -38,7 +38,10 @@ Live site: https://courtlink-e49.pages.dev
 - Delete your account (asks for your password and the word DELETE): upcoming games you organize are cancelled, spots you held open up, and your profile, requests and chats are removed
 - Notifications on phones and browsers, even when CourtLink is closed: new messages, join requests, answers and cancelled games, each with an on and off switch. A Supabase Edge Function (`send-push`) delivers them; its keys are made on the server and kept in the database vault. On iPhone, CourtLink must be added to the Home Screen first
 - Add a court: any adult can add a court. Pick the spot by tapping the map, pasting a Google Maps link (short share links are read by `functions/api/map-link.js`) or coordinates, or using your location while at the court. Court names can't be links. Add the details, an optional photo (shrunk in the browser, with hidden photo details removed) and an optional contact email that only signed-in adults see. Up to 5 courts a day; the person who added a court can remove it until a game is posted there
-- Terms of use (`/terms`) and a privacy notice (`/privacy`), written in plain text in `src/content/` so they're easy to edit. Both are drafts waiting for a lawyer's review
+- Terms of use (`/terms`) and a privacy notice (`/privacy`), written in plain text in `src/content/` so they're easy to edit. Updated on 5 December 2026 after a lawyer's review: CourtLink is run by Enesi Nathan and Enesi Samson under Esteem Danesi LTD, and Nigerian law applies
+- Agreeing again: `TERMS_VERSION` in `src/lib/site.js` is the date of the current terms. Signed in players whose saved version is older see a window asking them to agree before carrying on (the `accept_terms` database function). Change the date whenever the terms or privacy notice change in a way that matters
+- Browser storage notice: on a first visit CourtLink asks before remembering anything beyond the login (light or dark mode, last search). The choice can be changed in Settings
+- Report a player, game, court or chat from its page. Reports go to the `reports` table through `file_report` (10 a day each), and the support inbox gets an email with no personal details. Admins (listed in `private.admins`) review them at `/admin/reports`: suspend or unsuspend a player, cancel a game, remove a court photo, rename a court, remove a chat message, close or dismiss. A suspended player can't post games or courts, ask to join, or send messages
 - Contact address `courtlink.support@gmail.com`, set once in `src/lib/site.js` (and in the `send-email` function, so parents can reply). Settings lists it with the rules, terms and privacy notice
 - When an account is deleted, games it organized show "Former player" instead of its name
 - Phone and desktop layouts, light and dark mode
@@ -47,7 +50,6 @@ Live site: https://courtlink-e49.pages.dev
 
 | Milestone | What it adds |
 | --- | --- |
-| 6 | Report, the admin review screen |
 | 7 | Let court managers claim their court |
 
 ## How the database protects people
