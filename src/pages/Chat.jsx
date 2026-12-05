@@ -13,8 +13,10 @@ import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
 import PlayerName from '../components/PlayerName.jsx'
 import MessageMenu from '../components/MessageMenu.jsx'
-import { DeleteSheet, ForwardSheet } from '../components/MessageSheets.jsx'
-import { BackIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
+import { DeleteSheet, ForwardSheet, PickGameSheet } from '../components/MessageSheets.jsx'
+import GameShareCard from '../components/GameShareCard.jsx'
+import { gameLink, linkedGameId } from '../lib/share.js'
+import { BackIcon, BallIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
 
 const MAX_LENGTH = 1000
@@ -24,7 +26,9 @@ const MAX_FORWARD = 10
 // down, rarely while it's up.
 const CHECK_MS = 4000
 const CHECK_WHILE_LIVE_MS = 30000
-const GAME_FIELDS = 'id, starts_at, format, skill, status, court_id, organizer_id'
+const GAME_FIELDS = 'id, starts_at, format, skill, status, court_id, organizer_id, spots_total, spots_filled, cost_label, age_rule'
+// Live updates for shared games cover up to this many games per chat.
+const LIVE_GAMES = 100
 const MESSAGE_FIELDS = 'id, sender_id, kind, body, created_at, game_id, conversation_id, reply_to, edited_at, deleted_at, forwarded'
 
 // What the little grey lines in a chat say, from your point of view.
@@ -55,7 +59,40 @@ function snippet(m) {
   if (!m) return 'Earlier message'
   if (m.kind === 'removed') return 'Removed by CourtLink'
   if (m.deleted_at) return 'Deleted message'
+  if (!m.body && m.game_id) return 'Shared a game'
   return m.body.length > 100 ? `${m.body.slice(0, 100)}…` : m.body
+}
+
+// What Copy puts on the clipboard: the words, plus the game's link for a shared game.
+function copyable(m) {
+  if (!m.game_id || (m.body || '').includes(`/games/${m.game_id}`)) return m.body
+  return [m.body, gameLink(m.game_id)].filter(Boolean).join('\n')
+}
+
+// Web addresses in a message become links. CourtLink links open inside CourtLink; others open
+// in a new tab and aren't vouched for.
+const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g
+function Linkified({ text }) {
+  const stop = (e) => e.stopPropagation()
+  return text.split(URL_RE).map((part, i) => {
+    if (i % 2 === 0) return part
+    let own = null
+    try {
+      const u = new URL(part)
+      if (u.origin === window.location.origin || u.hostname === 'courtlink-e49.pages.dev') own = u.pathname + u.search
+    } catch {
+      return part
+    }
+    return own ? (
+      <Link key={i} to={own} onClick={stop}>
+        {part}
+      </Link>
+    ) : (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={stop}>
+        {part}
+      </a>
+    )
+  })
 }
 
 async function copyText(text) {
@@ -79,7 +116,7 @@ async function copyText(text) {
 
 // One text message. Tap shows the full date (or selects it while selecting). Press and hold,
 // right click, or the ⋯ button opens its actions.
-function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, onTap, onMenu, onJump }) {
+function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, game, you, now, onTap, onMenu, onJump }) {
   const more = useRef(null)
   const press = useLongPress((target) => onMenu(m, target))
   const deleted = Boolean(m.deleted_at)
@@ -95,10 +132,16 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
       <div
         className={`bubble${mine ? ' mine' : ''}${deleted ? ' deleted' : ''}`}
         {...handlers}
-        onClick={() => {
-          if (wasLongPress()) return
-          onTap(m)
+        // Runs before links and cards inside the message: the click that ends a long press is
+        // ignored, and while selecting, a tap anywhere on the message selects it.
+        onClickCapture={(e) => {
+          if (wasLongPress() || selecting) {
+            e.preventDefault()
+            e.stopPropagation()
+            if (selecting) onTap(m)
+          }
         }}
+        onClick={() => onTap(m)}
       >
         <span className="visually-hidden">{who}: </span>
         {m.forwarded && !deleted && <span className="bubble-forwarded">Forwarded</span>}
@@ -108,8 +151,7 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
             className="bubble-quote"
             onClick={(e) => {
               e.stopPropagation()
-              if (selecting) onTap(m)
-              else onJump(m.reply_to)
+              onJump(m.reply_to)
             }}
           >
             <span className="visually-hidden">Reply to </span>
@@ -117,7 +159,16 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
             <span>{snippet(replied)}</span>
           </button>
         )}
-        <span className="bubble-body">{deleted ? (mine ? 'You deleted this message' : 'This message was deleted') : m.body}</span>
+        {deleted ? (
+          <span className="bubble-body">{mine ? 'You deleted this message' : 'This message was deleted'}</span>
+        ) : (
+          m.body && (
+            <span className="bubble-body">
+              <Linkified text={m.body} />
+            </span>
+          )
+        )}
+        {m.game_id && !deleted && (game === undefined ? <span className="game-share loading">Loading the game…</span> : <GameShareCard game={game} you={you} now={now} />)}
         <span className="bubble-time">
           {expanded ? fullStamp(at) : shortTime(at)}
           {m.edited_at && !deleted && (expanded ? ` · Edited at ${shortTime(new Date(m.edited_at))}` : ' · Edited')}
@@ -185,6 +236,11 @@ function Chat({ id }) {
   const [toDelete, setToDelete] = useState(null)
   const [toForward, setToForward] = useState(null)
   const [toast, setToast] = useState('')
+  // Sharing a game: the picker, the game waiting to be sent, and where you stand in each game shown.
+  const [picking, setPicking] = useState(false)
+  const [attach, setAttach] = useState(null)
+  const [you, setYou] = useState({})
+  const [now, setNow] = useState(() => Date.now())
   const savedDraft = useRef('')
   const box = useRef(null)
   const toastTimer = useRef(null)
@@ -215,14 +271,41 @@ function Chat({ id }) {
     }
   }, [id, me, listed])
 
-  // Games mentioned in the chat, looked up once each.
-  const needGames = useCallback(async (ids) => {
-    const missing = [...new Set(ids.filter((g) => g && !asked.current.has(g)))]
-    if (!missing.length) return
-    missing.forEach((g) => asked.current.add(g))
-    const { data: rows } = await supabase.from('games').select(GAME_FIELDS).in('id', missing)
-    if (rows?.length) setGames((prev) => ({ ...prev, ...Object.fromEntries(rows.map((g) => [g.id, g])) }))
-  }, [])
+  // Whether you organize, are in, or asked to join each game.
+  const loadYou = useCallback(
+    async (ids) => {
+      if (!me || !ids.length) return
+      const { data: rows } = await supabase.from('join_requests').select('game_id, status').eq('player_id', me).in('game_id', ids)
+      setYou((prev) => {
+        const next = { ...prev }
+        ids.forEach((g) => delete next[g])
+        ;(rows || []).forEach((r) => {
+          if (r.status === 'accepted' || r.status === 'pending') next[r.game_id] = r.status
+        })
+        return next
+      })
+    },
+    [me],
+  )
+
+  // Games mentioned in the chat, looked up once each. A game that can't be found is stored as
+  // null, so its card can say so instead of waiting forever.
+  const needGames = useCallback(
+    async (ids) => {
+      const missing = [...new Set(ids.filter((g) => g && !asked.current.has(g)))]
+      if (!missing.length) return
+      missing.forEach((g) => asked.current.add(g))
+      const { data: rows, error } = await supabase.from('games').select(GAME_FIELDS).in('id', missing)
+      if (error) {
+        missing.forEach((g) => asked.current.delete(g))
+        return
+      }
+      const found = Object.fromEntries((rows || []).map((g) => [g.id, g]))
+      setGames((prev) => ({ ...prev, ...Object.fromEntries(missing.map((g) => [g, found[g] || null])) }))
+      loadYou(missing)
+    },
+    [loadYou],
+  )
 
   // Join requests waiting between the two of you, on either person's games.
   const loadJoinRequests = useCallback(async () => {
@@ -241,10 +324,13 @@ function Chat({ id }) {
     (rows, { first = false } = {}) => {
       if (!rows.length) return
       lastId.current = Math.max(lastId.current, ...rows.map((r) => r.id))
+      // Rows already on screen are updated: the database's copy wins over the one shown while sending.
       setMessages((prev) => {
+        const byId = new Map(rows.map((r) => [r.id, r]))
         const seen = new Set(prev.map((m) => m.id))
         const fresh = rows.filter((r) => !seen.has(r.id))
-        return fresh.length ? prev.concat(fresh).sort((a, b) => a.id - b.id) : prev
+        const merged = prev.map((m) => (byId.has(m.id) ? { ...m, ...byId.get(m.id) } : m))
+        return fresh.length ? merged.concat(fresh).sort((a, b) => a.id - b.id) : merged
       })
       needGames(rows.map((r) => r.game_id))
       if (first) return
@@ -324,6 +410,34 @@ function Chat({ id }) {
     if (liveSince > 1) loadRef.current({ all: true })
   }, [liveSince])
 
+  // Shared games stay current: spots, cancellations and times arrive live, and the card's
+  // "Started" and "Finished" follow the clock.
+  const liveGames = Object.keys(games)
+    .filter((g) => games[g])
+    .sort()
+    .slice(0, LIVE_GAMES)
+    .join(',')
+  const channelCount = useRef(0)
+  useEffect(() => {
+    if (!liveGames) return
+    channelCount.current += 1
+    const channel = supabase
+      .channel(`chat-games-${id}-${channelCount.current}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=in.(${liveGames})` }, (change) => {
+        const row = change.new
+        setGames((prev) => (prev[row.id] ? { ...prev, [row.id]: { ...prev[row.id], ...row } } : prev))
+        loadYou([row.id])
+      })
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [id, liveGames, loadYou])
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000)
+    return () => clearInterval(timer)
+  }, [])
+
   // Keep the newest message in view, including when game details load in after the messages.
   // If you've scrolled up to read, it stays where you are.
   useLayoutEffect(() => {
@@ -355,7 +469,7 @@ function Chat({ id }) {
   // (they close themselves).
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || menu || toDelete || toForward) return
+      if (e.key !== 'Escape' || menu || toDelete || toForward || picking) return
       if (selecting) stopSelecting()
       else if (editing) stopEditing()
       else if (replyTo) setReplyTo(null)
@@ -367,7 +481,7 @@ function Chat({ id }) {
   async function send(e) {
     e?.preventDefault()
     const body = draft.trim()
-    if (!body || sending) return
+    if ((!body && !(attach && !editing)) || sending) return
     setSending(true)
     setSendError('')
     if (editing) {
@@ -383,7 +497,8 @@ function Chat({ id }) {
       return
     }
     const reply = replyTo?.id ?? null
-    const { data: newId, error } = await supabase.rpc('send_message', { p_conversation_id: id, p_body: body, p_reply_to: reply })
+    const shared = attach?.id ?? null
+    const { data: newId, error } = await supabase.rpc('send_message', { p_conversation_id: id, p_body: body, p_reply_to: reply, p_game_id: shared })
     setSending(false)
     if (error) {
       setSendError(friendlyDbError(error, "Your message didn't send. Try again."))
@@ -391,6 +506,7 @@ function Chat({ id }) {
     }
     setDraft('')
     setReplyTo(null)
+    setAttach(null)
     atBottom.current = true
     if (typeof newId === 'number') {
       addMessages([
@@ -401,7 +517,7 @@ function Chat({ id }) {
           kind: 'text',
           body,
           created_at: new Date().toISOString(),
-          game_id: null,
+          game_id: shared || linkedGameId(body),
           reply_to: reply,
           edited_at: null,
           deleted_at: null,
@@ -462,7 +578,7 @@ function Chat({ id }) {
     const texts = list.filter((m) => !m.deleted_at)
     if (!texts.length) return
     const name = (m) => (m.sender_id === me ? auth.profile?.display_name || 'You' : chat.otherName)
-    const text = texts.length === 1 ? texts[0].body : texts.map((m) => `${name(m)}: ${m.body}`).join('\n')
+    const text = texts.length === 1 ? copyable(texts[0]) : texts.map((m) => `${name(m)}: ${copyable(m)}`).join('\n')
     const ok = await copyText(text)
     say(ok ? (texts.length === 1 ? 'Copied' : `Copied ${texts.length} messages`) : "Couldn't copy. Try selecting the text instead.")
   }
@@ -497,14 +613,14 @@ function Chat({ id }) {
 
   const iBlocked = blocks.isBlocked(chat.otherId)
   const canWrite = !iBlocked && !chat.isRequest && !chat.waiting
-  const now = new Date()
+  const today = new Date(now)
   const byId = new Map(messages.map((m) => [m.id, m]))
   const nameFor = (m) => (m?.sender_id === me ? 'You' : chat.otherName)
   // Pending requests on a game that's still on, where one of you organizes and the other asked.
   const waitingJoins = joinRequests.filter((r) => {
     const g = games[r.game_id]
     const organizer = r.player_id === me ? chat.otherId : me
-    return g && g.organizer_id === organizer && g.status === 'open' && new Date(g.starts_at) > now
+    return g && g.organizer_id === organizer && g.status === 'open' && new Date(g.starts_at) > today
   })
   const chosen = messages.filter((m) => selected.includes(m.id))
   const chosenLive = chosen.filter((m) => !m.deleted_at)
@@ -614,7 +730,7 @@ function Chat({ id }) {
           const divider =
             day !== lastDay ? (
               <li key={`day-${day}`} className="day-divider" role="separator">
-                <span>{dividerLabel(at, now)}</span>
+                <span>{dividerLabel(at, today)}</span>
               </li>
             ) : null
           lastDay = day
@@ -634,6 +750,9 @@ function Chat({ id }) {
                 expanded={expanded === m.id}
                 flash={flash === m.id}
                 menuOpen={menu?.m.id === m.id}
+                game={m.game_id ? games[m.game_id] : null}
+                you={m.game_id ? (games[m.game_id]?.organizer_id === me ? 'organizer' : you[m.game_id]) : null}
+                now={now}
                 onTap={(x) => (selecting ? toggleSelected(x) : setExpanded((e) => (e === x.id ? null : x.id)))}
                 onMenu={(x, anchor) => {
                   if (selecting) toggleSelected(x)
@@ -714,6 +833,19 @@ function Chat({ id }) {
         </p>
       ) : (
         <div className="composer-wrap">
+          {attach && !editing && (
+            <div className="composer-context">
+              <span className="composer-context-text">
+                <strong>Sharing a game</strong>
+                <span>
+                  {attach.format} · {attach.day}, {attach.time}
+                </span>
+              </span>
+              <button type="button" className="icon-btn" aria-label="Remove the game" onClick={() => setAttach(null)}>
+                <CloseIcon />
+              </button>
+            </div>
+          )}
           {(replyTo || editing) && (
             <div className="composer-context">
               <span className="composer-context-text">
@@ -726,6 +858,11 @@ function Chat({ id }) {
             </div>
           )}
           <form className="composer" onSubmit={send}>
+            {!editing && (
+              <button type="button" className="icon-btn composer-share" aria-label="Share a game" title="Share a game" onClick={() => setPicking(true)}>
+                <BallIcon />
+              </button>
+            )}
             <label htmlFor="chat-draft" className="visually-hidden">
               {editing ? 'Edit your message' : `Message ${chat.otherName}`}
             </label>
@@ -735,13 +872,13 @@ function Chat({ id }) {
               rows={2}
               value={draft}
               maxLength={MAX_LENGTH}
-              placeholder={`Message ${chat.otherName}`}
+              placeholder={attach && !editing ? 'Add a note (optional)' : `Message ${chat.otherName}`}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e)
               }}
             />
-            <button type="submit" className="btn btn-primary" disabled={sending || !draft.trim()}>
+            <button type="submit" className="btn btn-primary" disabled={sending || (!draft.trim() && !(attach && !editing))}>
               {sending ? (editing ? 'Saving…' : 'Sending…') : editing ? 'Save' : 'Send'}
             </button>
           </form>
@@ -798,6 +935,16 @@ function Chat({ id }) {
             stopSelecting()
             say(count === 1 ? 'Forwarded' : `Forwarded to ${count} chats`)
             loadMessages()
+          }}
+        />
+      )}
+      {picking && (
+        <PickGameSheet
+          onClose={() => setPicking(false)}
+          onPick={(g) => {
+            setPicking(false)
+            setAttach(g)
+            focusBox()
           }}
         />
       )}

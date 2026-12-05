@@ -15,3 +15,9 @@ export function shareText(game, court, city) {
   const spots = game.open > 0 ? `${game.open} ${game.open === 1 ? 'spot' : 'spots'} open` : 'Full, but you can still see it'
   return `${game.format} basketball (${game.skill}), ${fullWhen(game.startsAt, game.timezone)} at ${court.name}, ${court.area}, ${city.name}. ${game.cost}. ${spots}. Ask to join on CourtLink:`
 }
+
+// The game a message's words link to, as "g_..." (the database checks it exists).
+export function linkedGameId(text) {
+  const m = /\/games\/(g_[A-Za-z0-9]{2,40})/.exec(text || '')
+  return m ? m[1] : null
+}

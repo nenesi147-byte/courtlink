@@ -1968,6 +1968,114 @@ button.card:hover {
   accent-color: var(--orange);
 }
 
+/* ---------- Games shared in chats ---------- */
+
+.game-share {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  max-width: 100%;
+  margin: 4px 0 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ln);
+  border-left: 4px solid var(--orange);
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.35;
+  white-space: normal;
+  text-decoration: none;
+}
+
+.game-share:hover {
+  border-color: var(--ln2);
+  border-left-color: var(--orange);
+}
+
+.game-share-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.game-share-top .pill {
+  flex-shrink: 0;
+}
+
+.game-share-where,
+.game-share-meta {
+  color: var(--tx2);
+}
+
+.game-share-you {
+  margin-top: 2px;
+  color: var(--lk);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.game-share.gone,
+.game-share.loading {
+  border-left-color: var(--ln2);
+  color: var(--mu);
+  font-style: italic;
+}
+
+.bubble-body a {
+  color: inherit;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.composer-share {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--tx2);
+}
+
+.composer-share:hover {
+  color: var(--orange);
+}
+
+.pick-game-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pick-game {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ln);
+  background: var(--sf);
+  color: var(--tx);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pick-game:hover {
+  border-color: var(--orange);
+}
+
+.pick-game-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+}
+
 .chat-toast {
   position: fixed;
   left: 50%;

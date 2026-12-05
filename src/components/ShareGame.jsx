@@ -1,11 +1,21 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { gameLink, shareText } from '../lib/share.js'
+import { useAuth } from '../lib/auth.jsx'
+import { useInbox } from '../lib/inbox.jsx'
+import { SendGameSheet } from './MessageSheets.jsx'
 
-// Share a game with friends: the phone's own share sheet, WhatsApp, or a link to copy.
+// Share a game with friends: one of your CourtLink chats, the phone's own share sheet,
+// WhatsApp, or a link to copy.
 // The link opens the game listing; joining still goes through the usual checks.
 export default function ShareGame({ game, court, city, prominent = false }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sentTo, setSentTo] = useState(0)
+  const auth = useAuth()
+  const inbox = useInbox()
+  const canChat = Boolean(auth.user) && !auth.isTeen && (inbox?.chats || []).some((c) => !c.waiting)
   const url = gameLink(game.id)
   const text = shareText(game, court, city)
   const canShareSheet = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
@@ -38,6 +48,11 @@ export default function ShareGame({ game, court, city, prominent = false }) {
             Friends see this game's details. To join, they create a free account and ask the organizer, like anyone else.
           </p>
           <div className="share-actions">
+            {canChat && (
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => setSending(true)}>
+                Send in a chat
+              </button>
+            )}
             {canShareSheet && (
               <button type="button" className="btn btn-secondary btn-small" onClick={shareSheet}>
                 Share…
@@ -59,7 +74,22 @@ export default function ShareGame({ game, court, city, prominent = false }) {
               Link copied
             </span>
           )}
+          {sentTo > 0 && (
+            <p className="field-help" role="status" style={{ margin: 0 }}>
+              Sent to {sentTo === 1 ? '1 chat' : `${sentTo} chats`}. <Link to="/inbox">Open Inbox</Link>
+            </p>
+          )}
         </div>
+      )}
+      {sending && (
+        <SendGameSheet
+          game={game}
+          onClose={() => setSending(false)}
+          onDone={(count) => {
+            setSending(false)
+            setSentTo(count)
+          }}
+        />
       )}
     </div>
   )

@@ -181,3 +181,10 @@ export const TrashIcon = (p) => (
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
   </svg>
 )
+
+export const BallIcon = (p) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" {...base} strokeWidth={1.8} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3v18M5.6 5.6c3.2 3 3.2 9.8 0 12.8M18.4 5.6c-3.2 3-3.2 9.8 0 12.8" />
+  </svg>
+)
