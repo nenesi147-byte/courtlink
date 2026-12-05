@@ -21,6 +21,8 @@ import Inbox from './pages/Inbox.jsx'
 import Chat from './pages/Chat.jsx'
 import AddCourt, { EditCourt } from './pages/AddCourt.jsx'
 import { InboxProvider } from './lib/inbox.jsx'
+import { BlocksProvider } from './lib/blocks.jsx'
+import './lib/push.js'
 
 export default function App() {
   return (
@@ -28,6 +30,7 @@ export default function App() {
       <AuthProvider>
       <DataProvider>
       <InboxProvider>
+      <BlocksProvider>
       <SearchProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -51,6 +54,7 @@ export default function App() {
           </Route>
         </Routes>
       </SearchProvider>
+      </BlocksProvider>
       </InboxProvider>
       </DataProvider>
       </AuthProvider>

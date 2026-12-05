@@ -1,20 +1,33 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Chip } from '../components/Controls.jsx'
+import { Field, FormError } from '../components/Form.jsx'
+import NotificationSettings from '../components/NotificationSettings.jsx'
 import { useTheme } from '../lib/theme.jsx'
 import { useAuth } from '../lib/auth.jsx'
+import { useBlocks } from '../lib/blocks.jsx'
+import { friendlyDbError } from '../lib/inbox.jsx'
 import { useTitle } from '../lib/useTitle.js'
+
+const MIN_PASSWORD = 8
 
 export default function Settings() {
   const { theme, setTheme } = useTheme()
   const auth = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   useTitle('Settings')
   return (
-    <div className="page">
+    <div className="page page-narrow">
       <h1 className="page-title">Settings</h1>
+      {params.get('deleted') === '1' && !auth.user && (
+        <p className="note-warm" role="status">
+          Your account was deleted. Thanks for playing on CourtLink.
+        </p>
+      )}
 
       <section className="card" style={{ gap: 10 }} aria-labelledby="appearance">
-        <h2 id="appearance" style={{ margin: 0, fontSize: 16 }}>
+        <h2 id="appearance" className="settings-title">
           Appearance
         </h2>
         <div className="chip-row">
@@ -31,7 +44,7 @@ export default function Settings() {
       </section>
 
       <section className="card" style={{ gap: 10 }} aria-labelledby="account">
-        <h2 id="account" style={{ margin: 0, fontSize: 16 }}>
+        <h2 id="account" className="settings-title">
           Account
         </h2>
         {auth.user ? (
@@ -40,6 +53,7 @@ export default function Settings() {
             <Link className="btn btn-secondary" to="/profile/edit">
               Edit profile and home area
             </Link>
+            <ChangePassword />
             <button
               type="button"
               className="btn btn-secondary"
@@ -61,14 +75,198 @@ export default function Settings() {
         )}
       </section>
 
-      <section className="card" style={{ gap: 6 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Coming soon</h2>
-        <p className="muted">Notifications, blocked players, changing your password and deleting your account.</p>
-      </section>
+      {auth.user && <NotificationSettings />}
+      {auth.user && <BlockedPlayers />}
+      {auth.user && <DeleteAccount />}
 
       <Link to="/rules" className="btn-text" style={{ alignSelf: 'flex-start', padding: 0 }}>
         Community rules
       </Link>
     </div>
+  )
+}
+
+function ChangePassword() {
+  const auth = useAuth()
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState({ current: '', next: '', again: '' })
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const set = (key) => (e) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }))
+    setErrors((x) => ({ ...x, [key]: undefined }))
+  }
+
+  async function submit(e) {
+    e.preventDefault()
+    setFormError('')
+    const errs = {}
+    if (!form.current) errs.current = 'Enter your current password.'
+    if (form.next.length < MIN_PASSWORD) errs.next = `Use at least ${MIN_PASSWORD} characters.`
+    if (form.again !== form.next) errs.again = "This doesn't match your new password."
+    setErrors(errs)
+    if (Object.keys(errs).length) return
+    setBusy(true)
+    try {
+      await auth.changePassword(form.current, form.next)
+      setForm({ current: '', next: '', again: '' })
+      setDone(true)
+      setOpen(false)
+    } catch (err) {
+      setFormError(err.message)
+    }
+    setBusy(false)
+  }
+
+  if (!open) {
+    return (
+      <>
+        {done && (
+          <p className="note-warm" role="status">
+            Your password is changed.
+          </p>
+        )}
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            setOpen(true)
+            setDone(false)
+          }}
+        >
+          Change password
+        </button>
+      </>
+    )
+  }
+  return (
+    <form className="form sub-form" onSubmit={submit} noValidate aria-label="Change password">
+      <Field label="Current password" error={errors.current}>
+        {(p) => <input {...p} type="password" autoComplete="current-password" value={form.current} onChange={set('current')} />}
+      </Field>
+      <Field label="New password" help={`At least ${MIN_PASSWORD} characters.`} error={errors.next}>
+        {(p) => <input {...p} type="password" autoComplete="new-password" value={form.next} onChange={set('next')} />}
+      </Field>
+      <Field label="New password again" error={errors.again}>
+        {(p) => <input {...p} type="password" autoComplete="new-password" value={form.again} onChange={set('again')} />}
+      </Field>
+      <FormError>{formError}</FormError>
+      <button type="submit" className="btn btn-primary" disabled={busy}>
+        {busy ? 'Saving…' : 'Save new password'}
+      </button>
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)} disabled={busy}>
+        Cancel
+      </button>
+      <p className="field-help" style={{ margin: 0 }}>
+        Forgot your current password? Password reset by email isn't available yet.
+      </p>
+    </form>
+  )
+}
+
+function BlockedPlayers() {
+  const blocks = useBlocks()
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState('')
+
+  async function unblock(id) {
+    setBusyId(id)
+    setError('')
+    try {
+      await blocks.unblock(id)
+    } catch (e) {
+      setError(friendlyDbError(e, "That didn't go through. Try again."))
+    }
+    setBusyId(null)
+  }
+
+  return (
+    <section className="card" style={{ gap: 10 }} aria-labelledby="blocked">
+      <h2 id="blocked" className="settings-title">
+        Blocked players
+      </h2>
+      <p className="muted" style={{ fontSize: 13 }}>
+        Blocked players can't message you or ask to join your games, and you won't see their games. They aren't told. Block someone from their profile or
+        from a chat.
+      </p>
+      {!blocks.loaded && <div className="skeleton" style={{ height: 40 }} />}
+      {blocks.loaded && blocks.list.length === 0 && <p>You haven't blocked anyone.</p>}
+      {blocks.list.length > 0 && (
+        <ul className="blocked-list">
+          {blocks.list.map((b) => (
+            <li key={b.id}>
+              <span>{b.name}</span>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => unblock(b.id)} disabled={busyId === b.id}>
+                {busyId === b.id ? 'Unblocking…' : 'Unblock'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="form-error">{error}</p>}
+    </section>
+  )
+}
+
+function DeleteAccount() {
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [typed, setTyped] = useState('')
+  const [formError, setFormError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const ready = password && typed.trim().toUpperCase() === 'DELETE'
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!ready) return
+    setBusy(true)
+    setFormError('')
+    try {
+      await auth.deleteAccount(password)
+      navigate('/settings?deleted=1', { replace: true })
+    } catch (err) {
+      setFormError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card danger-card" style={{ gap: 10 }} aria-labelledby="delete-account">
+      <h2 id="delete-account" className="settings-title">
+        Delete account
+      </h2>
+      {!open ? (
+        <button type="button" className="btn btn-secondary btn-quiet-danger" onClick={() => setOpen(true)}>
+          Delete my account
+        </button>
+      ) : (
+        <form className="form sub-form" onSubmit={submit} noValidate aria-label="Delete account">
+          <p>This can't be undone. When you delete your account:</p>
+          <ul className="plain-list">
+            <li>Your profile, private details, requests and chats are deleted.</li>
+            <li>Upcoming games you organize are cancelled, and players who asked to join are told.</li>
+            <li>Spots you held in other games open up for someone else.</li>
+            <li>Courts you added stay on CourtLink without your name. Remove them first if you want them gone.</li>
+          </ul>
+          <Field label="Your password">
+            {(p) => <input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+          </Field>
+          <Field label="Type DELETE to confirm">
+            {(p) => <input {...p} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />}
+          </Field>
+          <FormError>{formError}</FormError>
+          <button type="submit" className="btn btn-danger" disabled={!ready || busy}>
+            {busy ? 'Deleting…' : 'Delete my account for good'}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)} disabled={busy}>
+            Keep my account
+          </button>
+        </form>
+      )}
+    </section>
   )
 }

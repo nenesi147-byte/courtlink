@@ -6,12 +6,36 @@ import { supabase } from './supabase.js'
 
 const AuthContext = createContext(null)
 
+// Things to tidy up on this device before signing out, like turning off its notifications.
+const signOutTasks = new Set()
+export function onBeforeSignOut(task) {
+  signOutTasks.add(task)
+  return () => signOutTasks.delete(task)
+}
+// Checks the current password again before a sensitive change, so a phone left
+// logged in can't be used to take over or delete the account.
+async function confirmPassword(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(/invalid login credentials/i.test(error.message) ? 'Your current password is wrong.' : friendlyAuthError(error))
+}
+
+async function beforeSignOut() {
+  for (const task of signOutTasks) {
+    try {
+      await task()
+    } catch {
+      // Signing out must still work.
+    }
+  }
+}
+
 const PROFILE_FIELDS = 'id, display_name, positions, skill, play_style, years_playing, bio, account_type, account_status, created_at'
 
 // Turns Supabase's technical messages into plain ones.
 export function friendlyAuthError(error) {
   const text = String(error?.message || error || '')
   if (/invalid login credentials/i.test(text)) return 'That email or password is wrong.'
+  if (/should be different|same_password/i.test(text)) return 'Your new password must be different from your current one.'
   if (/already registered|already been registered|already exists/i.test(text)) return 'An account with that email already exists. Try logging in.'
   if (/password should be at least|weak password/i.test(text)) return 'Choose a longer password: at least 8 characters.'
   if (/email address not authorized|over_email_send_rate_limit|rate limit/i.test(text)) return "CourtLink can't send sign up emails right now. Try again later."
@@ -105,7 +129,22 @@ export function AuthProvider({ children }) {
       },
 
       async signOut() {
+        await beforeSignOut()
         await supabase.auth.signOut()
+      },
+
+      async changePassword(current, next) {
+        await confirmPassword(session?.user?.email, current)
+        const { error } = await supabase.auth.updateUser({ password: next })
+        if (error) throw new Error(friendlyAuthError(error))
+      },
+
+      async deleteAccount(password) {
+        await confirmPassword(session?.user?.email, password)
+        await beforeSignOut()
+        const { error } = await supabase.rpc('delete_my_account')
+        if (error) throw new Error("Your account wasn't deleted. Try again.")
+        await supabase.auth.signOut({ scope: 'local' })
       },
 
       async saveProfile(changes) {

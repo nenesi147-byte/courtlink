@@ -8,6 +8,7 @@ import BackButton from '../components/BackButton.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
 import ShareGame from '../components/ShareGame.jsx'
+import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
@@ -31,6 +32,7 @@ function GameReady() {
   const { gameById, courtById, cityById, isUpcoming, reload } = useData()
   const auth = useAuth()
   const inbox = useInbox()
+  const blocks = useBlocks()
   const me = auth.user?.id ?? null
   const game = gameById(id)
   const court = game ? courtById(game.court) : null
@@ -257,6 +259,12 @@ function GameReady() {
       ) : (
         <p className="note-warm">Your account is suspended, so you can browse games but not join them.</p>
       )
+  } else if (blocks.isBlocked(game.organizer?.id)) {
+    action = (
+      <p className="note-dashed">
+        You blocked {organizerName}, so you can't ask to join their games. <Link to={`/players/${game.organizer.id}`}>Unblock them</Link> to change that.
+      </p>
+    )
   } else if (!myRequest.loaded) {
     action = <div className="skeleton" style={{ height: 48 }} />
   } else {

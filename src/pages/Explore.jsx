@@ -4,6 +4,7 @@ import { useData } from '../lib/data.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { countCourtFilters, countGameFilters, filterCourts, filterGames, inSearchArea } from '../lib/filters.js'
 import { useSearch } from '../lib/search.jsx'
+import { useBlocks } from '../lib/blocks.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
 import SearchArea from '../components/SearchArea.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
@@ -27,6 +28,7 @@ function ExploreReady() {
   const { cityById, courtById } = data
   const upcomingCount = useCallback((courtId) => data.upcomingGamesAt(courtId).length, [data])
   const search = useSearch()
+  const blocks = useBlocks()
   const isDesktop = useMediaQuery(DESKTOP)
   const [showFilters, setShowFilters] = useState(false)
   const [pick, setPick] = useState(null)
@@ -35,8 +37,13 @@ function ExploreReady() {
   useEffect(() => setPick(null), [search.city])
 
   const games = useMemo(
-    () => filterGames(data.games, courtById, { city: search.city, areas: search.areas, filters: search.gameFilters }),
-    [data.games, courtById, search.city, search.areas, search.gameFilters]
+    () =>
+      filterGames(
+        data.games.filter((g) => !blocks.isBlocked(g.organizer?.id)),
+        courtById,
+        { city: search.city, areas: search.areas, filters: search.gameFilters }
+      ),
+    [data.games, courtById, search.city, search.areas, search.gameFilters, blocks]
   )
   const courts = useMemo(
     () => filterCourts(data.courts, upcomingCount, { city: search.city, areas: search.areas, filters: search.courtFilters }),

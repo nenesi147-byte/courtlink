@@ -7,6 +7,8 @@ import { CHAT_FIELDS, friendlyDbError, toChat, useInbox } from '../lib/inbox.jsx
 import { MY_ZONE, useGameLine, whenLabel } from './Inbox.jsx'
 import { timeLabel } from '../lib/dates.js'
 import BackButton from '../components/BackButton.jsx'
+import BlockButton from '../components/BlockButton.jsx'
+import { useBlocks } from '../lib/blocks.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 const POLL_MS = 4000
@@ -43,6 +45,7 @@ export default function Chat() {
   const inbox = useInbox()
   const data = useData()
   const gameLine = useGameLine()
+  const blocks = useBlocks()
   const me = auth.user?.id
 
   const [chat, setChat] = useState(() => inbox?.chats.find((c) => c.id === id) || null)
@@ -191,6 +194,7 @@ export default function Chat() {
   }
 
   const gameOpen = chat.game?.status === 'open' && chat.game && new Date(chat.game.starts_at) > new Date()
+  const iBlocked = blocks.isBlocked(chat.otherId)
 
   return (
     <div className="page page-narrow chat-page">
@@ -267,6 +271,12 @@ export default function Chat() {
         <li ref={endRef} aria-hidden="true" className="chat-end" />
       </ol>
 
+      {iBlocked ? (
+        <div className="note-dashed blocked-note" role="status">
+          <span>You blocked {chat.otherName}, so messages are off in this chat.</span>
+          <BlockButton playerId={chat.otherId} name={chat.otherName} compact />
+        </div>
+      ) : (
       <form className="composer" onSubmit={send}>
         <label htmlFor="chat-draft" className="visually-hidden">
           Message {chat.otherName}
@@ -286,6 +296,7 @@ export default function Chat() {
           {sending ? 'Sending…' : 'Send'}
         </button>
       </form>
+      )}
       {draft.length > MAX_LENGTH - 100 && (
         <p className="field-help">
           {MAX_LENGTH - draft.length} characters left
@@ -295,6 +306,12 @@ export default function Chat() {
         <p className="form-error" role="alert">
           {sendError}
         </p>
+      )}
+      {!iBlocked && (
+        <details className="chat-more">
+          <summary>Safety options</summary>
+          <BlockButton playerId={chat.otherId} name={chat.otherName} compact />
+        </details>
       )}
     </div>
   )

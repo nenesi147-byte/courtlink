@@ -3,6 +3,9 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import BackButton from '../components/BackButton.jsx'
 import ProfileCard from '../components/ProfileCard.jsx'
+import BlockButton from '../components/BlockButton.jsx'
+import { useAuth } from '../lib/auth.jsx'
+import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
@@ -10,6 +13,8 @@ import { useTitle } from '../lib/useTitle.js'
 export default function PlayerPage() {
   const { id } = useParams()
   const [state, setState] = useState({ status: 'loading', profile: null })
+  const auth = useAuth()
+  const blocks = useBlocks()
 
   useEffect(() => {
     let active = true
@@ -35,7 +40,9 @@ export default function PlayerPage() {
   return (
     <div className="page">
       <BackButton />
+      {blocks.isBlocked(state.profile.id) && <p className="note-dashed">You blocked this player.</p>}
       <ProfileCard profile={state.profile} />
+      {auth.user && auth.user.id !== state.profile.id && <BlockButton playerId={state.profile.id} name={state.profile.display_name} />}
     </div>
   )
 }
