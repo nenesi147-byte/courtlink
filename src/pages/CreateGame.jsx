@@ -70,7 +70,8 @@ function CreateForm() {
   const navigate = useNavigate()
   const data = useData()
   const search = useSearch()
-  const [cityId, setCityId] = useState(data.cityById(search.city)?.id || data.cities[0]?.id)
+  const startCity = data.realCities.find((c) => c.id === search.city) || data.realCities[0]
+  const [cityId, setCityId] = useState(startCity?.id)
   const city = data.cityById(cityId)
   const courts = useMemo(() => data.courts.filter((c) => c.city === cityId), [data.courts, cityId])
 
@@ -161,7 +162,7 @@ function CreateForm() {
                   set('courtId', '')
                 }}
               >
-                {data.cities.map((c) => (
+                {data.realCities.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
@@ -262,7 +263,7 @@ function CreateForm() {
             </Chip>
           </div>
           {form.age === '13plus' && (
-            <p className="field-help">Players aged 13 to 17 can see and request this game. Their parent or guardian can see their requests and messages.</p>
+            <p className="field-help">Players aged 13 to 17 can see this game and ask to join. Private chats with teen players are turned off, so you only see their name and note.</p>
           )}
         </div>
 

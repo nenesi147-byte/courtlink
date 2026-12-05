@@ -35,13 +35,13 @@ function MapReady() {
       <h1 className="visually-hidden">Map of courts</h1>
       <SearchArea />
       <div className="map-box">
-        <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
+        <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} hidePlaceNames={city.isSample} selectedId={pick} onSelect={setPick} faded={faded} />
       </div>
       {picked ? (
         <div className="card">
           <span className="card-title">{picked.name}</span>
           <span className="card-sub">
-            {picked.area}, {city.name} · {picked.type} · {picked.cost}
+            {picked.area}, {city.name} · {picked.typeLabel}
           </span>
           <span className="card-when">{upcoming ? `${upcoming} upcoming ${upcoming === 1 ? 'game' : 'games'}` : 'No games scheduled yet'}</span>
           <Link className="btn btn-primary" to={`/courts/${picked.id}`}>

@@ -13,14 +13,11 @@ const STYLES = {
   dark: 'https://tiles.openfreemap.org/styles/dark',
 }
 
-// The sample cities are made up, so real place names are hidden.
-// Switch this on once real courts are added.
-const SHOW_PLACE_NAMES = false
-
-function hidePlaceNames(map) {
-  if (SHOW_PLACE_NAMES) return
-  for (const layer of map.getStyle().layers || []) {
-    if (layer.type === 'symbol') map.setLayoutProperty(layer.id, 'visibility', 'none')
+// Sample cities are made up, so the real place names under them are hidden.
+// Real cities show street and area names.
+function setPlaceNames(map, show) {
+  for (const layer of map.getStyle()?.layers || []) {
+    if (layer.type === 'symbol') map.setLayoutProperty(layer.id, 'visibility', show ? 'visible' : 'none')
   }
 }
 
@@ -34,11 +31,13 @@ function PinGraphic() {
 }
 
 // Shows courts as pins and frames them all. `faded(court)` dims courts outside the chosen areas.
-export default function CourtMap({ courts, center, zoom, selectedId, onSelect, faded }) {
+export default function CourtMap({ courts, center, zoom, hidePlaceNames = false, selectedId, onSelect, faded }) {
   const box = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
   const { theme } = useTheme()
+  const hideNamesRef = useRef(hidePlaceNames)
+  hideNamesRef.current = hidePlaceNames
 
   // Create the map once.
   useEffect(() => {
@@ -50,7 +49,7 @@ export default function CourtMap({ courts, center, zoom, selectedId, onSelect, f
       attributionControl: { compact: true },
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    map.on('style.load', () => hidePlaceNames(map))
+    map.on('style.load', () => setPlaceNames(map, !hideNamesRef.current))
     mapRef.current = map
     return () => {
       markersRef.current.forEach((m) => m.marker.remove())
@@ -66,15 +65,25 @@ export default function CourtMap({ courts, center, zoom, selectedId, onSelect, f
   useEffect(() => {
     if (shownTheme.current === theme) return
     shownTheme.current = theme
-    // diff: false reloads the style fully, so place names get hidden again on style.load.
+    // diff: false reloads the style fully, so place names are set again on style.load.
     mapRef.current?.setStyle(STYLES[theme] || STYLES.light, { diff: false })
   }, [theme])
 
-  // Frame all the city's courts whenever the city changes.
-  const cityKey = courts.map((c) => c.id).join(',')
+  // Show or hide place names when switching between a real city and a sample city.
   useEffect(() => {
     const map = mapRef.current
-    if (!map || courts.length === 0) return
+    if (map?.isStyleLoaded()) setPlaceNames(map, !hidePlaceNames)
+  }, [hidePlaceNames])
+
+  // Frame all the city's courts whenever the city changes. A city with no courts opens on its center.
+  const cityKey = courts.map((c) => c.id).join(',') + '@' + center.join(',')
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (courts.length === 0) {
+      map.jumpTo({ center, zoom })
+      return
+    }
     const bounds = new LngLatBounds()
     courts.forEach((c) => bounds.extend(c.coords))
     map.fitBounds(bounds, { padding: { top: 70, bottom: 70, left: 50, right: 50 }, maxZoom: 14, duration: 500 })

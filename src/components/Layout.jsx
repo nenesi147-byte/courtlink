@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useTheme } from '../lib/theme.jsx'
 import { useAuth } from '../lib/auth.jsx'
+import { useInbox } from '../lib/inbox.jsx'
 import { initialsOf } from './ProfileCard.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
@@ -22,6 +23,15 @@ const PHONE_LINKS = [
 export default function Layout() {
   const { theme, setTheme } = useTheme()
   const auth = useAuth()
+  const inbox = useInbox()
+  const unread = inbox?.unreadCount || 0
+  const badge = (to) =>
+    to === '/inbox' && unread > 0 ? (
+      <span className="nav-badge">
+        {unread > 9 ? '9+' : unread}
+        <span className="visually-hidden"> unread {unread === 1 ? 'chat' : 'chats'}</span>
+      </span>
+    ) : null
   const dark = theme === 'dark'
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
@@ -44,6 +54,7 @@ export default function Layout() {
           {DESKTOP_LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => (isActive ? 'active' : '')}>
               {link.label}
+              {badge(link.to)}
             </NavLink>
           ))}
         </nav>
@@ -74,7 +85,10 @@ export default function Layout() {
       <nav className="bottomnav" aria-label="Main">
         {PHONE_LINKS.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
-            <Icon />
+            <span className="nav-icon">
+              <Icon />
+              {badge(to)}
+            </span>
             <span>{label}</span>
           </NavLink>
         ))}

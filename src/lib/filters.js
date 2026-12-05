@@ -63,7 +63,7 @@ export function filterCourts(courts, upcomingCount, { city, areas, filters }) {
     if (!inSearchArea(court, city, areas)) return false
     if (filters.type !== 'Any' && court.type !== filters.type) return false
     if (filters.cost === 'Free' && !court.isFree) return false
-    if (filters.cost === 'Paid' && court.isFree) return false
+    if (filters.cost === 'Paid' && court.isFree !== false) return false
     if (filters.size !== 'Any' && court.size !== filters.size) return false
     if (filters.surface !== 'Any' && court.surface !== filters.surface) return false
     if (!filters.facilities.every((f) => court.facilities.includes(f))) return false

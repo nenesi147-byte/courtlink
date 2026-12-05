@@ -9,7 +9,6 @@ import MapPage from './pages/MapPage.jsx'
 import GamePage from './pages/GamePage.jsx'
 import CourtPage from './pages/CourtPage.jsx'
 import Settings from './pages/Settings.jsx'
-import ComingSoon from './pages/ComingSoon.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
@@ -18,12 +17,16 @@ import EditProfile from './pages/EditProfile.jsx'
 import PlayerPage from './pages/PlayerPage.jsx'
 import Rules from './pages/Rules.jsx'
 import CreateGame from './pages/CreateGame.jsx'
+import Inbox from './pages/Inbox.jsx'
+import Chat from './pages/Chat.jsx'
+import { InboxProvider } from './lib/inbox.jsx'
 
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
       <DataProvider>
+      <InboxProvider>
       <SearchProvider>
         <Routes>
           <Route element={<Layout />}>
@@ -39,14 +42,13 @@ export default function App() {
             <Route path="players/:id" element={<PlayerPage />} />
             <Route path="rules" element={<Rules />} />
             <Route path="create" element={<CreateGame />} />
-            <Route
-              path="inbox"
-              element={<ComingSoon title="Inbox" milestone={5} items={['Private chats, each tied to one game or court', 'Accept or decline join requests in the chat', 'Block and report from any chat']} />}
-            />
+            <Route path="inbox" element={<Inbox />} />
+            <Route path="inbox/:id" element={<Chat />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </SearchProvider>
+      </InboxProvider>
       </DataProvider>
       </AuthProvider>
     </ThemeProvider>

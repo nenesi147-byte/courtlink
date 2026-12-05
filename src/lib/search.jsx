@@ -16,7 +16,7 @@ function loadArea() {
   } catch (e) {
     // Nothing saved yet.
   }
-  return { city: 'harbor', areas: [], saved: false }
+  return { city: '', areas: [], saved: false }
 }
 
 export function SearchProvider({ children }) {

@@ -19,8 +19,11 @@ function toCity(row) {
     center: [row.center_lng, row.center_lat],
     zoom: row.zoom,
     areas: row.areas || [],
+    isSample: Boolean(row.is_sample),
   }
 }
+
+const TYPE_LABELS = { 'Not confirmed': 'Type not confirmed' }
 
 function toCourt(row) {
   return {
@@ -29,8 +32,11 @@ function toCourt(row) {
     area: row.area,
     name: row.name,
     type: row.court_type,
+    typeLabel: TYPE_LABELS[row.court_type] || row.court_type,
     cost: row.cost_label,
     isFree: row.is_free,
+    locationNote: row.location_note || '',
+    source: row.source || null,
     size: row.size,
     surface: row.surface,
     hours: row.hours,
@@ -113,7 +119,8 @@ export function DataProvider({ children }) {
     const gameById = (id) => state.games.find((g) => g.id === id)
     const isUpcoming = (game) => game.startsAt > now()
     const upcomingGamesAt = (courtId) => state.games.filter((g) => g.court === courtId && isUpcoming(g))
-    return { ...state, ready: state.status === 'ready' || state.status === 'refreshing', reload: load, cityById, courtById, gameById, isUpcoming, upcomingGamesAt }
+    const realCities = state.cities.filter((c) => !c.isSample)
+    return { ...state, realCities, ready: state.status === 'ready' || state.status === 'refreshing', reload: load, cityById, courtById, gameById, isUpcoming, upcomingGamesAt }
   }, [state, load])
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

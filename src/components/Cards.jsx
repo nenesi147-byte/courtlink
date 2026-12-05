@@ -24,7 +24,7 @@ export function GameCard({ game, showCourt = true }) {
       )}
       <span className="chip-row">
         <span className="pill">{game.cost}</span>
-        {court && <span className="pill">{court.type}</span>}
+        {court && <span className="pill">{court.typeLabel}</span>}
         <span className={teenOk ? 'pill pill-ink' : 'pill'}>{game.age}</span>
       </span>
     </Link>
@@ -36,12 +36,13 @@ export function CourtCard({ court, cityName, upcoming }) {
     <Link className="card" to={`/courts/${court.id}`}>
       <span className="card-top">
         <span className="card-title">{court.name}</span>
-        <span className="pill pill-ink">{court.type}</span>
+        <span className="pill pill-ink">{court.typeLabel}</span>
       </span>
       <span className="card-sub">
-        {court.area}, {cityName} · {court.cost}
+        {court.area}, {cityName}
+        {court.isFree === null ? '' : ` · ${court.cost}`}
       </span>
-      <span className="card-meta">{court.facilities.join(', ')}</span>
+      {court.facilities.length > 0 && <span className="card-meta">{court.facilities.join(', ')}</span>}
       <span className="card-when">{upcoming ? `${upcoming} upcoming ${upcoming === 1 ? 'game' : 'games'}` : 'No games scheduled yet'}</span>
     </Link>
   )

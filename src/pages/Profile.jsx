@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
 import { GameCard } from '../components/Cards.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
@@ -6,13 +8,30 @@ import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
 
+const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in", declined: 'Declined' }
+
 // Your own profile, plus the private details only you can see.
 export default function Profile() {
   useTitle('Your profile')
   const auth = useAuth()
-  const { cities, games, ready } = useData()
+  const { cities, games, ready, gameById } = useData()
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const [asked, setAsked] = useState(null)
+  const me = auth.user?.id
+
+  // Games you asked to join that are still waiting or where you're in.
+  useEffect(() => {
+    if (!me) return
+    supabase
+      .from('join_requests')
+      .select('id, game_id, status')
+      .eq('player_id', me)
+      .in('status', ['pending', 'accepted', 'declined'])
+      .order('updated_at', { ascending: false })
+      .limit(30)
+      .then(({ data }) => setAsked(data || []))
+  }, [me])
 
   if (!auth.ready) return null
   if (!auth.user) {
@@ -81,6 +100,22 @@ export default function Profile() {
           <Link className="btn btn-secondary" to="/create">
             Create a game
           </Link>
+        </section>
+      )}
+
+      {asked && asked.some((r) => gameById(r.game_id)) && (
+        <section className="filter-group" aria-labelledby="asked-games">
+          <h2 id="asked-games" style={{ margin: '6px 0 0', fontSize: 18 }}>
+            Games you asked to join
+          </h2>
+          {asked
+            .filter((r) => gameById(r.game_id))
+            .map((r) => (
+              <div key={r.id} className="asked-game">
+                <span className={`pill status-pill status-${r.status}`}>{ASKED_LABEL[r.status]}</span>
+                <GameCard game={gameById(r.game_id)} />
+              </div>
+            ))}
         </section>
       )}
 

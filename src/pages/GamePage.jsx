@@ -1,12 +1,18 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useData } from '../lib/data.jsx'
 import { useAuth } from '../lib/auth.jsx'
+import { friendlyDbError, useInbox } from '../lib/inbox.jsx'
 import BackButton from '../components/BackButton.jsx'
 import DataGate from '../components/DataGate.jsx'
+import { initialsOf } from '../components/ProfileCard.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
+
+const NOTE_MAX = 300
+const STATUS_ORDER = { pending: 0, accepted: 1, declined: 2, withdrawn: 3 }
+const STATUS_LABEL = { pending: 'Waiting', accepted: 'In', declined: 'Declined', withdrawn: 'Withdrew' }
 
 export default function GamePage() {
   return (
@@ -16,15 +22,6 @@ export default function GamePage() {
   )
 }
 
-function initials(name) {
-  return name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-}
-
 function GameReady() {
   const { id } = useParams()
   const location = useLocation()
@@ -32,20 +29,67 @@ function GameReady() {
   const [params] = useSearchParams()
   const { gameById, courtById, cityById, isUpcoming, reload } = useData()
   const auth = useAuth()
-  const [note, setNote] = useState(false)
+  const inbox = useInbox()
+  const me = auth.user?.id ?? null
+  const game = gameById(id)
+  const court = game ? courtById(game.court) : null
+  const mine = Boolean(me && game?.organizer?.id === me)
+
   const [confirming, setConfirming] = useState(false)
   const [cancelError, setCancelError] = useState('')
   const [busy, setBusy] = useState(false)
-  const game = gameById(id)
-  const court = game ? courtById(game.court) : null
+
+  // A player's own request for this game, and every request if you organize it.
+  const [myRequest, setMyRequest] = useState({ loaded: false, row: null })
+  const [requests, setRequests] = useState(null)
+  const [writing, setWriting] = useState(false)
+  const [note, setNote] = useState('')
+  const [acting, setActing] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [justSent, setJustSent] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+
+  const loadMine = useCallback(async () => {
+    if (!me || !game || mine) return
+    const { data } = await supabase.from('join_requests').select('id, status').eq('game_id', game.id).eq('player_id', me).maybeSingle()
+    setMyRequest({ loaded: true, row: data || null })
+  }, [me, game?.id, mine]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadRequests = useCallback(async () => {
+    if (!mine) return
+    const { data, error } = await supabase
+      .from('join_requests')
+      .select('id, player_id, player_name, player_is_teen, status, created_at')
+      .eq('game_id', game.id)
+      .order('created_at')
+    if (!error) setRequests(data.slice().sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]))
+  }, [mine, game?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Moving from one game to another starts fresh.
+  useEffect(() => {
+    setMyRequest({ loaded: false, row: null })
+    setRequests(null)
+    setWriting(false)
+    setJustSent(false)
+    setConfirmLeave(false)
+    setActionError('')
+  }, [id])
+
+  useEffect(() => {
+    loadMine()
+    loadRequests()
+  }, [loadMine, loadRequests])
+
   useTitle(game && court ? `${game.format} at ${court.name}` : 'Game not found')
   if (!game || !court) return <NotFound what="game" />
 
   const city = cityById(court.city)
   const full = game.open <= 0
   const started = !isUpcoming(game)
+  const sample = city?.isSample || !game.organizer
   const organizerName = game.organizer?.name || game.hostName || 'Organizer'
   const next = encodeURIComponent(location.pathname)
+  const myChat = me && inbox ? inbox.chatFor(game.id, me) : null
 
   const facts = [
     ['Format', game.format],
@@ -53,10 +97,55 @@ function GameReady() {
     ['Cost', game.cost],
     ['Spots', full ? 'Full' : `${game.open} of ${game.total} open`],
     ['Ages', game.age],
-    ['Court type', court.type],
+    ['Court type', court.typeLabel],
   ]
 
-  const mine = Boolean(auth.user && game.organizer?.id === auth.user.id)
+  async function run(action, fallback) {
+    setActing(true)
+    setActionError('')
+    const result = await action()
+    setActing(false)
+    if (result.error) {
+      setActionError(friendlyDbError(result.error, fallback))
+      return null
+    }
+    return result
+  }
+
+  async function sendRequest(e) {
+    e.preventDefault()
+    const result = await run(() => supabase.rpc('request_to_join', { p_game_id: game.id, p_note: note.trim() || null }), "Your request didn't send. Try again.")
+    if (!result) return
+    setWriting(false)
+    setNote('')
+    setJustSent(true)
+    await Promise.all([loadMine(), reload()])
+    inbox?.reload()
+  }
+
+  async function askOrganizer() {
+    if (myChat) return navigate(`/inbox/${myChat.id}`)
+    const result = await run(() => supabase.rpc('start_chat', { p_game_id: game.id }), "We couldn't open a chat. Try again.")
+    if (!result) return
+    inbox?.reload()
+    navigate(`/inbox/${result.data}`)
+  }
+
+  async function withdraw() {
+    const result = await run(() => supabase.rpc('withdraw_request', { p_request_id: myRequest.row.id }), "That didn't go through. Try again.")
+    if (!result) return
+    setConfirmLeave(false)
+    setJustSent(false)
+    await Promise.all([loadMine(), reload()])
+    inbox?.reload()
+  }
+
+  async function answer(requestId, accept) {
+    const result = await run(() => supabase.rpc('respond_to_request', { p_request_id: requestId, p_accept: accept }), "That didn't go through. Try again.")
+    if (!result) return
+    await Promise.all([loadRequests(), reload()])
+    inbox?.reload()
+  }
 
   async function cancelGame() {
     setBusy(true)
@@ -68,22 +157,71 @@ function GameReady() {
       return
     }
     await reload()
+    inbox?.reload()
     navigate('/profile?cancelled=1', { replace: true })
   }
 
+  const errorLine = actionError ? (
+    <p className="form-error" role="alert">
+      {actionError}
+    </p>
+  ) : null
+
   let action
-  if (mine)
+  if (mine) {
     action = (
       <div className="card organizer-card">
         <span className="label">You're organizing this game</span>
-        <p className="muted">Join requests and chats with players come in the next step.</p>
+        <h2 style={{ margin: 0, fontSize: 17 }}>Requests</h2>
+        {requests === null && <p className="muted">Loading requests…</p>}
+        {requests?.length === 0 && <p className="muted">No requests yet. When players ask to join, they show up here and in your Inbox.</p>}
+        {requests?.length > 0 && (
+          <ul className="request-list">
+            {requests.map((r) => {
+              const chat = inbox?.chatFor(game.id, r.player_id)
+              return (
+                <li key={r.id} className="request-row">
+                  <span className="avatar" aria-hidden="true">
+                    {initialsOf(r.player_name)}
+                  </span>
+                  <span className="request-who">
+                    {r.player_is_teen ? <strong>{r.player_name}</strong> : <Link to={`/players/${r.player_id}`}>{r.player_name}</Link>}
+                    <span className="chip-row" style={{ gap: 6 }}>
+                      <span className={`pill status-pill status-${r.status}`}>{STATUS_LABEL[r.status]}</span>
+                      {r.player_is_teen && <span className="pill pill-ink">Teen</span>}
+                    </span>
+                  </span>
+                  <span className="request-actions">
+                    {r.status === 'pending' && !started && (
+                      <>
+                        <button type="button" className="btn btn-primary btn-small" onClick={() => answer(r.id, true)} disabled={acting || full}>
+                          Accept
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-small" onClick={() => answer(r.id, false)} disabled={acting}>
+                          Decline
+                        </button>
+                      </>
+                    )}
+                    {chat && (
+                      <Link className="btn btn-secondary btn-small" to={`/inbox/${chat.id}`}>
+                        Chat
+                      </Link>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {full && requests?.some((r) => r.status === 'pending') && <p className="muted">The game is full, so you can't accept more players.</p>}
+        {errorLine}
         {!confirming ? (
           <button type="button" className="btn btn-secondary" onClick={() => setConfirming(true)} disabled={started}>
             Cancel game
           </button>
         ) : (
           <div className="confirm-row" role="group" aria-label="Confirm cancelling">
-            <p>Cancel this game? It will disappear from CourtLink. This can't be undone.</p>
+            <p>Cancel this game? It will disappear from CourtLink, and players you're chatting with will be told. This can't be undone.</p>
             <button type="button" className="btn btn-danger" onClick={cancelGame} disabled={busy}>
               {busy ? 'Cancelling…' : 'Yes, cancel game'}
             </button>
@@ -95,8 +233,11 @@ function GameReady() {
         {cancelError && <p className="form-error">{cancelError}</p>}
       </div>
     )
-  else if (started) action = <p className="muted">This game has already started.</p>
-  else if (!auth.user)
+  } else if (sample) {
+    action = <p className="note-dashed">This is a sample game in a made up city, so nobody is running it. Real games are posted by players in real cities.</p>
+  } else if (started) {
+    action = <p className="muted">This game has already started.</p>
+  } else if (!auth.user) {
     action = (
       <>
         <Link className="btn btn-primary" to={`/login?next=${next}`}>
@@ -107,25 +248,121 @@ function GameReady() {
         </p>
       </>
     )
-  else if (auth.isLocked)
-    action = <p className="note-warm">Your account is waiting for a parent or guardian to approve it. Until then you can browse games, but not join them.</p>
-  else if (full) action = <p className="muted">This game is full.</p>
-  else
-    action = (
-      <>
-        <button type="button" className="btn btn-primary" onClick={() => setNote(true)}>
-          Request to join
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setNote(true)}>
-          Ask the organizer a question
-        </button>
-        {note && (
+  } else if (auth.isLocked) {
+    action =
+      auth.profile?.account_status === 'pending_parent' ? (
+        <p className="note-warm">Your account is waiting for a parent or guardian to approve it. Until then you can browse games, but not join them.</p>
+      ) : (
+        <p className="note-warm">Your account is suspended, so you can browse games but not join them.</p>
+      )
+  } else if (!myRequest.loaded) {
+    action = <div className="skeleton" style={{ height: 48 }} />
+  } else {
+    const status = myRequest.row?.status
+    const chatButton = myChat ? (
+      <Link className="btn btn-secondary" to={`/inbox/${myChat.id}`}>
+        Open chat with {organizerName}
+      </Link>
+    ) : !auth.isTeen ? (
+      <button type="button" className="btn btn-secondary" onClick={askOrganizer} disabled={acting}>
+        Ask the organizer a question
+      </button>
+    ) : null
+
+    if (status === 'pending') {
+      action = (
+        <>
           <p className="note-warm" role="status">
-            Requests and private chats are the next step we're building. Your account is ready for them.
+            {justSent ? 'Request sent. ' : ''}
+            {organizerName} will accept or decline it. {auth.isTeen ? 'Check back here for the answer.' : "You'll see the answer in your Inbox."}
           </p>
-        )}
-      </>
-    )
+          {chatButton}
+          <button type="button" className="btn-text" style={{ alignSelf: 'flex-start' }} onClick={withdraw} disabled={acting}>
+            Cancel my request
+          </button>
+          {errorLine}
+        </>
+      )
+    } else if (status === 'accepted') {
+      action = (
+        <>
+          <p className="note-ok" role="status">
+            You're in. See you at the court.
+          </p>
+          {chatButton}
+          {!confirmLeave ? (
+            <button type="button" className="btn-text" style={{ alignSelf: 'flex-start' }} onClick={() => setConfirmLeave(true)}>
+              I can't make it
+            </button>
+          ) : (
+            <div className="confirm-row" role="group" aria-label="Confirm leaving">
+              <p>Give up your spot? The organizer will be told, and the spot opens for someone else.</p>
+              <button type="button" className="btn btn-danger" onClick={withdraw} disabled={acting}>
+                Yes, give up my spot
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setConfirmLeave(false)} disabled={acting}>
+                Keep my spot
+              </button>
+            </div>
+          )}
+          {errorLine}
+        </>
+      )
+    } else if (status === 'declined') {
+      action = (
+        <>
+          <p className="note-dashed">{organizerName} declined your request for this game. There are more games on Explore.</p>
+          {chatButton}
+        </>
+      )
+    } else if (full) {
+      action = (
+        <>
+          <p className="muted">This game is full.</p>
+          {chatButton}
+          {errorLine}
+        </>
+      )
+    } else if (writing) {
+      action = (
+        <form className="card request-form" onSubmit={sendRequest}>
+          <label htmlFor="join-note" className="label">
+            Note to {organizerName} (optional)
+          </label>
+          <textarea
+            id="join-note"
+            rows={3}
+            maxLength={NOTE_MAX}
+            value={note}
+            placeholder="For example: I play guard and can bring a ball."
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <span className="field-help">
+            {auth.isTeen ? 'Private chats are off for teen accounts, so this note is all the organizer sees.' : 'This starts a private chat with the organizer about this game.'}
+          </span>
+          <button type="submit" className="btn btn-primary" disabled={acting}>
+            {acting ? 'Sending…' : 'Send request'}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setWriting(false)} disabled={acting}>
+            Not now
+          </button>
+          {errorLine}
+        </form>
+      )
+    } else {
+      action = (
+        <>
+          <button type="button" className="btn btn-primary" onClick={() => setWriting(true)}>
+            Request to join
+          </button>
+          {chatButton}
+          {auth.isTeen && <p className="muted" style={{ fontSize: 13 }}>Private chats are turned off for teen accounts.</p>}
+          {status === 'withdrawn' && <p className="muted" style={{ fontSize: 13 }}>You withdrew earlier. You can ask again.</p>}
+          {errorLine}
+        </>
+      )
+    }
+  }
 
   return (
     <div className="page">
@@ -157,7 +394,7 @@ function GameReady() {
       </dl>
 
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <span className="avatar">{initials(organizerName)}</span>
+        <span className="avatar">{initialsOf(organizerName)}</span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="label">Organizer</span>
           {game.organizer ? <Link to={`/players/${game.organizer.id}`}>{organizerName}</Link> : <strong>{organizerName}</strong>}
@@ -169,6 +406,8 @@ function GameReady() {
       </Link>
 
       {action}
+
+      {!game.isFree && !sample && <p className="muted" style={{ fontSize: 13 }}>CourtLink doesn't handle money. Pay at the court, and never pay a stranger in advance.</p>}
     </div>
   )
 }

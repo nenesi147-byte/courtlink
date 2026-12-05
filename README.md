@@ -1,30 +1,39 @@
 # CourtLink
 
-CourtLink helps basketball players find courts and open games in their area. This is a demo: it uses sample data in two made up cities, Harbor City and Pine Valley.
+CourtLink helps basketball players find courts and open games in their city, ask to join, and chat with the organizer.
 
 Live site: https://courtlink-e49.pages.dev
 
-## What works now (milestones 1 to 3)
+## Cities
+
+- **Abuja** and **Lagos** are real. Their courts are real places, with locations from OpenStreetMap contributors (ODbL) and public listings. Cost, hours and surface are marked "not confirmed" until someone checks in person.
+- **Harbor City** and **Pine Valley** are sample cities with made up courts and games, so the site never looks empty. They are labelled "sample", listed last, and nobody can post or join games there.
+
+## What works now (milestones 1 to 5)
 
 - Accounts: sign up, log in, log out, your profile and edit profile
 - Age rules enforced by the database: 13 and over only; under 18s get a teen account that stays locked until a parent approves, see only games open to 13 and over, and show a first name and positions only
 - A private home area that sets your default search
-- Courts and games load from a free Supabase database
-
-- Phone and desktop layouts
-- Light and dark mode, saved on each device
 - Explore: choose a city and one or more areas, then filter games or courts
-- A map of courts, with free map tiles from OpenFreeMap (no account or key needed)
-- Game and court detail pages
-- Settings: appearance
+- A map for each city. Real cities show street names; sample cities hide them
+- Create a game in a real city, and cancel your own games
+- Request to join a game with an optional note. Organizers accept or decline, and accepting fills a spot
+- Players can cancel a request, or give up their spot so someone else can play
+- Inbox: one private chat per game and player, started by the player. New messages show within a few seconds, with an unread badge
+- Teen protections in chats: teens can ask to join games open to 13 and over, but private chats between teens and adults are turned off
+- Spam limits: 20 join requests and 15 new chats a day, 15 messages a minute and 300 a day
+- Phone and desktop layouts, light and dark mode
 
 ## What comes next
 
 | Milestone | What it adds |
 | --- | --- |
-| 4 | Create a game, request to join, accept or decline |
-| 5 | Private chats tied to a game or court, one inbox |
-| 6 | Block, report, the admin review screen, teen protections |
+| 6 | Block, report, the admin review screen, parent approval for teens |
+| 7 | Suggest a court, so players can add courts in their area |
+
+## How the database protects people
+
+Join requests, chats and messages can't be written directly. Every change goes through a database function that checks who is asking: only the organizer can accept, only the two people in a chat can read or send in it, and teens never get a private chat with an adult.
 
 ## How the website gets online
 
@@ -36,10 +45,10 @@ The code lives on GitHub. Cloudflare Pages watches this repository and rebuilds 
 
 ## Where things are
 
-- `src/pages/`: one file per screen (Explore, Map, Game, Court, Settings)
+- `src/pages/`: one file per screen (Explore, Map, Game, Court, Inbox, Chat, Settings)
 - `src/components/`: pieces shared by screens (cards, filters, map, layout)
 - `src/lib/supabase.js`: the database address and public key
-- `src/lib/auth.jsx` and `src/lib/data.jsx`: accounts, and loading courts and games
+- `src/lib/auth.jsx`, `src/lib/data.jsx` and `src/lib/inbox.jsx`: accounts, courts and games, and your chats
 - `src/lib/filters.js`: the rules for search and filters
 - `src/styles.css`: colors and layout, including dark mode
 

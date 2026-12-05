@@ -12,7 +12,7 @@ const todayISO = () => new Date().toISOString().slice(0, 10)
 export default function Signup() {
   useTitle('Create an account')
   const auth = useAuth()
-  const { cities } = useData()
+  const { realCities: cities } = useData()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params)
