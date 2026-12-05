@@ -38,6 +38,9 @@ Live site: https://courtlink-e49.pages.dev
 - Delete your account (asks for your password and the word DELETE): upcoming games you organize are cancelled, spots you held open up, and your profile, requests and chats are removed
 - Notifications on phones and browsers, even when CourtLink is closed: new messages, join requests, answers and cancelled games, each with an on and off switch. A Supabase Edge Function (`send-push`) delivers them; its keys are made on the server and kept in the database vault. On iPhone, CourtLink must be added to the Home Screen first
 - Add a court: any adult can add a court. Pick the spot by tapping the map, pasting a Google Maps link (short share links are read by `functions/api/map-link.js`) or coordinates, or using your location while at the court. Court names can't be links. Add the details, an optional photo (shrunk in the browser, with hidden photo details removed) and an optional contact email that only signed-in adults see. Up to 5 courts a day; the person who added a court can remove it until a game is posted there
+- Terms of use (`/terms`) and a privacy notice (`/privacy`), written in plain text in `src/content/` so they're easy to edit. Both are drafts waiting for a lawyer's review
+- Contact address `courtlink.support@gmail.com`, set once in `src/lib/site.js` (and in the `send-email` function, so parents can reply). Settings lists it with the rules, terms and privacy notice
+- When an account is deleted, games it organized show "Former player" instead of its name
 - Phone and desktop layouts, light and dark mode
 
 ## What comes next

@@ -10,7 +10,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const SITE = 'https://courtlink-e49.pages.dev'
-const CONTACT_EMAIL = 'courtlink.help@gmail.com' // keep in step with src/lib/site.js
+const CONTACT_EMAIL = 'courtlink.support@gmail.com' // keep in step with src/lib/site.js
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
