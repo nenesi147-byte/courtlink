@@ -6,7 +6,7 @@ const POSITION_NAMES = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small for
 
 export function initialsOf(name = '') {
   return name
-    .split(/\s+/)
+    .split(/[\s._]+/)
     .filter(Boolean)
     .map((w) => w[0])
     .join('')

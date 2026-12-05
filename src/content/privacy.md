@@ -10,7 +10,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 
 ## What CourtLink keeps
 
-- **Your account:** your email address, your password (stored scrambled, so nobody can read it, including us), your display name and your date of birth. If you continue with Google instead of a password, Google tells CourtLink your name, email address and the link to your Google profile picture. CourtLink doesn't show that picture anywhere.
+- **Your account:** your email address, your password (stored scrambled, so nobody can read it, including us), your username (the name everyone sees) and your date of birth. If you continue with Google instead of a password, Google tells CourtLink your name, email address and the link to your Google profile picture. CourtLink doesn't show that picture anywhere.
 - **For players under 18:** a parent or guardian's email address, and whether they approved the account.
 - **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
@@ -41,9 +41,9 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 
 ## Who can see what
 
-- **Anyone, even without an account:** adult players' display names and profiles, games, courts, each court's pioneer, and its adult members.
+- **Anyone, even without an account:** adult players' usernames and profiles, games, courts, each court's pioneer, and its adult members.
 - **Your home court:** if you join a court, your name shows with the court's name, for example "Ada · Mo Arena". For players under 18, only the player and the court's pioneer see it.
-- **Players under 18:** their profile isn't public. An organizer sees a teen's first name only when that teen asks to join their game.
+- **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **The two people in a chat:** that chat's messages.
 - **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.

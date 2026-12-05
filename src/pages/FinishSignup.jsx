@@ -6,6 +6,8 @@ import HomePlaceFields from '../components/HomePlaceFields.jsx'
 import { ageFrom } from '../lib/dates.js'
 import { Field, FormError } from '../components/Form.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import UsernameField from '../components/UsernameField.jsx'
+import { USERNAME_HELP, USERNAME_MESSAGES, usernameProblem } from '../lib/username.js'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
 
@@ -14,7 +16,6 @@ export default function FinishSignup() {
   useTitle('Finish signing up')
   const auth = useAuth()
   const navigate = useNavigate()
-  const googleName = auth.user?.user_metadata?.full_name || auth.user?.user_metadata?.name || ''
   const [form, setForm] = useState({ name: '', dob: '', parent: '', home: { country: '', region: '', city: '', area: '' }, terms: false })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
@@ -26,13 +27,6 @@ export default function FinishSignup() {
     if (window.location.href.endsWith('#')) window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }, [auth.user])
 
-  // Suggest "First L." from the Google name, like the email sign up asks for.
-  useEffect(() => {
-    if (!googleName) return
-    const parts = googleName.trim().split(/\s+/)
-    const suggested = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0]
-    setForm((f) => (f.name ? f : { ...f, name: suggested.slice(0, 40) }))
-  }, [googleName])
 
   if (!auth.ready || (auth.user && auth.profileLoading)) return <div className="page page-narrow"><div className="skeleton" /></div>
   if (!auth.user) return <Navigate to="/login" replace />
@@ -46,7 +40,8 @@ export default function FinishSignup() {
 
   function validate() {
     const e = {}
-    if (!form.name.trim()) e.name = 'Enter the name other players will see.'
+    const nameProblem = usernameProblem(form.name)
+    if (nameProblem) e.name = nameProblem
     if (!form.dob || age === null || age > 110 || form.dob > todayISO()) e.dob = 'Enter your date of birth.'
     else if (tooYoung) e.dob = 'CourtLink is for players aged 13 and over.'
     if (isTeen && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(form.parent.trim())) e.parent = "Enter your parent or guardian's email address."
@@ -64,7 +59,7 @@ export default function FinishSignup() {
     setBusy(true)
     try {
       await auth.completeSignup({
-        displayName: form.name.trim(),
+        displayName: form.name.trim().toLowerCase(),
         dateOfBirth: form.dob,
         parentContact: isTeen ? form.parent.trim() : '',
         homeRegion: form.home.region,
@@ -73,7 +68,9 @@ export default function FinishSignup() {
       })
       navigate('/profile/edit?welcome=1', { replace: true })
     } catch (err) {
-      setFormError(friendlyAuthError(err))
+      const text = String(err?.message || '')
+      if (USERNAME_MESSAGES.some((m) => text.startsWith(m))) setErrors((x) => ({ ...x, name: text }))
+      else setFormError(friendlyAuthError(err))
       setBusy(false)
     }
   }
@@ -98,9 +95,15 @@ export default function FinishSignup() {
         You're signed in with Google as <strong>{email}</strong>. A few more details and you're in.
       </p>
       <form className="card form" onSubmit={submit} noValidate>
-        <Field label="Name other players see" help="First name and last initial, like Kofi B. Players under 18 show their first name only." error={errors.name}>
-          {(p) => <input {...p} autoComplete="nickname" maxLength={40} value={form.name} onChange={set('name')} />}
-        </Field>
+        <UsernameField
+          value={form.name}
+          onChange={(v) => {
+            setForm((f) => ({ ...f, name: v }))
+            setErrors((x) => ({ ...x, name: undefined }))
+          }}
+          error={errors.name}
+          help={`${USERNAME_HELP} Don't use your full real name, especially if you're under 18.`}
+        />
         <Field label="Date of birth" help="Only you can see this. It decides which games you can join." error={errors.dob}>
           {(p) => <input {...p} type="date" max={todayISO()} value={form.dob} onChange={set('dob')} />}
         </Field>

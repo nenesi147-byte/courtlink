@@ -6,6 +6,8 @@ import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import { takeInvite } from '../lib/invite.js'
+import UsernameField from '../components/UsernameField.jsx'
+import { USERNAME_MESSAGES, usernameProblem } from '../lib/username.js'
 
 const POSITIONS = [
   ['PG', 'Point guard'],
@@ -65,7 +67,13 @@ export default function EditProfile() {
     e.preventDefault()
     setFormError('')
     const next = {}
-    if (!form.name.trim()) next.name = 'Enter the name other players will see.'
+    const original = (auth.profile.display_name || '').trim().toLowerCase()
+    const typed = form.name.trim().toLowerCase()
+    const renamed = typed !== original
+    if (renamed) {
+      const nameProblem = usernameProblem(typed)
+      if (nameProblem) next.name = nameProblem
+    }
     const years = form.years === '' ? null : Number(form.years)
     if (years !== null && (!Number.isInteger(years) || years < 0 || years > 60)) next.years = 'Enter a whole number from 0 to 60.'
     setErrors(next)
@@ -73,7 +81,9 @@ export default function EditProfile() {
 
     setBusy(true)
     try {
-      const changes = { display_name: form.name.trim().slice(0, 40), positions: form.positions }
+      // The name is only sent when it changed, so an older name that isn't a username is left alone.
+      const changes = { positions: form.positions }
+      if (renamed) changes.display_name = typed
       if (!teen) Object.assign(changes, { skill: form.skill || null, play_style: form.styles, years_playing: years, bio: form.bio.trim() || null })
       await auth.saveProfile(changes)
       const home = form.home
@@ -85,7 +95,9 @@ export default function EditProfile() {
       await auth.reloadProfile()
       navigate(welcome ? afterWelcome() : '/profile')
     } catch (err) {
-      setFormError(friendlyAuthError(err))
+      const text = String(err?.message || '')
+      if (USERNAME_MESSAGES.some((m) => text.startsWith(m))) setErrors((x) => ({ ...x, name: text }))
+      else setFormError(friendlyAuthError(err))
       setBusy(false)
     }
   }
@@ -94,12 +106,13 @@ export default function EditProfile() {
     <div className="page page-narrow">
       <h1 className="page-title">{welcome ? 'Welcome to CourtLink' : 'Edit profile'}</h1>
       {welcome && <p className="muted">Your account is ready. Add a few details so organizers know how you play. You can change these any time.</p>}
-      {teen && <p className="note-dashed">Teen profiles show a first name and positions only, so other details aren't asked for.</p>}
+      {teen && <p className="note-dashed">Teen profiles show a username and positions only, so other details aren't asked for.</p>}
 
       <form className="card form" onSubmit={submit} noValidate>
-        <Field label="Name other players see" help={teen ? 'First name only.' : 'First name and last initial, like Kofi B.'} error={errors.name}>
-          {(p) => <input {...p} maxLength={40} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />}
-        </Field>
+        <NameField profile={auth.profile} value={form.name} error={errors.name} teen={teen} onChange={(v) => {
+          setForm((f) => ({ ...f, name: v }))
+          setErrors((x) => ({ ...x, name: undefined }))
+        }} />
 
         <div className="filter-group" role="group" aria-label="Positions">
           <span className="label">Positions</span>
@@ -166,4 +179,47 @@ export default function EditProfile() {
 function afterWelcome() {
   const court = takeInvite()
   return court ? `/courts/${court}?join=1` : '/profile'
+}
+
+const changeDate = (iso) => new Date(new Date(iso).getTime() + 30 * 24 * 3600 * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+
+// The username box on Edit profile. Older names (from before usernames) stay as they are unless changed,
+// and a username can be changed once every 30 days.
+function NameField({ profile, value, error, teen, onChange }) {
+  const original = (profile.display_name || '').trim().toLowerCase()
+  const isUsername = Boolean(profile.username)
+  const lockedUntil = profile.name_changed_at && Date.now() - new Date(profile.name_changed_at).getTime() < 30 * 24 * 3600 * 1000
+  const renamed = value.trim().toLowerCase() !== original
+  if (lockedUntil) {
+    return (
+      <div className="field">
+        <span className="label">Username</span>
+        <p style={{ margin: 0 }}>
+          <strong>{profile.display_name}</strong>
+        </p>
+        <span className="field-help">You changed your username recently. You can change it again on {changeDate(profile.name_changed_at)}.</span>
+      </div>
+    )
+  }
+  const help = isUsername
+    ? 'This is the name everyone sees. You can change it once every 30 days.'
+    : 'Your current name stays as it is. If you change it, the new one has to be a username: 3 to 20 letters, numbers, full stops or underscores.'
+  return (
+    <UsernameField
+      value={value}
+      onChange={onChange}
+      error={error}
+      current={original}
+      help={help}
+      note={
+        renamed ? (
+          <span className="field-help">
+            {isUsername ? `Your old username is held for 14 days, then anyone can take it. ` : ''}After saving, you can change it again in 30 days.
+          </span>
+        ) : teen ? (
+          <span className="field-help">Players under 18 should pick a username that doesn't say who they are.</span>
+        ) : null
+      }
+    />
+  )
 }

@@ -2676,3 +2676,12 @@ button.menu-row {
 .install-steps-glyph {
   vertical-align: -3px;
 }
+
+.field-ok {
+  color: var(--ok, #1f7a3f);
+  font-size: 13px;
+}
+
+[data-theme='dark'] .field-ok {
+  color: #7fd39b;
+}

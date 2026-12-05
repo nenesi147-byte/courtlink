@@ -105,7 +105,7 @@ export default function ParentApproval() {
           <li>Browse courts and games.</li>
           <li>Ask to join games marked "Open to 13 and over", with a short note. Games for adults only are hidden from them.</li>
           <li>They can't organize games or add courts.</li>
-          <li>Private chats with adults are turned off. Organizers only see their first name and note.</li>
+          <li>Private chats with adults are turned off. Organizers only see their username and note.</li>
           <li>Games happen at public courts. CourtLink never shows anyone's home.</li>
         </ul>
       </div>
@@ -113,7 +113,7 @@ export default function ParentApproval() {
       <div className="card" style={{ gap: 8 }}>
         <h2 className="form-section">What CourtLink keeps about {name}</h2>
         <ul className="rules">
-          <li>Their first name and the positions they play. Other players can see these.</li>
+          <li>Their username and the positions they play. Other players can see these. We suggest a username that doesn't include their real name.</li>
           <li>Their date of birth, their email and your email. Only CourtLink uses these, to apply the age rules and to ask for your approval.</li>
           <li>A home area, if they add one. Only they can see it.</li>
           <li>CourtLink never asks for their live location or phone number.</li>

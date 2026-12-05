@@ -7,6 +7,9 @@ import { Field, FormError } from '../components/Form.jsx'
 import { safeNext } from './Login.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import GoogleButton from '../components/GoogleButton.jsx'
+import UsernameField from '../components/UsernameField.jsx'
+import { USERNAME_HELP, usernameProblem } from '../lib/username.js'
+import { supabase } from '../lib/supabase.js'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
 
@@ -35,7 +38,8 @@ export default function Signup() {
 
   function validate() {
     const e = {}
-    if (!form.name.trim()) e.name = 'Enter the name other players will see.'
+    const nameProblem = usernameProblem(form.name)
+    if (nameProblem) e.name = nameProblem
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Enter a valid email address.'
     if (form.password.length < 8) e.password = 'Use at least 8 characters.'
     if (!form.dob || age === null || age > 110 || form.dob > todayISO()) e.dob = 'Enter your date of birth.'
@@ -57,7 +61,7 @@ export default function Signup() {
       const data = await auth.signUp({
         email: form.email.trim(),
         password: form.password,
-        displayName: form.name.trim(),
+        displayName: form.name.trim().toLowerCase(),
         dateOfBirth: form.dob,
         parentContact: isTeen ? form.parent.trim() : '',
         homeRegion: form.home.region,
@@ -71,6 +75,15 @@ export default function Signup() {
         setBusy(false)
       }
     } catch (err) {
+      // The username is checked again when the account is made; if someone took it a moment ago, say so on the field.
+      if (/database error saving new user/i.test(String(err?.message || ''))) {
+        const { data } = await supabase.rpc('username_check', { p_name: form.name.trim().toLowerCase() })
+        if (data && !data.ok) {
+          setErrors((x) => ({ ...x, name: data.message }))
+          setBusy(false)
+          return
+        }
+      }
       setFormError(friendlyAuthError(err))
       setBusy(false)
     }
@@ -117,9 +130,15 @@ export default function Signup() {
       <p className="muted">Free, for players aged 13 and over.</p>
       <GoogleButton />
       <form className="card form" onSubmit={submit} noValidate>
-        <Field label="Name other players see" help="First name and last initial, like Kofi B. Players under 18 show their first name only." error={errors.name}>
-          {(p) => <input {...p} autoComplete="nickname" maxLength={40} value={form.name} onChange={set('name')} />}
-        </Field>
+        <UsernameField
+          value={form.name}
+          onChange={(v) => {
+            setForm((f) => ({ ...f, name: v }))
+            setErrors((x) => ({ ...x, name: undefined }))
+          }}
+          error={errors.name}
+          help={`${USERNAME_HELP} Don't use your full real name, especially if you're under 18.`}
+        />
         <Field label="Email" error={errors.email}>
           {(p) => <input {...p} type="email" autoComplete="email" value={form.email} onChange={set('email')} />}
         </Field>
