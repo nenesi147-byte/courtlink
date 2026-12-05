@@ -2337,3 +2337,33 @@ input[type='file']:focus-visible + .file-button,
 .stat-table tbody tr:last-child td {
   border-bottom: 0;
 }
+
+.admin-error {
+  gap: 6px;
+}
+
+.admin-error-message {
+  overflow-wrap: anywhere;
+}
+
+.admin-error details summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.admin-error-stack {
+  margin: 6px 0 0;
+  padding: 10px;
+  max-height: 240px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+}
+
+.crash-note {
+  gap: 12px;
+}

@@ -2,12 +2,24 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { logError, startErrorLog } from './lib/errorLog.js'
 import './styles.css'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+startErrorLog()
+
+// Crashes inside the page are recorded too, including ones a safety net already caught (like the map's).
+const report = (error, info) => {
+  console.error(error)
+  logError(error, info?.componentStack)
+}
+
+ReactDOM.createRoot(document.getElementById('root'), { onCaughtError: report, onUncaughtError: report }).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ErrorBoundary>
   </React.StrictMode>
 )

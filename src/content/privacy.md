@@ -19,6 +19,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
 - **Reports:** reports you send, reports about you, and what was reported.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
+- **Error records:** if something breaks while you use CourtLink, the site records the error, the page, your browser type and whether you were logged in, so it can be fixed. These records don't include your name or account, and they're deleted 30 days after the error was last seen.
 
 ## Why CourtLink uses your information
 

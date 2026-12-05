@@ -7,6 +7,7 @@ import { initialsOf } from './ProfileCard.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import TermsGate from './TermsGate.jsx'
 import FinishGuard from './FinishGuard.jsx'
+import ErrorBoundary from './ErrorBoundary.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
 const DESKTOP_LINKS = [
@@ -80,9 +81,11 @@ export default function Layout() {
       </header>
 
       <main className="main">
-        <FinishGuard>
-          <Outlet />
-        </FinishGuard>
+        <ErrorBoundary resetKey={pathname}>
+          <FinishGuard>
+            <Outlet />
+          </FinishGuard>
+        </ErrorBoundary>
       </main>
 
       <StorageNotice />

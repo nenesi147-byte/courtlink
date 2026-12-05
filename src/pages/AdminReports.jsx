@@ -11,6 +11,7 @@ import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
 import { ClaimsTab, PioneersTab } from '../components/AdminPioneers.jsx'
 import NumbersTab from '../components/AdminNumbers.jsx'
+import ErrorsTab from '../components/AdminErrors.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 const ACTION_LABEL = {
@@ -36,10 +37,10 @@ function when(at) {
 export default function AdminReports() {
   const auth = useAuth()
   const [params, setParams] = useSearchParams()
-  const tab = ['claims', 'pioneers', 'numbers'].includes(params.get('tab')) ? params.get('tab') : 'reports'
+  const tab = ['claims', 'pioneers', 'numbers', 'errors'].includes(params.get('tab')) ? params.get('tab') : 'reports'
   const [status, setStatus] = useState('open')
   const [state, setState] = useState({ loading: true, reports: [], error: '' })
-  useTitle(tab === 'claims' ? 'Pioneer claims' : tab === 'pioneers' ? 'Pioneers' : tab === 'numbers' ? 'Numbers' : 'Reports')
+  useTitle(tab === 'claims' ? 'Pioneer claims' : tab === 'pioneers' ? 'Pioneers' : tab === 'numbers' ? 'Numbers' : tab === 'errors' ? 'Errors' : 'Reports')
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_reports', {
@@ -74,6 +75,7 @@ export default function AdminReports() {
           ['claims', 'Pioneer claims'],
           ['pioneers', 'Pioneers'],
           ['numbers', 'Numbers'],
+          ['errors', 'Errors'],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -93,6 +95,7 @@ export default function AdminReports() {
       {tab === 'claims' && <ClaimsTab />}
       {tab === 'pioneers' && <PioneersTab />}
       {tab === 'numbers' && <NumbersTab />}
+      {tab === 'errors' && <ErrorsTab />}
       {tab === 'reports' && (
         <>
           <div className="chip-row">
