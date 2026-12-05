@@ -5,8 +5,11 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useTheme } from '../lib/theme.jsx'
 import { MAP_STYLES as STYLES } from '../lib/mapStyles.js'
+import MapStatus, { useMapLoad } from './MapStatus.jsx'
 
 setWorkerUrl(workerUrl)
+
+const FRAME_PADDING = { top: 70, bottom: 70, left: 50, right: 50 }
 
 function PinGraphic() {
   return (
@@ -25,13 +28,18 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
   const markersRef = useRef([])
   const { theme } = useTheme()
 
-  // Create the map once.
+  // Create the map once, already framed on the place's courts. Starting wide and then zooming in
+  // would download the map twice, which is slow on mobile data.
   useEffect(() => {
+    const start = courts.length
+      ? { bounds: courts.reduce((frame, c) => frame.extend(c.coords), new LngLatBounds()), fitBoundsOptions: { padding: FRAME_PADDING, maxZoom: 14 } }
+      : bounds
+        ? { bounds: [[bounds[0], bounds[1]], [bounds[2], bounds[3]]], fitBoundsOptions: { padding: 30, maxZoom: 12 } }
+        : { center, zoom }
     const map = new Map({
       container: box.current,
       style: STYLES[theme] || STYLES.light,
-      center,
-      zoom,
+      ...start,
       attributionControl: { compact: true },
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
@@ -53,11 +61,16 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
     mapRef.current?.setStyle(STYLES[theme] || STYLES.light, { diff: false })
   }, [theme])
 
+  const [status, retry] = useMapLoad(mapRef, box, STYLES[theme] || STYLES.light)
+
   // Frame all the place's courts whenever the place changes. A place with no courts shows its whole area.
+  // The first framing happens when the map is made.
   const placeKey = courts.map((c) => c.id).join(',') + '@' + center.join(',') + '@' + (bounds || []).join(',')
+  const framedKey = useRef(placeKey)
   useEffect(() => {
     const map = mapRef.current
-    if (!map) return
+    if (!map || framedKey.current === placeKey) return
+    framedKey.current = placeKey
     if (courts.length === 0) {
       if (bounds) {
         map.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding: 30, maxZoom: 12, duration: 0 })
@@ -68,7 +81,7 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
     }
     const frame = new LngLatBounds()
     courts.forEach((c) => frame.extend(c.coords))
-    map.fitBounds(frame, { padding: { top: 70, bottom: 70, left: 50, right: 50 }, maxZoom: 14, duration: 500 })
+    map.fitBounds(frame, { padding: FRAME_PADDING, maxZoom: 14, duration: 500 })
   }, [placeKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Draw one pin per court.
@@ -95,5 +108,10 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
     })
   }, [courts, selectedId, faded, onSelect])
 
-  return <div ref={box} className="map-canvas" />
+  return (
+    <>
+      <div ref={box} className="map-canvas" />
+      <MapStatus state={status} onRetry={retry} />
+    </>
+  )
 }

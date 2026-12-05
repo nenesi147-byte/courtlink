@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useTheme } from '../lib/theme.jsx'
 import { MAP_STYLES } from '../lib/mapStyles.js'
+import MapStatus, { useMapLoad } from './MapStatus.jsx'
 
 setWorkerUrl(workerUrl)
 
@@ -37,6 +38,8 @@ export default function LocationPicker({ center, zoom, value, onChange, otherCou
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const [status, retry] = useMapLoad(mapRef, box, MAP_STYLES[theme] || MAP_STYLES.light)
 
   const shownTheme = useRef(theme)
   useEffect(() => {
@@ -94,5 +97,10 @@ export default function LocationPicker({ center, zoom, value, onChange, otherCou
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [othersKey])
 
-  return <div ref={box} className="map-canvas" />
+  return (
+    <>
+      <div ref={box} className="map-canvas" />
+      <MapStatus state={status} onRetry={retry} />
+    </>
+  )
 }

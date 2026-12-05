@@ -8,6 +8,7 @@ import StorageNotice from './StorageNotice.jsx'
 import TermsGate from './TermsGate.jsx'
 import FinishGuard from './FinishGuard.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
+import { prefetchMapWhenIdle } from './SafeMap.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
 const DESKTOP_LINKS = [
@@ -27,6 +28,7 @@ const PHONE_LINKS = [
 export default function Layout() {
   const { theme, setTheme } = useTheme()
   const auth = useAuth()
+  useEffect(() => prefetchMapWhenIdle(), [])
   const inbox = useInbox()
   const unread = inbox?.unreadCount || 0
   const badge = (to) =>

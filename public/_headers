@@ -1,0 +1,4 @@
+# Files in /assets have a fingerprint in their name, so a new version always gets a new name.
+# Phones can keep them for a year without checking back, which makes repeat visits much faster.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

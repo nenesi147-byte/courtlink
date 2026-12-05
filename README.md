@@ -22,7 +22,7 @@ Live site: https://courtlink-e49.pages.dev
 - A private home place (country, state, and optionally city and neighbourhood) that sets your default search
 - Explore: choose a country, state or city and any neighbourhoods, then filter games or courts
 - Find a court by name: the Courts list has a search box that looks through every court, whatever place is picked. It matches each word typed against the court's name, area and city, ignoring case, accents and punctuation. Courts whose name starts with the words come first, then courts in the picked place. The words stay in the address (`?name=`), so Back keeps the search
-- A map for the chosen place
+- A map for the chosen place. Maps show "Loading map…" until they've drawn, offer Try again if they're slow (8 seconds) or the map style fails to download, refit when their box changes size, and open already framed on the place's courts so the map isn't downloaded twice. On fast connections that aren't saving data, the map code is fetched while the browser is idle. `public/_headers` lets browsers keep the fingerprinted files in `/assets` for a year
 - Create a game and cancel your own games
 - Request to join a game with an optional note. Organizers accept or decline, and accepting fills a spot
 - Players can cancel a request, or give up their spot so someone else can play
