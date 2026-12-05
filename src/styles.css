@@ -2120,3 +2120,83 @@ input[type='file']:focus-visible + .file-button,
   height: 1px;
   background: var(--ln);
 }
+
+/* ---------- Admin numbers ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 700px) {
+  .stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  background: var(--sf);
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tx);
+}
+.stat-label {
+  font-size: 13px;
+  color: var(--tx2);
+}
+.stat-details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 16px;
+}
+.stat-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stat-details dt {
+  color: var(--tx2);
+}
+.stat-details dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.stat-table th,
+.stat-table td {
+  padding: 10px 12px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ln);
+}
+.stat-table th:first-child {
+  text-align: left;
+}
+.stat-table thead th {
+  font-size: 12px;
+  color: var(--tx2);
+  font-weight: 600;
+}
+.stat-table tbody tr:last-child th,
+.stat-table tbody tr:last-child td {
+  border-bottom: 0;
+}

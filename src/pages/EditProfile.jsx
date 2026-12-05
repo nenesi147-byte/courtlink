@@ -5,6 +5,7 @@ import HomePlaceFields from '../components/HomePlaceFields.jsx'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import { takeInvite } from '../lib/invite.js'
 
 const POSITIONS = [
   ['PG', 'Point guard'],
@@ -82,7 +83,7 @@ export default function EditProfile() {
         home_area: home.region ? home.area.trim() || null : null,
       })
       await auth.reloadProfile()
-      navigate('/profile')
+      navigate(welcome ? afterWelcome() : '/profile')
     } catch (err) {
       setFormError(friendlyAuthError(err))
       setBusy(false)
@@ -159,4 +160,10 @@ export default function EditProfile() {
       </form>
     </div>
   )
+}
+
+// After the welcome step, someone who signed up from a court invite goes back to that court.
+function afterWelcome() {
+  const court = takeInvite()
+  return court ? `/courts/${court}?join=1` : '/profile'
 }

@@ -78,7 +78,7 @@ export default function Settings() {
 
       {auth.isAdmin && (
         <Link className="btn btn-secondary" to="/admin/reports" style={{ alignSelf: 'flex-start' }}>
-          Review reports and claims
+          Review reports, claims and numbers
         </Link>
       )}
 

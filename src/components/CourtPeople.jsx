@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { Sheet } from './Controls.jsx'
 import { Field } from './Form.jsx'
+import ShareCourt from './ShareCourt.jsx'
+import { rememberInvite } from '../lib/invite.js'
 
 const ROLES = [
   { key: 'started', label: 'I started the regular run here' },
@@ -24,6 +26,9 @@ function longDate(at) {
 export default function CourtPeople({ court, games }) {
   const auth = useAuth()
   const data = useData()
+  const [params] = useSearchParams()
+  const invited = params.get('join') === '1'
+  const section = useRef(null)
   const [people, setPeople] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -37,6 +42,13 @@ export default function CourtPeople({ court, games }) {
   useEffect(() => {
     load()
   }, [load, auth.user?.id])
+
+  // Someone who opened an invite link lands on the part of the page where they can join.
+  // If they still need an account, they're brought back here after signing up.
+  useEffect(() => {
+    if (invited && people) section.current?.scrollIntoView({ block: 'center' })
+    if (invited && people?.pioneer && !auth.user) rememberInvite(court.id)
+  }, [invited, Boolean(people), auth.user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run(key, fn, args, after) {
     setBusy(key)
@@ -56,7 +68,7 @@ export default function CourtPeople({ court, games }) {
   const myName = auth.profile?.display_name || 'Your name'
 
   return (
-    <section className="card court-people" aria-labelledby="court-people-title">
+    <section className="card court-people" aria-labelledby="court-people-title" ref={section}>
       <h2 id="court-people-title">Court community</h2>
       {pioneer ? (
         <p style={{ margin: 0 }}>
@@ -86,8 +98,10 @@ export default function CourtPeople({ court, games }) {
       )}
 
       {pioneer && !me && (
-        <p className="muted" style={{ margin: 0 }}>
-          <Link to="/login">Log in</Link> to join this court.
+        <p className={invited ? 'note-warm' : 'muted'} style={{ margin: 0 }}>
+          {invited ? `You're invited to join ${court.name}. ` : ''}
+          <Link to={`/signup?next=${encodeURIComponent(`/courts/${court.id}?join=1`)}`}>Create a free account</Link> or{' '}
+          <Link to={`/login?next=${encodeURIComponent(`/courts/${court.id}?join=1`)}`}>log in</Link> to join this court.
         </p>
       )}
 
@@ -115,6 +129,8 @@ export default function CourtPeople({ court, games }) {
           </button>
         )
       )}
+
+      <ShareCourt court={court} place={data.placeOf(court)?.name} hasPioneer={Boolean(pioneer)} />
 
       {error && (
         <p className="form-error" role="alert">
