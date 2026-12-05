@@ -43,8 +43,6 @@ export default function Layout() {
 
   return (
     <div className="app">
-      <div className="demo-strip">Demo: use made up details</div>
-
       <header className="topbar">
         <Link to="/" className="brand" aria-label="CourtLink home">
           <Logo />

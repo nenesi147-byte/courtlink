@@ -102,7 +102,7 @@ function ExploreReady() {
 
         {!onGames && courts.map((court) => <CourtCard key={court.id} court={court} cityName={city.name} upcoming={upcomingCount(court.id)} />)}
         {!onGames && courts.length === 0 && <p className="empty">No courts match. Try another area or fewer filters.</p>}
-        {!onGames && !city?.isSample && (
+        {!onGames && (
           <Link className="btn btn-secondary add-court-link" to={`/courts/new?city=${search.city}`}>
             Know a court that's missing? Add it
           </Link>

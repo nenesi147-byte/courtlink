@@ -5,7 +5,7 @@ import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
 import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
-import { formatLocation, isShortMapLink, metresBetween, parseLocation } from '../lib/location.js'
+import { findShortMapLink, formatLocation, looksLikeLink, metresBetween, parseLocation, readShortMapLink } from '../lib/location.js'
 import { PHOTO_ERRORS, deletePhoto, photoUrl, shrinkPhoto, uploadPhoto } from '../lib/photos.js'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
@@ -178,6 +178,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
   const [paste, setPaste] = useState('')
   const [pasteError, setPasteError] = useState('')
   const [locating, setLocating] = useState(false)
+  const [reading, setReading] = useState(false)
   const [photo, setPhoto] = useState(null)
   const [keepPhoto, setKeepPhoto] = useState(Boolean(court?.photoPath))
   const [photoError, setPhotoError] = useState('')
@@ -212,17 +213,23 @@ function CourtForm({ court = null, initialEmail = '' }) {
   const toggleFacility = (name) =>
     set('facilities', form.facilities.includes(name) ? form.facilities.filter((f) => f !== name) : form.facilities.concat(name))
 
-  function applyPasted() {
-    if (isShortMapLink(paste)) {
-      setPasteError("Short share links can't be read here. In Google Maps, press and hold the court until a pin drops, then copy the numbers shown, like 9.06533, 7.49034.")
-      return
-    }
+  async function applyPasted() {
     const found = parseLocation(paste)
-    if (!found) {
-      setPasteError('Paste numbers like 9.06533, 7.49034, or a full Google Maps link.')
+    if (found) {
+      pickSpot(found)
       return
     }
-    pickSpot(found)
+    const short = findShortMapLink(paste)
+    if (!short) {
+      setPasteError('Paste a Google Maps link, or numbers like 9.06533, 7.49034.')
+      return
+    }
+    setReading(true)
+    setPasteError('')
+    const spot = await readShortMapLink(short)
+    setReading(false)
+    if (spot) pickSpot(spot)
+    else setPasteError("That link couldn't be read. In Google Maps, press and hold the court until a pin drops, then copy the numbers shown, like 9.06533, 7.49034.")
   }
 
   function locateMe() {
@@ -263,6 +270,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
     else if (metresBetween(spot, city.center) > MAX_FROM_CITY) e.spot = `That spot is far from ${city.name}. Check the pin.`
     else if (nearest && nearest.d < SAME_SPOT) e.spot = `This spot is already listed as "${nearest.court.name}".`
     if (name.length < 2 || name.length > 80) e.name = 'Give the court a name between 2 and 80 characters.'
+    else if (looksLikeLink(name)) e.name = "Use the court's name here, not a link. Paste map links in the location box above."
     if (form.cost === 'paid' && !(Number(form.amount) >= 1)) e.amount = 'Enter the entry cost.'
     if (form.email.trim() && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(form.email.trim())) e.email = 'Enter a valid email, or leave it empty.'
     if (!form.confirm) e.confirm = 'Please confirm this is a real court people can use.'
@@ -426,8 +434,8 @@ function CourtForm({ court = null, initialEmail = '' }) {
                 }
               }}
             />
-            <button type="button" className="btn btn-secondary" onClick={applyPasted} disabled={!paste.trim()}>
-              Use this
+            <button type="button" className="btn btn-secondary" onClick={applyPasted} disabled={!paste.trim() || reading}>
+              {reading ? 'Reading…' : 'Use this'}
             </button>
           </div>
           <button type="button" className="btn-text" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={locateMe} disabled={locating}>

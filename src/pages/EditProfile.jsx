@@ -49,8 +49,7 @@ export default function EditProfile() {
   if (!form) return <div className="page"><div className="skeleton" /></div>
 
   const teen = auth.isTeen
-  // Real cities, plus a sample city only if it is already saved as the home city.
-  const cities = allCities.filter((c) => !c.isSample || c.id === auth.privateProfile?.home_city)
+  const cities = allCities
   const homeCity = cities.find((c) => c.id === form.homeCity)
   const toggle = (key, value, max) =>
     setForm((f) => {

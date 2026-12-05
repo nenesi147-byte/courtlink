@@ -19,7 +19,6 @@ function toCity(row) {
     center: [row.center_lng, row.center_lat],
     zoom: row.zoom,
     areas: row.areas || [],
-    isSample: Boolean(row.is_sample),
   }
 }
 
@@ -86,12 +85,15 @@ async function loadAll() {
   const failed = [cities, courts, games].find((r) => r.error)
   if (failed) throw failed.error
 
-  const cityList = cities.data.map(toCity)
-  const courtList = courts.data.map(toCourt)
+  // Leftover sample rows from the demo days are skipped until they're deleted from the database.
+  const cityList = cities.data.filter((c) => !c.is_sample).map(toCity)
+  const cityIds = new Set(cityList.map((c) => c.id))
+  const courtList = courts.data.filter((c) => cityIds.has(c.city_id)).map(toCourt)
+  const courtIds = new Set(courtList.map((c) => c.id))
   const zoneByCourt = new Map(
     courtList.map((c) => [c.id, cityList.find((city) => city.id === c.city)?.timezone || 'UTC'])
   )
-  const gameList = games.data.map((g) => toGame(g, zoneByCourt.get(g.court_id) || 'UTC'))
+  const gameList = games.data.filter((g) => !g.is_sample && courtIds.has(g.court_id)).map((g) => toGame(g, zoneByCourt.get(g.court_id) || 'UTC'))
   return { cities: cityList, courts: courtList, games: gameList }
 }
 
@@ -121,8 +123,7 @@ export function DataProvider({ children }) {
     const gameById = (id) => state.games.find((g) => g.id === id)
     const isUpcoming = (game) => game.startsAt > now()
     const upcomingGamesAt = (courtId) => state.games.filter((g) => g.court === courtId && isUpcoming(g))
-    const realCities = state.cities.filter((c) => !c.isSample)
-    return { ...state, realCities, ready: state.status === 'ready' || state.status === 'refreshing', reload: load, cityById, courtById, gameById, isUpcoming, upcomingGamesAt }
+    return { ...state, realCities: state.cities, ready: state.status === 'ready' || state.status === 'refreshing', reload: load, cityById, courtById, gameById, isUpcoming, upcomingGamesAt }
   }, [state, load])
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

@@ -35,7 +35,7 @@ function MapReady() {
       <h1 className="visually-hidden">Map of courts</h1>
       <SearchArea />
       <div className="map-box">
-        <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} hidePlaceNames={city.isSample} selectedId={pick} onSelect={setPick} faded={faded} />
+        <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
       </div>
       {picked ? (
         <div className="card">
@@ -51,11 +51,9 @@ function MapReady() {
       ) : (
         <p className="muted">Tap a pin to see a court. Courts outside your chosen areas are faded. No live location is needed: the map opens on the area you choose.</p>
       )}
-      {!city.isSample && (
-        <Link className="btn btn-secondary" to={`/courts/new?city=${city.id}`}>
-          Add a court
-        </Link>
-      )}
+      <Link className="btn btn-secondary" to={`/courts/new?city=${city.id}`}>
+        Add a court
+      </Link>
     </div>
   )
 }

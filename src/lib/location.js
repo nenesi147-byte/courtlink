@@ -31,9 +31,30 @@ export function parseLocation(text) {
   return null
 }
 
-// Short share links (maps.app.goo.gl) hide the location until they're opened, so they can't be read here.
-export function isShortMapLink(text) {
-  return /(maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(String(text || ''))
+// Short share links (maps.app.goo.gl) hide the location until they're opened.
+// Pulls the link out of pasted text, which often has the place name in front of it.
+export function findShortMapLink(text) {
+  const m = String(text || '').match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[A-Za-z0-9_\-/?=&.]+/i)
+  return m ? m[0] : null
+}
+
+// Asks CourtLink's server to open a short link and read the spot. Returns [lng, lat], or null.
+export async function readShortMapLink(link) {
+  try {
+    const res = await fetch(`/api/map-link?url=${encodeURIComponent(link)}`)
+    if (!res.ok) return null
+    const body = await res.json()
+    const lng = Number(body.lng)
+    const lat = Number(body.lat)
+    return Number.isFinite(lng) && Number.isFinite(lat) ? [lng, lat] : null
+  } catch {
+    return null
+  }
+}
+
+// Court names are names, not links.
+export function looksLikeLink(text) {
+  return /(https?:\/\/|www\.|goo\.gl|\.com\/)/i.test(String(text || ''))
 }
 
 export function formatLocation([lng, lat]) {

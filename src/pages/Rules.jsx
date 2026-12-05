@@ -7,9 +7,6 @@ export default function Rules() {
     <div className="page page-narrow">
       <BackButton />
       <h1 className="page-title">Community rules</h1>
-      <p className="note-dashed">
-        This is a demo. Before a real launch, CourtLink needs full terms of use and a privacy policy reviewed by a qualified expert.
-      </p>
       <div className="card" style={{ gap: 8 }}>
         <ul className="rules">
           <li>CourtLink is for players aged 13 and over. Players under 18 need a parent or guardian's approval.</li>

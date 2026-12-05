@@ -6,17 +6,16 @@ Live site: https://courtlink-e49.pages.dev
 
 ## Cities
 
-- **Abuja** and **Lagos** are real. Their courts are real places, with locations from OpenStreetMap contributors (ODbL) and public listings. Cost, hours and surface are marked "not confirmed" until someone checks in person.
-- **Harbor City** and **Pine Valley** are sample cities with made up courts and games, so the site never looks empty. They are labelled "sample", listed last, and nobody can post or join games there.
+**Abuja** and **Lagos**. Their courts are real places, with locations from OpenStreetMap contributors (ODbL), public listings and players. Cost, hours and surface are marked "not confirmed" until someone checks in person.
 
-## What works now (milestones 1 to 5)
+## What works now
 
 - Accounts: sign up, log in, log out, your profile and edit profile
 - Age rules enforced by the database: 13 and over only; under 18s get a teen account that stays locked until a parent approves, see only games open to 13 and over, and show a first name and positions only
 - A private home area that sets your default search
 - Explore: choose a city and one or more areas, then filter games or courts
-- A map for each city. Real cities show street names; sample cities hide them
-- Create a game in a real city, and cancel your own games
+- A map for each city
+- Create a game and cancel your own games
 - Request to join a game with an optional note. Organizers accept or decline, and accepting fills a spot
 - Players can cancel a request, or give up their spot so someone else can play
 - Inbox: one private chat per game and player, started by the player. New messages show within a few seconds, with an unread badge
@@ -28,7 +27,7 @@ Live site: https://courtlink-e49.pages.dev
 - Change your password (asks for the current one first)
 - Delete your account (asks for your password and the word DELETE): upcoming games you organize are cancelled, spots you held open up, and your profile, requests and chats are removed
 - Notifications on phones and browsers, even when CourtLink is closed: new messages, join requests, answers and cancelled games, each with an on and off switch. A Supabase Edge Function (`send-push`) delivers them; its keys are made on the server and kept in the database vault. On iPhone, CourtLink must be added to the Home Screen first
-- Add a court: any adult can add a court in a real city. Pick the spot by tapping the map, pasting a Google Maps link or coordinates, or using your location while at the court. Add the details, an optional photo (shrunk in the browser, with hidden photo details removed) and an optional contact email that only signed-in adults see. Up to 5 courts a day; the person who added a court can remove it until a game is posted there
+- Add a court: any adult can add a court. Pick the spot by tapping the map, pasting a Google Maps link (short share links are read by `functions/api/map-link.js`) or coordinates, or using your location while at the court. Court names can't be links. Add the details, an optional photo (shrunk in the browser, with hidden photo details removed) and an optional contact email that only signed-in adults see. Up to 5 courts a day; the person who added a court can remove it until a game is posted there
 - Phone and desktop layouts, light and dark mode
 
 ## What comes next
@@ -61,7 +60,7 @@ The code lives on GitHub. Cloudflare Pages watches this repository and rebuilds 
 
 ## The database
 
-Supabase project `courtlink` (London region). Tables: `cities`, `courts`, `games`, `profiles` (public) and `private_profiles` (owner only). Row level security is on for every table. Sign up rules live in the `private.handle_new_user` trigger. Sample games are moved forward every hour by the `refresh-sample-games` job, so they always sit on today and the next few days.
+Supabase project `courtlink` (London region). Tables: `cities`, `courts`, `games`, `profiles` (public) and `private_profiles` (owner only). Row level security is on for every table. Sign up rules live in the `private.handle_new_user` trigger. The `keep-awake` job makes a small request every 6 hours so the free project isn't paused for inactivity.
 
 ## For a developer
 

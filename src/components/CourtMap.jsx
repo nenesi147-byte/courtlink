@@ -8,14 +8,6 @@ import { MAP_STYLES as STYLES } from '../lib/mapStyles.js'
 
 setWorkerUrl(workerUrl)
 
-// Sample cities are made up, so the real place names under them are hidden.
-// Real cities show street and area names.
-function setPlaceNames(map, show) {
-  for (const layer of map.getStyle()?.layers || []) {
-    if (layer.type === 'symbol') map.setLayoutProperty(layer.id, 'visibility', show ? 'visible' : 'none')
-  }
-}
-
 function PinGraphic() {
   return (
     <svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
@@ -26,13 +18,11 @@ function PinGraphic() {
 }
 
 // Shows courts as pins and frames them all. `faded(court)` dims courts outside the chosen areas.
-export default function CourtMap({ courts, center, zoom, hidePlaceNames = false, selectedId, onSelect, faded }) {
+export default function CourtMap({ courts, center, zoom, selectedId, onSelect, faded }) {
   const box = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
   const { theme } = useTheme()
-  const hideNamesRef = useRef(hidePlaceNames)
-  hideNamesRef.current = hidePlaceNames
 
   // Create the map once.
   useEffect(() => {
@@ -44,7 +34,6 @@ export default function CourtMap({ courts, center, zoom, hidePlaceNames = false,
       attributionControl: { compact: true },
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    map.on('style.load', () => setPlaceNames(map, !hideNamesRef.current))
     mapRef.current = map
     return () => {
       markersRef.current.forEach((m) => m.marker.remove())
@@ -60,15 +49,8 @@ export default function CourtMap({ courts, center, zoom, hidePlaceNames = false,
   useEffect(() => {
     if (shownTheme.current === theme) return
     shownTheme.current = theme
-    // diff: false reloads the style fully, so place names are set again on style.load.
     mapRef.current?.setStyle(STYLES[theme] || STYLES.light, { diff: false })
   }, [theme])
-
-  // Show or hide place names when switching between a real city and a sample city.
-  useEffect(() => {
-    const map = mapRef.current
-    if (map?.isStyleLoaded()) setPlaceNames(map, !hidePlaceNames)
-  }, [hidePlaceNames])
 
   // Frame all the city's courts whenever the city changes. A city with no courts opens on its center.
   const cityKey = courts.map((c) => c.id).join(',') + '@' + center.join(',')

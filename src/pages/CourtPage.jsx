@@ -15,7 +15,6 @@ import { useTitle } from '../lib/useTitle.js'
 const SOURCE_NOTES = {
   OpenStreetMap: 'Location from OpenStreetMap contributors. Cost, hours and surface are not confirmed yet, so check before you go.',
   'Public listing': 'Location from public listings. Cost, hours and surface are not confirmed yet, so check before you go.',
-  Sample: 'Sample court with made up details.',
   Player: 'Details come from the player who added this court, so check before you go.',
 }
 
@@ -137,17 +136,15 @@ function CourtReady() {
           {court.area}, {city?.name}
         </p>
         {court.locationNote && <p style={{ margin: '6px 0 0' }}>{court.locationNote}</p>}
-        {!city?.isSample && (
-          <a
-            className="btn-text"
-            style={{ padding: 0, marginTop: 6, display: 'inline-block' }}
-            href={`https://www.google.com/maps/search/?api=1&query=${court.coords[1]},${court.coords[0]}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Get directions
-          </a>
-        )}
+        <a
+          className="btn-text"
+          style={{ padding: 0, marginTop: 6, display: 'inline-block' }}
+          href={`https://www.google.com/maps/search/?api=1&query=${court.coords[1]},${court.coords[0]}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Get directions
+        </a>
       </div>
 
       <dl className="facts">
@@ -199,11 +196,9 @@ function CourtReady() {
         <GameCard key={g.id} game={g} showCourt={false} />
       ))}
       {games.length === 0 && <p className="muted">No games scheduled here yet.</p>}
-      {!city?.isSample && (
-        <Link className="btn btn-secondary" to={`/create?court=${court.id}`}>
-          Post a game here
-        </Link>
-      )}
+      <Link className="btn btn-secondary" to={`/create?court=${court.id}`}>
+        Post a game here
+      </Link>
 
       {mine && (
         <div className="card" style={{ gap: 8 }}>

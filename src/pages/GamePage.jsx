@@ -89,7 +89,8 @@ function GameReady() {
   const city = cityById(court.city)
   const full = game.open <= 0
   const started = !isUpcoming(game)
-  const sample = city?.isSample || !game.organizer
+  // A game whose organizer has left CourtLink can't take requests.
+  const noOrganizer = !game.organizer
   const organizerName = game.organizer?.name || game.hostName || 'Organizer'
   const next = encodeURIComponent(location.pathname)
   const myChat = me && inbox ? inbox.chatFor(game.id, me) : null
@@ -237,8 +238,8 @@ function GameReady() {
         {cancelError && <p className="form-error">{cancelError}</p>}
       </div>
     )
-  } else if (sample) {
-    action = <p className="note-dashed">This is a sample game in a made up city, so nobody is running it. Real games are posted by players in real cities.</p>
+  } else if (noOrganizer) {
+    action = <p className="note-dashed">The player who posted this game is no longer on CourtLink, so it can't take requests.</p>
   } else if (started) {
     action = <p className="muted">This game has already started.</p>
   } else if (!auth.user) {
@@ -417,15 +418,15 @@ function GameReady() {
 
       {action}
 
-      {!mine && !sample && !started && <ShareGame game={game} court={court} city={city} />}
+      {!mine && !noOrganizer && !started && <ShareGame game={game} court={court} city={city} />}
 
-      {!auth.user && !sample && (
+      {!auth.user && !noOrganizer && (
         <p className="muted" style={{ fontSize: 13 }}>
           CourtLink helps basketball players find courts and open games near them. It's free.
         </p>
       )}
 
-      {!game.isFree && !sample && <p className="muted" style={{ fontSize: 13 }}>CourtLink doesn't handle money. Pay at the court, and never pay a stranger in advance.</p>}
+      {!game.isFree && !noOrganizer && <p className="muted" style={{ fontSize: 13 }}>CourtLink doesn't handle money. Pay at the court, and never pay a stranger in advance.</p>}
     </div>
   )
 }
