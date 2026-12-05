@@ -1,6 +1,6 @@
 # CourtLink
 
-CourtLink helps basketball players find courts and open games in their city, ask to join, and chat with the organizer.
+CourtLink helps basketball players find courts and open games in their city, ask to join, and message other players.
 
 Live site: https://courtlink-e49.pages.dev
 
@@ -26,9 +26,11 @@ Live site: https://courtlink-e49.pages.dev
 - Create a game and cancel your own games
 - Request to join a game with an optional note. Organizers accept or decline, and accepting fills a spot
 - Players can cancel a request, or give up their spot so someone else can play
-- Inbox: one private chat per game and player, started by the player. New messages show within a few seconds, with an unread badge
+- Inbox: one private chat per pair of players. Every game two players talk about shows inside their chat (asking about it, join requests, answers, cancellations), named once per run of updates. On a computer the list and the open chat sit side by side; on a phone you see one at a time
+- Message anyone by username: New message searches adults by the start of their username (`find_players`), and a profile has a Message button. A first message to someone new is a message request (`send_first_message`): it waits under Requests, the sender can't send more until it's accepted, and deleting it (`answer_chat_request`) hides it from the receiver without telling the sender. Replying accepts it, and asking about a public game goes straight through. Blocking someone clears their waiting request
+- Live messages: new messages and chat changes arrive straight away through Supabase Realtime on `messages` and `conversations`, which checks the same access rules before sending anything. If that connection drops, an open chat checks for new messages every 4 seconds and the list refreshes every minute, and anything sent while it was down loads when it reconnects
 - Teen protections in chats: teens can ask to join games open to 13 and over, but private chats between teens and adults are turned off
-- Spam limits: 20 join requests and 15 new chats a day, 15 messages a minute and 300 a day
+- Spam limits: 20 join requests a day; new chats a day: 3 for accounts under a day old and 10 after that by username, 15 through games; 15 messages a minute and 300 a day
 - Share a game: a Share button on game pages (the phone's share menu, WhatsApp, or copy the link). Shared links show a preview with only the game's details, made by a small Cloudflare Pages function in `functions/games/[id].js`. Joining still goes through the usual age and safety checks
 - Edit a court you added: same form and checks as adding. Photos aren't part of editing; they're added and removed on the court page
 - Court photos: a court can have up to 12 photos. Any adult with an active account can add up to 5 to a court (up to 5 at a time, 20 a day) from its page, and the person who added a photo or an admin can remove it. Photos live in the `court_photos` table (`list_court_photos`, `add_court_photos`, `remove_court_photo`); `courts.photo_path` is kept as the first photo by a trigger. When a photo row is deleted, including when its court is removed, a trigger asks the `remove-photos` edge function to delete the file from storage
@@ -64,7 +66,7 @@ Live site: https://courtlink-e49.pages.dev
 
 ## How the database protects people
 
-Join requests, chats and messages can't be written directly. Every change goes through a database function that checks who is asking: only the organizer can accept, only the two people in a chat can read or send in it, and teens never get a private chat with an adult.
+Join requests, chats and messages can't be written directly. Every change goes through a database function that checks who is asking: only the organizer can accept, only the two people in a chat can read or send in it, a deleted message request disappears for the person who deleted it, and teens never get a private chat or show up in search.
 
 ## How the website gets online
 
@@ -76,7 +78,7 @@ The code lives on GitHub. Cloudflare Pages watches this repository and rebuilds 
 
 ## Where things are
 
-- `src/pages/`: one file per screen (Explore, Map, Game, Court, Inbox, Chat, Settings)
+- `src/pages/`: one file per screen (Explore, Map, Game, Court, Inbox, Chat, NewChat, Settings)
 - `src/components/`: pieces shared by screens (cards, filters, map, layout)
 - `src/lib/supabase.js`: the database address and public key
 - `src/lib/auth.jsx`, `src/lib/data.jsx` and `src/lib/inbox.jsx`: accounts, courts and games, and your chats

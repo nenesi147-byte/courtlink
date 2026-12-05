@@ -6,7 +6,7 @@ CourtLink is run by {{people}} under {{operator}} ("CourtLink", "we" or "us"). T
 
 ## What CourtLink is
 
-CourtLink is a website that helps basketball players find courts and open games, ask to join them, and talk to the organizer. Players arrange the games themselves. CourtLink doesn't run games, own or manage courts, or employ organizers.
+CourtLink is a website that helps basketball players find courts and open games, ask to join them, and message other players. Players arrange the games themselves. CourtLink doesn't run games, own or manage courts, or employ organizers.
 
 ## Who can use CourtLink
 
@@ -24,6 +24,7 @@ We are responsible for running CourtLink safely, and we take these steps:
 
 - We check every player's age at sign up and only allow players aged 13 and over.
 - Teens need a parent or guardian's approval, their profiles aren't public, and they can't have private chats with adults.
+- Adults can message other adults by username. A first message from someone new arrives as a message request. They can't send more until you accept, and they aren't told if you delete it.
 - We never show anyone's home location, and we never ask for your live location.
 - You can block any player. Blocked players can't message you or ask to join your games.
 - You can report a player, game, court or chat with the Report button on it, or by emailing {{email}}. We review every report and act on it.

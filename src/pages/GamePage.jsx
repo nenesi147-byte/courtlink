@@ -95,7 +95,7 @@ function GameReady() {
   const noOrganizer = !game.organizer
   const organizerName = game.organizer?.name || game.hostName || 'Organizer'
   const next = encodeURIComponent(location.pathname)
-  const myChat = me && inbox ? inbox.chatFor(game.id, me) : null
+  const myChat = me && inbox && game.organizer ? inbox.chatWith(game.organizer.id) : null
 
   const facts = [
     ['Format', game.format],
@@ -129,8 +129,8 @@ function GameReady() {
     inbox?.reload()
   }
 
+  // Opens your chat with the organizer and notes which game it's about (once per game).
   async function askOrganizer() {
-    if (myChat) return navigate(`/inbox/${myChat.id}`)
     const result = await run(() => supabase.rpc('start_chat', { p_game_id: game.id }), "We couldn't open a chat. Try again.")
     if (!result) return
     inbox?.reload()
@@ -185,7 +185,7 @@ function GameReady() {
         {requests?.length > 0 && (
           <ul className="request-list">
             {requests.map((r) => {
-              const chat = inbox?.chatFor(game.id, r.player_id)
+              const chat = inbox?.chatWith(r.player_id)
               return (
                 <li key={r.id} className="request-row">
                   <span className="avatar" aria-hidden="true">
@@ -275,15 +275,11 @@ function GameReady() {
     action = <div className="skeleton" style={{ height: 48 }} />
   } else {
     const status = myRequest.row?.status
-    const chatButton = myChat ? (
-      <Link className="btn btn-secondary" to={`/inbox/${myChat.id}`}>
-        Open chat with {organizerName}
-      </Link>
-    ) : !auth.isTeen ? (
+    const chatButton = auth.isTeen ? null : (
       <button type="button" className="btn btn-secondary" onClick={askOrganizer} disabled={acting}>
-        Ask the organizer a question
+        {myChat ? `Open chat with ${organizerName}` : 'Ask the organizer a question'}
       </button>
-    ) : null
+    )
 
     if (status === 'pending') {
       action = (

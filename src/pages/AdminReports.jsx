@@ -182,7 +182,18 @@ function ReportCard({ report: r, onChange }) {
     )
   }
 
-  const nameOf = (id) => (id === t?.organizer_id ? t?.organizer : id === t?.player_id ? t?.player : 'Former player')
+  const people = t?.people || []
+  const nameOf = (id) => people.find((x) => x.id === id)?.name || 'Former player'
+  // Suspended people this report is about, so they can be unsuspended from here.
+  const suspended = !t
+    ? []
+    : r.target_kind === 'player'
+      ? t.account_status === 'suspended' ? [{ id: r.target_id, name: t.name }] : []
+      : r.target_kind === 'game'
+        ? t.organizer_status === 'suspended' && t.organizer_id ? [{ id: t.organizer_id, name: 'organizer' }] : []
+        : r.target_kind === 'chat'
+          ? people.filter((x) => x.id && x.status === 'suspended').map((x) => ({ id: x.id, name: x.name || 'Former player' }))
+          : []
 
   return (
     <article className="card admin-report" aria-label={`${KIND_LABEL[r.target_kind]} report`}>
@@ -243,7 +254,8 @@ function ReportCard({ report: r, onChange }) {
       {t && r.target_kind === 'chat' && (
         <>
           <p style={{ margin: 0 }}>
-            Between {t.organizer || 'Former player'} (organizer) and {t.player || 'Former player'} (player)
+            Between {people.map((x) => x.name || 'Former player').join(' and ')}
+            {t.chat_status !== 'accepted' && ` · message request from ${nameOf(t.requested_by)}, not accepted`}
           </p>
           <ol className="admin-messages" aria-label="Chat messages">
             {(t.messages || []).map((m) => (
@@ -293,10 +305,10 @@ function ReportCard({ report: r, onChange }) {
             )}
             {t &&
               r.target_kind === 'chat' &&
-              [t.organizer_id, t.player_id]
-                .filter((id) => id && (id === t.organizer_id ? t.organizer_status : t.player_status) !== 'suspended')
-                .map((id) => (
-                  <Danger key={id} id={`suspend:${id}`} value={id} label={`Suspend ${nameOf(id)}`} confirmLabel={`Yes, suspend ${nameOf(id)}`} />
+              people
+                .filter((x) => x.id && x.status !== 'suspended')
+                .map((x) => (
+                  <Danger key={x.id} id={`suspend:${x.id}`} value={x.id} label={`Suspend ${nameOf(x.id)}`} confirmLabel={`Yes, suspend ${nameOf(x.id)}`} />
                 ))}
             <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => act('resolve')}>
               Close, no action
@@ -331,17 +343,18 @@ function ReportCard({ report: r, onChange }) {
           )}
         </>
       )}
-      {(t?.account_status === 'suspended' || t?.organizer_status === 'suspended') && (
+      {suspended.map((x) => (
         <button
+          key={x.id}
           type="button"
           className="btn-text"
           style={{ alignSelf: 'flex-start', padding: 0 }}
           disabled={Boolean(busy)}
-          onClick={() => unsuspend(r.target_kind === 'player' ? r.target_id : t.organizer_id)}
+          onClick={() => unsuspend(x.id)}
         >
-          Unsuspend {r.target_kind === 'player' ? t.name : 'organizer'}
+          Unsuspend {x.name}
         </button>
-      )}
+      ))}
       {error && (
         <p className="form-error" role="alert">
           {error}

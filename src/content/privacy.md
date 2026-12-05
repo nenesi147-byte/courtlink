@@ -45,6 +45,7 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 - **Your home court:** if you join a court, your name shows with the court's name, for example "Ada · Mo Arena". For players under 18, only the player and the court's pioneer see it.
 - **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
+- **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
 - **The two people in a chat:** that chat's messages.
 - **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.

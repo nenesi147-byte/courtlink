@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useInbox } from '../lib/inbox.jsx'
@@ -14,7 +14,7 @@ export function whenLabel(date) {
   return day === 'Today' ? timeLabel(date, MY_ZONE) : day
 }
 
-// One line describing the game a chat is about, in the court's own time zone.
+// One line describing a game, in the court's own time zone.
 export function useGameLine() {
   const { courtById, placeOf } = useData()
   return (game) => {
@@ -28,11 +28,42 @@ export function useGameLine() {
   }
 }
 
+function ChatRow({ chat, current }) {
+  return (
+    <li>
+      <Link to={`/inbox/${chat.id}`} className={`chat-row${chat.unread ? ' unread' : ''}${current ? ' current' : ''}`} aria-current={current ? 'page' : undefined}>
+        <span className="avatar" aria-hidden="true">
+          {initialsOf(chat.otherName)}
+        </span>
+        <span className="chat-row-text">
+          <span className="chat-row-top">
+            <strong>{chat.otherName}</strong>
+            <span className="chat-time">{whenLabel(chat.lastAt)}</span>
+          </span>
+          {chat.otherCourtName && <span className="chat-court">{chat.otherCourtName}</span>}
+          <span className="chat-preview">
+            {chat.waiting ? 'Request sent: ' : chat.lastFromMe ? 'You: ' : ''}
+            {chat.preview}
+          </span>
+        </span>
+        {chat.unread && (
+          <span className="unread-dot">
+            <span className="visually-hidden">New message</span>
+          </span>
+        )}
+      </Link>
+    </li>
+  )
+}
+
+// The Inbox: your chats on one side, the open chat on the other. On a phone you see one at a time.
 export default function Inbox() {
-  useTitle('Inbox')
   const auth = useAuth()
   const inbox = useInbox()
-  const gameLine = useGameLine()
+  const open = useMatch('/inbox/:id')
+  const openId = open?.params.id
+  // An open chat sets its own title.
+  useTitle(open ? undefined : 'Inbox')
 
   if (!auth.ready) return null
   if (!auth.user) {
@@ -40,8 +71,8 @@ export default function Inbox() {
       <div className="page page-narrow">
         <h1 className="page-title">Inbox</h1>
         <div className="card" style={{ gap: 10 }}>
-          <p className="muted">Log in to see your chats with organizers and players.</p>
-          <Link className="btn btn-primary" to="/login?next=%2Finbox">
+          <p className="muted">Log in to message other players.</p>
+          <Link className="btn btn-primary" to={`/login?next=${encodeURIComponent(open ? `/inbox/${openId}` : '/inbox')}`}>
             Log in
           </Link>
         </div>
@@ -57,61 +88,74 @@ export default function Inbox() {
     )
   }
 
+  const showingRequests = inbox.view === 'requests' && inbox.requests.length > 0
+  const list = showingRequests ? inbox.requests : inbox.chats
+  const newRequests = inbox.requests.filter((c) => c.unread).length
+
   return (
-    <div className="page page-narrow">
-      <h1 className="page-title">Inbox</h1>
-      <p className="muted" style={{ marginTop: -6 }}>
-        Each chat is about one game, between its organizer and one player.
-      </p>
-      {inbox.status === 'loading' && <div className="skeleton" />}
-      {inbox.status === 'error' && (
-        <div className="card" role="alert">
-          <p>We couldn't load your chats.</p>
-          <button type="button" className="btn btn-secondary" onClick={inbox.reload}>
-            Try again
-          </button>
-        </div>
-      )}
-      {inbox.status === 'ready' && inbox.chats.length === 0 && (
-        <div className="card" style={{ gap: 10 }}>
-          <p>No chats yet.</p>
-          <p className="muted">Open any game and tap Request to join or Ask the organizer. Players who ask about your games show up here too.</p>
-          <Link className="btn btn-secondary" to="/">
-            Find a game
+    <div className={`inbox-shell${open ? ' has-open' : ''}`}>
+      <section className="inbox-side" aria-label="Your chats">
+        <div className="inbox-top">
+          <h1 className="page-title">Inbox</h1>
+          <Link className="btn btn-secondary btn-small" to="/inbox/new">
+            New message
           </Link>
         </div>
-      )}
-      <ul className="chat-list" aria-label="Your chats">
-        {inbox.chats.map((chat) => (
-          <li key={chat.id}>
-            <Link to={`/inbox/${chat.id}`} className={chat.unread ? 'chat-row unread' : 'chat-row'}>
-              <span className="avatar" aria-hidden="true">
-                {initialsOf(chat.otherName)}
-              </span>
-              <span className="chat-row-text">
-                <span className="chat-row-top">
-                  <strong>
-                    {chat.otherName}
-                    {chat.otherCourtName && <span className="chat-court"> · {chat.otherCourtName}</span>}
-                  </strong>
-                  <span className="chat-role">{chat.iOrganize ? 'Player' : 'Organizer'}</span>
-                  <span className="chat-time">{whenLabel(chat.lastAt)}</span>
-                </span>
-                <span className="chat-game">{gameLine(chat.game)}</span>
-                <span className="chat-preview">
-                  {chat.lastFromMe ? 'You: ' : ''}
-                  {chat.preview}
-                </span>
-              </span>
-              {chat.unread && (
-                <span className="unread-dot">
-                  <span className="visually-hidden">New message</span>
-                </span>
-              )}
+
+        {inbox.requests.length > 0 && (
+          <div className="segmented" role="group" aria-label="Show">
+            <button type="button" aria-pressed={!showingRequests} onClick={() => inbox.setView('chats')}>
+              Chats
+            </button>
+            <button type="button" aria-pressed={showingRequests} onClick={() => inbox.setView('requests')}>
+              Requests ({inbox.requests.length})
+              {newRequests > 0 && <span className="visually-hidden">, {newRequests} new</span>}
+            </button>
+          </div>
+        )}
+        {showingRequests && (
+          <p className="muted inbox-hint">People you haven't chatted with yet. They can't send more until you accept, and they aren't told if you delete.</p>
+        )}
+
+        {inbox.status === 'loading' && <div className="skeleton" />}
+        {inbox.status === 'error' && (
+          <div className="card" role="alert">
+            <p>We couldn't load your chats.</p>
+            <button type="button" className="btn btn-secondary" onClick={inbox.reload}>
+              Try again
+            </button>
+          </div>
+        )}
+        {inbox.status === 'ready' && list.length === 0 && (
+          <div className="card" style={{ gap: 10 }}>
+            <p>No chats yet.</p>
+            <p className="muted">Message a player by their username, or open a game and ask the organizer. Players who ask about your games show up here too.</p>
+            <Link className="btn btn-secondary" to="/">
+              Find a game
             </Link>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+        <ul className="chat-list">
+          {list.map((chat) => (
+            <ChatRow key={chat.id} chat={chat} current={chat.id === openId} />
+          ))}
+        </ul>
+      </section>
+      <section className="inbox-main">
+        <Outlet />
+      </section>
+    </div>
+  )
+}
+
+// What the right side shows on a computer when no chat is open.
+export function InboxIntro() {
+  return (
+    <div className="inbox-intro">
+      <p>Pick a chat, or message a player by their username.</p>
+      <Link className="btn btn-primary" to="/inbox/new">
+        New message
+      </Link>
     </div>
   )
 }

@@ -23,7 +23,8 @@ import Legal from './pages/Legal.jsx'
 import FinishSignup from './pages/FinishSignup.jsx'
 import AdminReports from './pages/AdminReports.jsx'
 import CreateGame from './pages/CreateGame.jsx'
-import Inbox from './pages/Inbox.jsx'
+import Inbox, { InboxIntro } from './pages/Inbox.jsx'
+import NewChat from './pages/NewChat.jsx'
 import Chat from './pages/Chat.jsx'
 import AddCourt, { EditCourt } from './pages/AddCourt.jsx'
 import { InboxProvider } from './lib/inbox.jsx'
@@ -61,8 +62,11 @@ export default function App() {
             <Route path="privacy" element={<Legal page="privacy" />} />
             <Route path="admin/reports" element={<AdminReports />} />
             <Route path="create" element={<CreateGame />} />
-            <Route path="inbox" element={<Inbox />} />
-            <Route path="inbox/:id" element={<Chat />} />
+            <Route path="inbox" element={<Inbox />}>
+              <Route index element={<InboxIntro />} />
+              <Route path="new" element={<NewChat />} />
+              <Route path=":id" element={<Chat />} />
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
