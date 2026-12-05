@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { courtById } from '../data/sample.js'
+import { useData } from '../lib/data.jsx'
 
 export function GameCard({ game, showCourt = true }) {
+  const { courtById } = useData()
   const court = courtById(game.court)
   const full = game.open <= 0
   const teenOk = game.age === 'Open to 13 and over'

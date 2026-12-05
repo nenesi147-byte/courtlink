@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { COURTS, cityById, courtById, upcomingGamesAt } from '../data/sample.js'
+import { useData } from '../lib/data.jsx'
+import DataGate from '../components/DataGate.jsx'
 import { inSearchArea } from '../lib/filters.js'
 import { useSearch } from '../lib/search.jsx'
 import SearchArea from '../components/SearchArea.jsx'
@@ -8,14 +9,23 @@ import SafeMap from '../components/SafeMap.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 export default function MapPage() {
+  useTitle('Map')
+  return (
+    <DataGate>
+      <MapReady />
+    </DataGate>
+  )
+}
+
+function MapReady() {
+  const { courts, cityById, courtById, upcomingGamesAt } = useData()
   const search = useSearch()
   const city = cityById(search.city)
   const [pick, setPick] = useState(null)
-  useTitle('Map')
 
   useEffect(() => setPick(null), [search.city])
 
-  const cityCourts = useMemo(() => COURTS.filter((c) => c.city === search.city), [search.city])
+  const cityCourts = useMemo(() => courts.filter((c) => c.city === search.city), [courts, search.city])
   const faded = useCallback((court) => !inSearchArea(court, search.city, search.areas), [search.city, search.areas])
   const picked = pick ? courtById(pick) : null
   const upcoming = picked ? upcomingGamesAt(picked.id).length : 0

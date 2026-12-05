@@ -31,11 +31,11 @@ export function inSearchArea(court, city, areas) {
   return court.city === city && (areas.length === 0 || areas.includes(court.area))
 }
 
-function dayMatches(filter, startsAt, now) {
-  const days = daysFromToday(startsAt, now)
+function dayMatches(filter, game, now) {
+  const days = daysFromToday(game.startsAt, game.timezone, now)
   if (filter === 'Today') return days === 0
   if (filter === 'Tomorrow') return days === 1
-  if (filter === 'This weekend') return isWeekend(startsAt) && days < 7
+  if (filter === 'This weekend') return isWeekend(game.startsAt, game.timezone) && days < 7
   return true
 }
 
@@ -45,12 +45,12 @@ export function filterGames(games, courtById, { city, areas, filters }, now = ne
       const court = courtById(game.court)
       if (!court || !inSearchArea(court, city, areas)) return false
       if (game.startsAt <= now) return false
-      if (!dayMatches(filters.date, game.startsAt, now)) return false
+      if (!dayMatches(filters.date, game, now)) return false
       if (filters.time !== 'Any' && game.slot !== filters.time) return false
       if (filters.format !== 'Any' && game.format !== filters.format) return false
       if (filters.skill !== 'Any' && game.skill !== filters.skill) return false
-      if (filters.cost === 'Free' && game.cost !== 'Free') return false
-      if (filters.cost === 'Paid' && game.cost === 'Free') return false
+      if (filters.cost === 'Free' && !game.isFree) return false
+      if (filters.cost === 'Paid' && game.isFree) return false
       if (filters.courtType !== 'Any' && court.type !== filters.courtType) return false
       if (filters.openOnly && game.open <= 0) return false
       return true
@@ -62,8 +62,8 @@ export function filterCourts(courts, upcomingCount, { city, areas, filters }) {
   return courts.filter((court) => {
     if (!inSearchArea(court, city, areas)) return false
     if (filters.type !== 'Any' && court.type !== filters.type) return false
-    if (filters.cost === 'Free' && court.cost !== 'Free') return false
-    if (filters.cost === 'Paid' && court.cost === 'Free') return false
+    if (filters.cost === 'Free' && !court.isFree) return false
+    if (filters.cost === 'Paid' && court.isFree) return false
     if (filters.size !== 'Any' && court.size !== filters.size) return false
     if (filters.surface !== 'Any' && court.surface !== filters.surface) return false
     if (!filters.facilities.every((f) => court.facilities.includes(f))) return false

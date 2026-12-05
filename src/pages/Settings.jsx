@@ -1,9 +1,13 @@
+import { Link, useNavigate } from 'react-router-dom'
 import { Chip } from '../components/Controls.jsx'
 import { useTheme } from '../lib/theme.jsx'
+import { useAuth } from '../lib/auth.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 export default function Settings() {
   const { theme, setTheme } = useTheme()
+  const auth = useAuth()
+  const navigate = useNavigate()
   useTitle('Settings')
   return (
     <div className="page">
@@ -26,10 +30,45 @@ export default function Settings() {
         </p>
       </section>
 
-      <section className="card" style={{ gap: 6 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Coming with accounts</h2>
-        <p className="muted">Notifications, your default search area, blocked players, and account options like changing your password or deleting your account.</p>
+      <section className="card" style={{ gap: 10 }} aria-labelledby="account">
+        <h2 id="account" style={{ margin: 0, fontSize: 16 }}>
+          Account
+        </h2>
+        {auth.user ? (
+          <>
+            <p className="muted">Logged in as {auth.user.email}</p>
+            <Link className="btn btn-secondary" to="/profile/edit">
+              Edit profile and home area
+            </Link>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={async () => {
+                await auth.signOut()
+                navigate('/')
+              }}
+            >
+              Log out
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="muted">You're browsing without an account.</p>
+            <Link className="btn btn-primary" to="/login?next=%2Fsettings">
+              Log in
+            </Link>
+          </>
+        )}
       </section>
+
+      <section className="card" style={{ gap: 6 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Coming soon</h2>
+        <p className="muted">Notifications, blocked players, changing your password and deleting your account.</p>
+      </section>
+
+      <Link to="/rules" className="btn-text" style={{ alignSelf: 'flex-start', padding: 0 }}>
+        Community rules
+      </Link>
     </div>
   )
 }

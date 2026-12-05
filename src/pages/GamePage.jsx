@@ -1,12 +1,34 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { cityById, courtById, gameById, isUpcoming, personById } from '../data/sample.js'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { useData } from '../lib/data.jsx'
+import { useAuth } from '../lib/auth.jsx'
 import BackButton from '../components/BackButton.jsx'
+import DataGate from '../components/DataGate.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 export default function GamePage() {
+  return (
+    <DataGate>
+      <GameReady />
+    </DataGate>
+  )
+}
+
+function initials(name) {
+  return name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+function GameReady() {
   const { id } = useParams()
+  const location = useLocation()
+  const { gameById, courtById, cityById, isUpcoming } = useData()
+  const auth = useAuth()
   const [note, setNote] = useState(false)
   const game = gameById(id)
   const court = game ? courtById(game.court) : null
@@ -14,9 +36,10 @@ export default function GamePage() {
   if (!game || !court) return <NotFound what="game" />
 
   const city = cityById(court.city)
-  const organizer = personById(game.organizer)
   const full = game.open <= 0
   const started = !isUpcoming(game)
+  const organizerName = game.organizer?.name || game.hostName || 'Organizer'
+  const next = encodeURIComponent(location.pathname)
 
   const facts = [
     ['Format', game.format],
@@ -26,6 +49,39 @@ export default function GamePage() {
     ['Ages', game.age],
     ['Court type', court.type],
   ]
+
+  let action
+  if (started) action = <p className="muted">This game has already started.</p>
+  else if (!auth.user)
+    action = (
+      <>
+        <Link className="btn btn-primary" to={`/login?next=${next}`}>
+          Log in to request a spot
+        </Link>
+        <p className="muted" style={{ fontSize: 13 }}>
+          New here? <Link to={`/signup?next=${next}`}>Create a free account</Link>
+        </p>
+      </>
+    )
+  else if (auth.isLocked)
+    action = <p className="note-warm">Your account is waiting for a parent or guardian to approve it. Until then you can browse games, but not join them.</p>
+  else if (full) action = <p className="muted">This game is full.</p>
+  else
+    action = (
+      <>
+        <button type="button" className="btn btn-primary" onClick={() => setNote(true)}>
+          Request to join
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={() => setNote(true)}>
+          Ask the organizer a question
+        </button>
+        {note && (
+          <p className="note-warm" role="status">
+            Requests and private chats are the next step we're building. Your account is ready for them.
+          </p>
+        )}
+      </>
+    )
 
   return (
     <div className="page">
@@ -38,7 +94,7 @@ export default function GamePage() {
           {game.format} · {game.skill}
         </span>
         <span className="hero-sub">
-          {court.name}, {court.area}, {city.name}
+          {court.name}, {court.area}, {city?.name}
         </span>
       </div>
 
@@ -52,10 +108,10 @@ export default function GamePage() {
       </dl>
 
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <span className="avatar">{organizer.initials}</span>
+        <span className="avatar">{initials(organizerName)}</span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="label">Organizer</span>
-          <strong>{organizer.name}</strong>
+          {game.organizer ? <Link to={`/players/${game.organizer.id}`}>{organizerName}</Link> : <strong>{organizerName}</strong>}
         </span>
       </div>
 
@@ -63,23 +119,7 @@ export default function GamePage() {
         View court details
       </Link>
 
-      {started ? (
-        <p className="muted">This game has already started.</p>
-      ) : full ? (
-        <p className="muted">This game is full.</p>
-      ) : (
-        <button type="button" className="btn btn-primary" onClick={() => setNote(true)}>
-          Request to join
-        </button>
-      )}
-      <button type="button" className="btn btn-secondary" onClick={() => setNote(true)}>
-        Ask the organizer a question
-      </button>
-      {note && (
-        <p className="note-warm" role="status">
-          Accounts come in milestone 3. Joining games and private chats come right after that.
-        </p>
-      )}
+      {action}
     </div>
   )
 }

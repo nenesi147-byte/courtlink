@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useTheme } from '../lib/theme.jsx'
+import { useAuth } from '../lib/auth.jsx'
+import { initialsOf } from './ProfileCard.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
 const DESKTOP_LINKS = [
@@ -19,6 +21,7 @@ const PHONE_LINKS = [
 
 export default function Layout() {
   const { theme, setTheme } = useTheme()
+  const auth = useAuth()
   const dark = theme === 'dark'
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
@@ -51,9 +54,17 @@ export default function Layout() {
         <Link to="/settings" className="icon-btn" aria-label="Settings">
           <SettingsIcon />
         </Link>
-        <Link to="/profile" className="icon-btn desktop-only" aria-label="Your profile">
-          <PersonIcon width={20} height={20} />
-        </Link>
+        {auth.user ? (
+          <Link to="/profile" className="icon-btn avatar-btn" aria-label="Your profile">
+            {auth.profile ? initialsOf(auth.profile.display_name) : <PersonIcon width={20} height={20} />}
+          </Link>
+        ) : (
+          auth.ready && (
+            <Link to="/login" className="btn btn-primary login-btn">
+              Log in
+            </Link>
+          )
+        )}
       </header>
 
       <main className="main">

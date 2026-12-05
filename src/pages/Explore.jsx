@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { COURTS, GAMES, cityById, courtById, upcomingGamesAt } from '../data/sample.js'
+import { useData } from '../lib/data.jsx'
+import DataGate from '../components/DataGate.jsx'
 import { countCourtFilters, countGameFilters, filterCourts, filterGames, inSearchArea } from '../lib/filters.js'
 import { useSearch } from '../lib/search.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
@@ -12,27 +13,36 @@ import { FilterIcon } from '../components/Icons.jsx'
 import SafeMap from '../components/SafeMap.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
-const upcomingCount = (courtId) => upcomingGamesAt(courtId).length
-
 export default function Explore() {
+  useTitle('Explore')
+  return (
+    <DataGate>
+      <ExploreReady />
+    </DataGate>
+  )
+}
+
+function ExploreReady() {
+  const data = useData()
+  const { cityById, courtById } = data
+  const upcomingCount = useCallback((courtId) => data.upcomingGamesAt(courtId).length, [data])
   const search = useSearch()
   const isDesktop = useMediaQuery(DESKTOP)
   const [showFilters, setShowFilters] = useState(false)
   const [pick, setPick] = useState(null)
   const city = cityById(search.city)
-  useTitle('Explore')
 
   useEffect(() => setPick(null), [search.city])
 
   const games = useMemo(
-    () => filterGames(GAMES, courtById, { city: search.city, areas: search.areas, filters: search.gameFilters }),
-    [search.city, search.areas, search.gameFilters]
+    () => filterGames(data.games, courtById, { city: search.city, areas: search.areas, filters: search.gameFilters }),
+    [data.games, courtById, search.city, search.areas, search.gameFilters]
   )
   const courts = useMemo(
-    () => filterCourts(COURTS, upcomingCount, { city: search.city, areas: search.areas, filters: search.courtFilters }),
-    [search.city, search.areas, search.courtFilters]
+    () => filterCourts(data.courts, upcomingCount, { city: search.city, areas: search.areas, filters: search.courtFilters }),
+    [data.courts, upcomingCount, search.city, search.areas, search.courtFilters]
   )
-  const cityCourts = useMemo(() => COURTS.filter((c) => c.city === search.city), [search.city])
+  const cityCourts = useMemo(() => data.courts.filter((c) => c.city === search.city), [data.courts, search.city])
   const faded = useCallback((court) => !inSearchArea(court, search.city, search.areas), [search.city, search.areas])
 
   const onGames = search.tab === 'games'

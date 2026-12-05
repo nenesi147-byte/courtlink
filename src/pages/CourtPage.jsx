@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
-import { cityById, courtById, personById, upcomingGamesAt } from '../data/sample.js'
+import { useData } from '../lib/data.jsx'
+import DataGate from '../components/DataGate.jsx'
 import { sortGames } from '../lib/filters.js'
 import { GameCard } from '../components/Cards.jsx'
 import BackButton from '../components/BackButton.jsx'
@@ -7,13 +8,22 @@ import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 export default function CourtPage() {
+  return (
+    <DataGate>
+      <CourtReady />
+    </DataGate>
+  )
+}
+
+function CourtReady() {
   const { id } = useParams()
+  const { cityById, courtById, upcomingGamesAt } = useData()
   const court = courtById(id)
   useTitle(court ? court.name : 'Court not found')
   if (!court) return <NotFound what="court" />
 
   const city = cityById(court.city)
-  const manager = court.manager ? personById(court.manager) : null
+  const manager = court.managerName
   const games = sortGames(upcomingGamesAt(court.id))
 
   const facts = [
@@ -42,7 +52,7 @@ export default function CourtPage() {
           {court.name}
         </h1>
         <p className="muted">
-          {court.area}, {city.name}
+          {court.area}, {city?.name}
         </p>
       </div>
 
@@ -70,7 +80,7 @@ export default function CourtPage() {
       </p>
 
       {manager ? (
-        <p className="note-warm">This court has a manager, {manager.name}. Messaging them comes with private chats.</p>
+        <p className="note-warm">This court has a manager, {manager}. Messaging them comes with private chats.</p>
       ) : (
         <p className="note-dashed">Public court. There's no manager to message, so the details above are all CourtLink knows.</p>
       )}
