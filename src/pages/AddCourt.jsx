@@ -1,17 +1,18 @@
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
 import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { formatLocation, isShortMapLink, metresBetween, parseLocation } from '../lib/location.js'
-import { PHOTO_ERRORS, deletePhoto, shrinkPhoto, uploadPhoto } from '../lib/photos.js'
+import { PHOTO_ERRORS, deletePhoto, photoUrl, shrinkPhoto, uploadPhoto } from '../lib/photos.js'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { MapBoundary } from '../components/SafeMap.jsx'
 import DataGate from '../components/DataGate.jsx'
 import BackButton from '../components/BackButton.jsx'
+import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 const LocationPicker = lazy(() => import('../components/LocationPicker.jsx'))
@@ -39,19 +40,17 @@ const MAX_FROM_CITY = 80000
 const SAME_SPOT = 30
 const NEARBY = 150
 
-export default function AddCourt() {
-  useTitle('Add a court')
+// Signed-in adults only. Shows the right message to everyone else.
+function useCourtGate(title, here) {
   const auth = useAuth()
-  const [params] = useSearchParams()
-  const here = encodeURIComponent(`/courts/new${params.toString() ? `?${params}` : ''}`)
 
   if (!auth.ready) return null
   if (!auth.user) {
     return (
       <div className="page page-narrow">
-        <h1 className="page-title">Add a court</h1>
+        <h1 className="page-title">{title}</h1>
         <div className="card" style={{ gap: 10 }}>
-          <p className="muted">Log in to add a court. Any adult player can add one.</p>
+          <p className="muted">Log in to {title === 'Add a court' ? 'add a court. Any adult player can add one.' : 'edit your court.'}</p>
           <Link className="btn btn-primary" to={`/login?next=${here}`}>
             Log in
           </Link>
@@ -66,21 +65,92 @@ export default function AddCourt() {
   if (auth.isTeen || auth.isLocked) {
     return (
       <div className="page page-narrow">
-        <h1 className="page-title">Add a court</h1>
+        <h1 className="page-title">{title}</h1>
         <p className="note-warm">
-          {auth.isTeen ? 'Adding courts is for players aged 18 and over. You can still find courts on Explore.' : "Your account can't add courts right now."}
+          {auth.isTeen ? 'Adding courts is for players aged 18 and over. You can still find courts on Explore.' : "Your account can't add or edit courts right now."}
         </p>
       </div>
     )
   }
+  return null
+}
+
+export default function AddCourt() {
+  useTitle('Add a court')
+  const [params] = useSearchParams()
+  const blocked = useCourtGate('Add a court', encodeURIComponent(`/courts/new${params.toString() ? `?${params}` : ''}`))
+  const auth = useAuth()
+  if (blocked || !auth.ready || !auth.user || auth.profileLoading) return blocked
   return (
     <DataGate>
-      <AddCourtForm />
+      <CourtForm />
     </DataGate>
   )
 }
 
-function AddCourtForm() {
+export function EditCourt() {
+  useTitle('Edit court')
+  const { id } = useParams()
+  const blocked = useCourtGate('Edit court', encodeURIComponent(`/courts/${id}/edit`))
+  const auth = useAuth()
+  if (blocked || !auth.ready || !auth.user || auth.profileLoading) return blocked
+  return (
+    <DataGate>
+      <EditCourtLoader id={id} />
+    </DataGate>
+  )
+}
+
+// Loads the court and its contact email, then shows the form filled in.
+function EditCourtLoader({ id }) {
+  const auth = useAuth()
+  const { courtById } = useData()
+  const court = courtById(id)
+  const [email, setEmail] = useState(undefined)
+  useEffect(() => {
+    supabase
+      .from('court_contacts')
+      .select('email')
+      .eq('court_id', id)
+      .maybeSingle()
+      .then(({ data }) => setEmail(data?.email || ''))
+  }, [id])
+  if (!court) return <NotFound what="court" />
+  if (court.addedBy !== auth.user.id) {
+    return (
+      <div className="page page-narrow">
+        <BackButton />
+        <h1 className="page-title">Edit court</h1>
+        <p className="note-warm">Only the person who added this court can edit it.</p>
+      </div>
+    )
+  }
+  if (email === undefined) return <div className="page"><div className="skeleton" /></div>
+  return <CourtForm court={court} initialEmail={email} />
+}
+
+// Turns a saved court back into form values.
+function formFromCourt(court, email) {
+  const amount = court.isFree === false ? String(court.cost).replace(/[^0-9]/g, '') : ''
+  return {
+    cityId: court.city,
+    area: court.area,
+    name: court.name,
+    note: court.locationNote || '',
+    type: court.type === 'Indoor' ? 'Indoor' : 'Outdoor',
+    size: court.size,
+    surface: court.surface,
+    cost: court.isFree === true ? 'free' : court.isFree === false ? 'paid' : 'unsure',
+    amount,
+    hours: court.hours === 'Not confirmed yet' ? '' : court.hours,
+    facilities: court.facilities,
+    email: email || '',
+    confirm: true,
+  }
+}
+
+function CourtForm({ court = null, initialEmail = '' }) {
+  const editing = Boolean(court)
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const auth = useAuth()
@@ -89,7 +159,7 @@ function AddCourtForm() {
   const fileInput = useRef(null)
 
   const startCity = data.realCities.find((c) => c.id === params.get('city')) || data.realCities.find((c) => c.id === search.city) || data.realCities[0]
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => (editing ? formFromCourt(court, initialEmail) : {
     cityId: startCity?.id,
     area: '',
     name: '',
@@ -103,19 +173,20 @@ function AddCourtForm() {
     facilities: [],
     email: '',
     confirm: false,
-  })
-  const [spot, setSpot] = useState(null)
+  }))
+  const [spot, setSpot] = useState(editing ? court.coords : null)
   const [paste, setPaste] = useState('')
   const [pasteError, setPasteError] = useState('')
   const [locating, setLocating] = useState(false)
   const [photo, setPhoto] = useState(null)
+  const [keepPhoto, setKeepPhoto] = useState(Boolean(court?.photoPath))
   const [photoError, setPhotoError] = useState('')
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState('')
 
   const city = data.cityById(form.cityId)
-  const cityCourts = useMemo(() => data.courts.filter((c) => c.city === form.cityId), [data.courts, form.cityId])
+  const cityCourts = useMemo(() => data.courts.filter((c) => c.city === form.cityId && c.id !== court?.id), [data.courts, form.cityId, court?.id])
   const nearest = useMemo(() => {
     if (!spot) return null
     let best = null
@@ -220,9 +291,8 @@ function AddCourtForm() {
       }
     }
 
-    setBusy('Adding court…')
-    const { data: id, error } = await supabase.rpc('add_court', {
-      p_city_id: form.cityId,
+    setBusy(editing ? 'Saving…' : 'Adding court…')
+    const fields = {
       p_area: form.area,
       p_name: form.name.trim(),
       p_lat: spot[1],
@@ -237,15 +307,24 @@ function AddCourtForm() {
       p_facilities: form.facilities,
       p_photo_path: photoPath,
       p_contact_email: form.email.trim() || null,
-    })
+    }
+    const { data: result, error } = editing
+      ? await supabase.rpc('update_court', { ...fields, p_court_id: court.id, p_remove_photo: !keepPhoto && !photoPath })
+      : await supabase.rpc('add_court', { ...fields, p_city_id: form.cityId })
     if (error) {
       await deletePhoto(photoPath)
       setBusy('')
-      setFormError(friendlyDbError(error, "The court wasn't added. Try again."))
+      setFormError(friendlyDbError(error, editing ? "Your changes weren't saved. Try again." : "The court wasn't added. Try again."))
+      return
+    }
+    if (editing) {
+      await deletePhoto(result)
+      await data.reload()
+      navigate(`/courts/${court.id}?edited=1`, { replace: true })
       return
     }
     await data.reload()
-    navigate(params.get('next') === 'create' ? `/create?court=${id}` : `/courts/${id}?added=1`, { replace: true })
+    navigate(params.get('next') === 'create' ? `/create?court=${result}` : `/courts/${result}?added=1`, { replace: true })
   }
 
   const err = (key) => (errors[key] ? <span className="field-error">{errors[key]}</span> : null)
@@ -253,18 +332,21 @@ function AddCourtForm() {
   return (
     <div className="page page-narrow">
       <BackButton />
-      <h1 className="page-title">Add a court</h1>
+      <h1 className="page-title">{editing ? 'Edit court' : 'Add a court'}</h1>
       <p className="muted" style={{ marginTop: -6 }}>
-        Add a court so players can find it and post games there. Only add places anyone can use or book, never someone's home.
+        {editing
+          ? 'Changes show on CourtLink as soon as you save.'
+          : "Add a court so players can find it and post games there. Only add places anyone can use or book, never someone's home."}
       </p>
 
       <form className="card form" onSubmit={submit} noValidate>
         <h2 className="form-section">Where is it?</h2>
         <div className="field-row stack-phone">
-          <Field label="City">
+          <Field label="City" help={editing ? "A court can't move to another city." : undefined}>
             {(p) => (
               <select
                 {...p}
+                disabled={editing}
                 value={form.cityId}
                 onChange={(e) => {
                   set('cityId', e.target.value)
@@ -395,7 +477,20 @@ function AddCourtForm() {
         <p className="field-help" style={{ margin: 0 }}>
           A clear photo of the court, without people's faces. It's made smaller before upload, and hidden details like where it was taken are removed.
         </p>
-        {photo ? (
+        {!photo && keepPhoto ? (
+          <div className="photo-preview">
+            <img src={photoUrl(court.photoPath)} alt="Current court photo" />
+            <div className="chip-row">
+              <label className="btn btn-secondary btn-small file-button" htmlFor="court-photo">
+                Replace photo
+              </label>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => setKeepPhoto(false)}>
+                Remove photo
+              </button>
+            </div>
+            <input id="court-photo" ref={fileInput} type="file" accept="image/*" className="visually-hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+          </div>
+        ) : photo ? (
           <div className="photo-preview">
             <img src={photo.preview} alt="Your court photo" />
             <button
@@ -428,15 +523,17 @@ function AddCourtForm() {
           {(p) => <input {...p} type="email" inputMode="email" autoComplete="off" maxLength={120} value={form.email} onChange={(e) => set('email', e.target.value)} />}
         </Field>
 
-        <label className="check">
-          <input type="checkbox" checked={form.confirm} onChange={(e) => set('confirm', e.target.checked)} aria-invalid={errors.confirm ? true : undefined} />
-          <span>This is a real court that people can use or book. It isn't at someone's home.</span>
-        </label>
+        {!editing && (
+          <label className="check">
+            <input type="checkbox" checked={form.confirm} onChange={(e) => set('confirm', e.target.checked)} aria-invalid={errors.confirm ? true : undefined} />
+            <span>This is a real court that people can use or book. It isn't at someone's home.</span>
+          </label>
+        )}
         {err('confirm')}
 
         <FormError>{formError}</FormError>
         <button type="submit" className="btn btn-primary" disabled={Boolean(busy)}>
-          {busy || 'Add court'}
+          {busy || (editing ? 'Save changes' : 'Add court')}
         </button>
       </form>
     </div>

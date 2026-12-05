@@ -103,6 +103,11 @@ function CourtReady() {
   return (
     <div className="page">
       <BackButton />
+      {params.get('edited') === '1' && mine && (
+        <p className="note-warm" role="status">
+          Your changes are saved.
+        </p>
+      )}
       {params.get('added') === '1' && mine && (
         <p className="note-warm" role="status">
           Your court is listed. Players in {city?.name} can find it on Explore and post games here.
@@ -203,6 +208,9 @@ function CourtReady() {
       {mine && (
         <div className="card" style={{ gap: 8 }}>
           <span className="label">You added this court</span>
+          <Link className="btn btn-secondary" to={`/courts/${court.id}/edit`}>
+            Edit court
+          </Link>
           {hasGames ? (
             <p className="muted">Games have been posted here, so it can't be removed.</p>
           ) : !confirming ? (
