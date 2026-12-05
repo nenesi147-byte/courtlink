@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { COURTS, GAMES, cityById, courtById } from '../data/sample.js'
+import { COURTS, GAMES, cityById, courtById, upcomingGamesAt } from '../data/sample.js'
 import { countCourtFilters, countGameFilters, filterCourts, filterGames, inSearchArea } from '../lib/filters.js'
 import { useSearch } from '../lib/search.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
@@ -10,8 +10,9 @@ import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { Sheet } from '../components/Controls.jsx'
 import { FilterIcon } from '../components/Icons.jsx'
 import SafeMap from '../components/SafeMap.jsx'
+import { useTitle } from '../lib/useTitle.js'
 
-const upcomingCount = (courtId) => GAMES.filter((g) => g.court === courtId).length
+const upcomingCount = (courtId) => upcomingGamesAt(courtId).length
 
 export default function Explore() {
   const search = useSearch()
@@ -19,6 +20,7 @@ export default function Explore() {
   const [showFilters, setShowFilters] = useState(false)
   const [pick, setPick] = useState(null)
   const city = cityById(search.city)
+  useTitle('Explore')
 
   useEffect(() => setPick(null), [search.city])
 

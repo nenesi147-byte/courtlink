@@ -1,8 +1,9 @@
 // Search and filter rules for games and courts.
 // Every detail is a fixed choice, so filtering is a simple comparison.
+import { daysFromToday, isWeekend } from './dates.js'
 
 export const GAME_FILTERS = [
-  { key: 'date', label: 'Date', options: ['Any', 'Today', 'This weekend', 'Mon 8 Dec'] },
+  { key: 'date', label: 'Date', options: ['Any', 'Today', 'Tomorrow', 'This weekend'] },
   { key: 'time', label: 'Time of day', options: ['Any', 'Morning', 'Afternoon', 'Evening'] },
   { key: 'format', label: 'Format', options: ['Any', '1v1', '3v3', '4v4', '5v5'] },
   { key: 'skill', label: 'Skill level', options: ['Any', 'Beginner', 'Intermediate', 'Advanced', 'All levels'] },
@@ -22,31 +23,29 @@ export const FACILITIES = ['Lights', 'Restrooms', 'Drinking water', 'Parking', '
 export const DEFAULT_GAME_FILTERS = { date: 'Any', time: 'Any', format: 'Any', skill: 'Any', cost: 'Any', courtType: 'Any', openOnly: true }
 export const DEFAULT_COURT_FILTERS = { type: 'Any', cost: 'Any', size: 'Any', surface: 'Any', facilities: [], upcomingOnly: false }
 
-const DAY_ORDER = { Today: 0, 'Sat 6 Dec': 1, 'Sun 7 Dec': 2, 'Mon 8 Dec': 3 }
-const SLOT_ORDER = { Morning: 0, Afternoon: 1, Evening: 2 }
-
 export function sortGames(games) {
-  return games.slice().sort(
-    (a, b) => (DAY_ORDER[a.day] ?? 9) - (DAY_ORDER[b.day] ?? 9) || (SLOT_ORDER[a.slot] ?? 9) - (SLOT_ORDER[b.slot] ?? 9)
-  )
+  return games.slice().sort((a, b) => a.startsAt - b.startsAt)
 }
 
 export function inSearchArea(court, city, areas) {
   return court.city === city && (areas.length === 0 || areas.includes(court.area))
 }
 
-function dayMatches(filter, day) {
-  if (filter === 'Any') return true
-  if (filter === 'This weekend') return day === 'Sat 6 Dec' || day === 'Sun 7 Dec'
-  return filter === day
+function dayMatches(filter, startsAt, now) {
+  const days = daysFromToday(startsAt, now)
+  if (filter === 'Today') return days === 0
+  if (filter === 'Tomorrow') return days === 1
+  if (filter === 'This weekend') return isWeekend(startsAt) && days < 7
+  return true
 }
 
-export function filterGames(games, courtById, { city, areas, filters }) {
+export function filterGames(games, courtById, { city, areas, filters }, now = new Date()) {
   return sortGames(
     games.filter((game) => {
       const court = courtById(game.court)
       if (!court || !inSearchArea(court, city, areas)) return false
-      if (!dayMatches(filters.date, game.day)) return false
+      if (game.startsAt <= now) return false
+      if (!dayMatches(filters.date, game.startsAt, now)) return false
       if (filters.time !== 'Any' && game.slot !== filters.time) return false
       if (filters.format !== 'Any' && game.format !== filters.format) return false
       if (filters.skill !== 'Any' && game.skill !== filters.skill) return false

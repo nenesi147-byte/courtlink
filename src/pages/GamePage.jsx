@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { cityById, courtById, gameById, personById } from '../data/sample.js'
+import { cityById, courtById, gameById, isUpcoming, personById } from '../data/sample.js'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
+import { useTitle } from '../lib/useTitle.js'
 
 export default function GamePage() {
   const { id } = useParams()
   const [note, setNote] = useState(false)
   const game = gameById(id)
-  if (!game) return <NotFound what="game" />
+  const court = game ? courtById(game.court) : null
+  useTitle(game && court ? `${game.format} at ${court.name}` : 'Game not found')
+  if (!game || !court) return <NotFound what="game" />
 
-  const court = courtById(game.court)
   const city = cityById(court.city)
   const organizer = personById(game.organizer)
   const full = game.open <= 0
+  const started = !isUpcoming(game)
 
   const facts = [
     ['Format', game.format],
@@ -60,7 +63,9 @@ export default function GamePage() {
         View court details
       </Link>
 
-      {full ? (
+      {started ? (
+        <p className="muted">This game has already started.</p>
+      ) : full ? (
         <p className="muted">This game is full.</p>
       ) : (
         <button type="button" className="btn btn-primary" onClick={() => setNote(true)}>

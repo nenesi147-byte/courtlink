@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { COURTS, GAMES, cityById, courtById } from '../data/sample.js'
+import { COURTS, cityById, courtById, upcomingGamesAt } from '../data/sample.js'
 import { inSearchArea } from '../lib/filters.js'
 import { useSearch } from '../lib/search.jsx'
 import SearchArea from '../components/SearchArea.jsx'
 import SafeMap from '../components/SafeMap.jsx'
+import { useTitle } from '../lib/useTitle.js'
 
 export default function MapPage() {
   const search = useSearch()
   const city = cityById(search.city)
   const [pick, setPick] = useState(null)
+  useTitle('Map')
 
   useEffect(() => setPick(null), [search.city])
 
   const cityCourts = useMemo(() => COURTS.filter((c) => c.city === search.city), [search.city])
   const faded = useCallback((court) => !inSearchArea(court, search.city, search.areas), [search.city, search.areas])
   const picked = pick ? courtById(pick) : null
-  const upcoming = picked ? GAMES.filter((g) => g.court === picked.id).length : 0
+  const upcoming = picked ? upcomingGamesAt(picked.id).length : 0
 
   return (
     <div className="page">
+      <h1 className="visually-hidden">Map of courts</h1>
       <SearchArea />
       <div className="map-box">
         <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />

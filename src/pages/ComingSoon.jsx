@@ -1,5 +1,8 @@
+import { useTitle } from '../lib/useTitle.js'
+
 // A placeholder for parts of CourtLink that later milestones add.
 export default function ComingSoon({ title, milestone, items }) {
+  useTitle(title)
   return (
     <div className="page">
       <h1 className="page-title">{title}</h1>

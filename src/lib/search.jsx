@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { DEFAULT_COURT_FILTERS, DEFAULT_GAME_FILTERS } from './filters.js'
+import { CITIES } from '../data/sample.js'
 
 // The search area and filters are shared by Explore and the Map,
 // so choosing an area on one keeps it on the other.
@@ -10,7 +11,9 @@ const KEY = 'courtlink-search-area'
 function loadArea() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY))
-    if (saved && typeof saved.city === 'string' && Array.isArray(saved.areas)) return saved
+    const city = saved && CITIES.find((c) => c.id === saved.city)
+    // Ignore a saved city or area that no longer exists.
+    if (city && Array.isArray(saved.areas)) return { city: city.id, areas: saved.areas.filter((a) => city.areas.includes(a)) }
   } catch (e) {
     // Nothing saved yet.
   }

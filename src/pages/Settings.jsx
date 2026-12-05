@@ -1,8 +1,10 @@
 import { Chip } from '../components/Controls.jsx'
 import { useTheme } from '../lib/theme.jsx'
+import { useTitle } from '../lib/useTitle.js'
 
 export default function Settings() {
   const { theme, setTheme } = useTheme()
+  useTitle('Settings')
   return (
     <div className="page">
       <h1 className="page-title">Settings</h1>

@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useTheme } from '../lib/theme.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
@@ -19,6 +20,13 @@ const PHONE_LINKS = [
 export default function Layout() {
   const { theme, setTheme } = useTheme()
   const dark = theme === 'dark'
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+
+  // A new page starts at the top. Going back keeps the browser's own scroll position.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, navigationType])
 
   return (
     <div className="app">

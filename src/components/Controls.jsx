@@ -42,15 +42,29 @@ export function Switch({ on, onChange, label, description }) {
 export function Sheet({ title, onClose, children }) {
   const titleId = useId()
   const panel = useRef(null)
+  const closeRef = useRef(onClose)
 
   useEffect(() => {
+    closeRef.current = onClose
+  })
+
+  // Runs once when the sheet opens: focus it, stop the page behind from scrolling,
+  // and close on Escape. On close, focus goes back to the button that opened it.
+  useEffect(() => {
+    const opener = document.activeElement
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') closeRef.current()
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', onKey)
     panel.current?.focus()
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+      if (opener && typeof opener.focus === 'function') opener.focus()
+    }
+  }, [])
 
   return (
     <div className="sheet-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>

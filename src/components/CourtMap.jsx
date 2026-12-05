@@ -66,7 +66,8 @@ export default function CourtMap({ courts, center, zoom, selectedId, onSelect, f
   useEffect(() => {
     if (shownTheme.current === theme) return
     shownTheme.current = theme
-    mapRef.current?.setStyle(STYLES[theme] || STYLES.light)
+    // diff: false reloads the style fully, so place names get hidden again on style.load.
+    mapRef.current?.setStyle(STYLES[theme] || STYLES.light, { diff: false })
   }, [theme])
 
   // Frame all the city's courts whenever the city changes.

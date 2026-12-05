@@ -1,18 +1,20 @@
 import { useParams } from 'react-router-dom'
-import { GAMES, cityById, courtById, personById } from '../data/sample.js'
+import { cityById, courtById, personById, upcomingGamesAt } from '../data/sample.js'
 import { sortGames } from '../lib/filters.js'
 import { GameCard } from '../components/Cards.jsx'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
+import { useTitle } from '../lib/useTitle.js'
 
 export default function CourtPage() {
   const { id } = useParams()
   const court = courtById(id)
+  useTitle(court ? court.name : 'Court not found')
   if (!court) return <NotFound what="court" />
 
   const city = cityById(court.city)
   const manager = court.manager ? personById(court.manager) : null
-  const games = sortGames(GAMES.filter((g) => g.court === court.id))
+  const games = sortGames(upcomingGamesAt(court.id))
 
   const facts = [
     ['Type', court.type],
