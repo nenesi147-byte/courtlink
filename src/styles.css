@@ -2367,3 +2367,58 @@ input[type='file']:focus-visible + .file-button,
 .crash-note {
   gap: 12px;
 }
+
+.court-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.court-search > svg {
+  position: absolute;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--mu);
+  pointer-events: none;
+}
+
+.court-search input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 44px 10px 42px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: var(--sf);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.court-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.court-search input:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 1px;
+}
+
+.court-search-clear {
+  position: absolute;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.court-search-clear:hover {
+  background: var(--ln);
+}

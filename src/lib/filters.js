@@ -34,6 +34,34 @@ export function inPlace(court, place) {
   return court.country === place.country
 }
 
+// Lower case, no accents, and only letters and numbers, so "Mó-Arena" and "mo arena" match.
+const fold = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+// Courts whose name or area contains every word typed, from any place. Names that start with
+// what was typed come first, then courts in the chosen place, then the rest by name.
+export function findCourtsByName(courts, query, place, placeName) {
+  const words = fold(query).split(' ').filter(Boolean)
+  if (!words.length) return []
+  const typed = words.join(' ')
+  return courts
+    .map((court) => {
+      const name = fold(court.name)
+      const all = `${name} ${fold(court.area)} ${fold(placeName(court))}`
+      if (!words.every((w) => all.includes(w))) return null
+      const rank = name.startsWith(typed) ? 0 : name.split(' ').some((w) => w.startsWith(words[0])) ? 1 : words.every((w) => name.includes(w)) ? 2 : 3
+      return { court, rank, away: inPlace(court, place) ? 0 : 1 }
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.rank - b.rank || a.away - b.away || a.court.name.localeCompare(b.court.name))
+    .map((x) => x.court)
+}
+
 export function inSearchArea(court, place) {
   return inPlace(court, place) && (place.areas.length === 0 || place.areas.includes(court.area))
 }

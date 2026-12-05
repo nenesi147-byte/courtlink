@@ -21,6 +21,7 @@ Live site: https://courtlink-e49.pages.dev
 - Parent approval for teens: a teen gives a parent's email (not their own) at sign up. Once the teen confirms their own email, CourtLink emails the parent a link to `/parent-approval`, which explains what CourtLink is and what it keeps. The parent approves, which unlocks the account, or declines, which deletes it. The link works once and expires after 7 days. The teen can send it again (at most 5 times a day, 2 minutes apart) or change the parent's email from their profile. Only a scrambled copy of the link's code is stored. The `send-email` Edge Function sends it through the Brevo API and needs the secrets `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`
 - A private home place (country, state, and optionally city and neighbourhood) that sets your default search
 - Explore: choose a country, state or city and any neighbourhoods, then filter games or courts
+- Find a court by name: the Courts list has a search box that looks through every court, whatever place is picked. It matches each word typed against the court's name, area and city, ignoring case, accents and punctuation. Courts whose name starts with the words come first, then courts in the picked place. The words stay in the address (`?name=`), so Back keeps the search
 - A map for the chosen place
 - Create a game and cancel your own games
 - Request to join a game with an optional note. Organizers accept or decline, and accepting fills a spot

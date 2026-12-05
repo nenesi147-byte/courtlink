@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
 import DataGate from '../components/DataGate.jsx'
-import { countCourtFilters, countGameFilters, filterCourts, filterGames, inPlace, inSearchArea } from '../lib/filters.js'
+import { countCourtFilters, countGameFilters, filterCourts, filterGames, findCourtsByName, inPlace, inSearchArea } from '../lib/filters.js'
 import { addCourtLink, placeView } from '../lib/placeView.js'
 import { useSearch } from '../lib/search.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
@@ -11,7 +11,7 @@ import SearchArea from '../components/SearchArea.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
 import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { Sheet } from '../components/Controls.jsx'
-import { FilterIcon } from '../components/Icons.jsx'
+import { FilterIcon, SearchIcon } from '../components/Icons.jsx'
 import SafeMap from '../components/SafeMap.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
@@ -33,6 +33,18 @@ function ExploreReady() {
   const isDesktop = useMediaQuery(DESKTOP)
   const [showFilters, setShowFilters] = useState(false)
   const [pick, setPick] = useState(null)
+  const [params, setParams] = useSearchParams()
+  const query = params.get('name') || ''
+  const setQuery = (value) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p)
+        if (value) next.set('name', value)
+        else next.delete('name')
+        return next
+      },
+      { replace: true }
+    )
   const view = placeView(data, search.place)
   const placeKey = `${search.country}/${search.region}/${search.city}`
 
@@ -57,12 +69,16 @@ function ExploreReady() {
     return court && inPlace(court, search.place) && data.isUpcoming(g)
   })
   const faded = useCallback((court) => !inSearchArea(court, search.place), [search.place])
+  const named = useMemo(() => findCourtsByName(data.courts, query, search.place, (c) => data.placeOf(c)?.name), [data, query, search.place])
 
   const onGames = search.tab === 'games'
-  const shown = onGames ? games.length : courts.length
+  const searching = !onGames && query.trim().length > 0
+  const shown = onGames ? games.length : searching ? named.length : courts.length
   const filterCount = onGames ? countGameFilters(search.gameFilters) : countCourtFilters(search.courtFilters)
   const areaText = search.areas.length ? search.areas.join(', ') : view.whole
-  const resultLine = `${shown} ${onGames ? (shown === 1 ? 'game' : 'games') : shown === 1 ? 'court' : 'courts'} in ${areaText}`
+  const resultLine = searching
+    ? `${shown} ${shown === 1 ? 'court matches' : 'courts match'} “${query.trim()}” in all places`
+    : `${shown} ${onGames ? (shown === 1 ? 'game' : 'games') : shown === 1 ? 'court' : 'courts'} in ${areaText}`
   const pickedCourt = pick ? courtById(pick) : null
 
   return (
@@ -82,14 +98,40 @@ function ExploreReady() {
             Courts
           </button>
         </div>
+        {!onGames && (
+          <div className="court-search" role="search">
+            <SearchIcon />
+            <label htmlFor="court-name-search" className="visually-hidden">
+              Find a court by name
+            </label>
+            <input
+              id="court-name-search"
+              type="search"
+              placeholder="Find a court by name"
+              autoComplete="off"
+              enterKeyHint="search"
+              maxLength={80}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            />
+            {query && (
+              <button type="button" className="court-search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                ×
+              </button>
+            )}
+          </div>
+        )}
         <div className="result-row">
           <p className="muted" aria-live="polite">
             {resultLine}
           </p>
-          <button type="button" className="btn btn-secondary filter-btn phone-only" onClick={() => setShowFilters(true)}>
-            <FilterIcon />
-            {filterCount ? `Filters (${filterCount})` : 'Filters'}
-          </button>
+          {!searching && (
+            <button type="button" className="btn btn-secondary filter-btn phone-only" onClick={() => setShowFilters(true)}>
+              <FilterIcon />
+              {filterCount ? `Filters (${filterCount})` : 'Filters'}
+            </button>
+          )}
         </div>
 
         {onGames && games.map((game) => <GameCard key={game.id} game={game} />)}
@@ -105,8 +147,10 @@ function ExploreReady() {
           </div>
         )}
 
-        {!onGames && courts.map((court) => <CourtCard key={court.id} court={court} upcoming={upcomingCount(court.id)} />)}
-        {!onGames && courts.length === 0 && (
+        {searching && named.map((court) => <CourtCard key={court.id} court={court} upcoming={upcomingCount(court.id)} />)}
+        {searching && named.length === 0 && <p className="empty">No court matches “{query.trim()}”. Check the spelling, or try one word from its name.</p>}
+        {!onGames && !searching && courts.map((court) => <CourtCard key={court.id} court={court} upcoming={upcomingCount(court.id)} />)}
+        {!onGames && !searching && courts.length === 0 && (
           <p className="empty">{placeCourts.length ? 'No courts match. Try another area or fewer filters.' : `No courts listed in ${view.name} yet.`}</p>
         )}
         {!onGames && (
