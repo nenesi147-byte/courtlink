@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { photoUrl } from '../lib/photos.js'
+import { photoLinks } from '../lib/chatPhotos.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
 import { Chip } from '../components/Controls.jsx'
 import BackButton from '../components/BackButton.jsx'
@@ -34,6 +35,34 @@ function when(at) {
 }
 
 // Where CourtLink's reviewers see reports and act on them. Only admins can open it.
+// Photos in a reported chat, as small pictures that open full size in a new tab.
+function ChatPhotoThumbs({ paths, label }) {
+  const [links, setLinks] = useState({})
+  const key = (paths || []).join(',')
+  useEffect(() => {
+    if (!key) return
+    let stop = false
+    photoLinks(key.split(',')).then((found) => !stop && setLinks(found))
+    return () => {
+      stop = true
+    }
+  }, [key])
+  if (!paths?.length) return null
+  return (
+    <span className="admin-photos admin-chat-photos" aria-label={label}>
+      {paths.map((path, i) =>
+        links[path] ? (
+          <a key={path} href={links[path]} target="_blank" rel="noreferrer">
+            <img src={links[path]} alt={`${label}, photo ${i + 1}`} loading="lazy" />
+          </a>
+        ) : (
+          <span key={path} className="chat-photo-wait" aria-hidden="true" />
+        ),
+      )}
+    </span>
+  )
+}
+
 export default function AdminReports() {
   const auth = useAuth()
   const [params, setParams] = useSearchParams()
@@ -272,13 +301,17 @@ function ReportCard({ report: r, onChange }) {
                   )}
                   {m.kind !== 'text' && m.kind !== 'removed' && m.body ? `: ${m.body}` : ''}
                   {m.edited_at && !m.deleted_at && <em> (edited)</em>}
+                  {m.photo_paths?.length > 0 && <ChatPhotoThumbs paths={m.photo_paths} label="Photos in this message" />}
+                  {m.photos_expired_at && <em> (photos expired)</em>}
                   {(m.history || []).map((h, i) => (
                     <span key={i} className="admin-history">
-                      {h.change === 'edited' ? 'Before an edit' : h.change === 'deleted' ? 'Before it was deleted' : 'Before CourtLink removed it'}: “{h.body}”
+                      {h.change === 'edited' ? 'Before an edit' : h.change === 'deleted' ? 'Before it was deleted' : 'Before CourtLink removed it'}
+                      {h.body ? `: “${h.body}”` : ''}
+                      {h.photo_paths?.length > 0 && <ChatPhotoThumbs paths={h.photo_paths} label="Photos kept for review" />}
                     </span>
                   ))}
                 </span>
-                {m.kind !== 'removed' && m.body && (
+                {m.kind !== 'removed' && (m.body || m.photo_paths?.length > 0) && (
                   <button
                     type="button"
                     className="btn-text"

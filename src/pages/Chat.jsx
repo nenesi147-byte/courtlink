@@ -16,7 +16,10 @@ import MessageMenu from '../components/MessageMenu.jsx'
 import { DeleteSheet, ForwardSheet, PickGameSheet } from '../components/MessageSheets.jsx'
 import GameShareCard from '../components/GameShareCard.jsx'
 import { gameLink, linkedGameId } from '../lib/share.js'
-import { BackIcon, BallIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
+import { MAX_CHAT_PHOTOS, cachedPhotoLink, forgetPhotoLink, photoLinks, photosLeftToday, removeUnsentPhotos, uploadChatPhotos } from '../lib/chatPhotos.js'
+import { PHOTO_ERRORS, shrinkPhoto } from '../lib/photos.js'
+import PhotoViewer from '../components/PhotoViewer.jsx'
+import { BackIcon, BallIcon, PhotoIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
 
 const MAX_LENGTH = 1000
@@ -29,7 +32,8 @@ const CHECK_WHILE_LIVE_MS = 30000
 const GAME_FIELDS = 'id, starts_at, format, skill, status, court_id, organizer_id, spots_total, spots_filled, cost_label, age_rule'
 // Live updates for shared games cover up to this many games per chat.
 const LIVE_GAMES = 100
-const MESSAGE_FIELDS = 'id, sender_id, kind, body, created_at, game_id, conversation_id, reply_to, edited_at, deleted_at, forwarded'
+const MESSAGE_FIELDS =
+  'id, sender_id, kind, body, created_at, game_id, conversation_id, reply_to, edited_at, deleted_at, forwarded, photo_paths, photos_expired_at'
 
 // What the little grey lines in a chat say, from your point of view.
 function eventText(kind, mine, name, game) {
@@ -59,6 +63,8 @@ function snippet(m) {
   if (!m) return 'Earlier message'
   if (m.kind === 'removed') return 'Removed by CourtLink'
   if (m.deleted_at) return 'Deleted message'
+  const photos = m.photo_paths?.length || 0
+  if (!m.body && photos) return photos > 1 ? `${photos} photos` : 'Photo'
   if (!m.body && m.game_id) return 'Shared a game'
   return m.body.length > 100 ? `${m.body.slice(0, 100)}…` : m.body
 }
@@ -116,7 +122,7 @@ async function copyText(text) {
 
 // One text message. Tap shows the full date (or selects it while selecting). Press and hold,
 // right click, or the ⋯ button opens its actions.
-function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, game, you, now, onTap, onMenu, onJump }) {
+function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, game, you, now, links, onPhoto, onBrokenPhoto, onTap, onMenu, onJump }) {
   const more = useRef(null)
   const press = useLongPress((target) => onMenu(m, target))
   const deleted = Boolean(m.deleted_at)
@@ -159,6 +165,25 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
             <span>{snippet(replied)}</span>
           </button>
         )}
+        {!deleted && m.photo_paths?.length > 0 && (
+          <span className={`bubble-photos count-${m.photo_paths.length}`}>
+            {m.photo_paths.map((path, i) => (
+              <button
+                key={path}
+                type="button"
+                className="chat-photo"
+                aria-label={`Open photo ${i + 1} of ${m.photo_paths.length} from ${who}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onPhoto(m, i)
+                }}
+              >
+                {links[path] ? <img src={links[path]} alt="" loading="lazy" onError={() => onBrokenPhoto(path)} /> : <span className="chat-photo-wait" aria-hidden="true" />}
+              </button>
+            ))}
+          </span>
+        )}
+        {!deleted && m.photos_expired_at && <span className="bubble-expired">Photo no longer available. Chat photos are kept for 90 days.</span>}
         {deleted ? (
           <span className="bubble-body">{mine ? 'You deleted this message' : 'This message was deleted'}</span>
         ) : (
@@ -241,6 +266,14 @@ function Chat({ id }) {
   const [attach, setAttach] = useState(null)
   const [you, setYou] = useState({})
   const [now, setNow] = useState(() => Date.now())
+  // Photos: the ones picked to send, links to show the ones in the chat, and the full screen viewer.
+  const [picked, setPicked] = useState([])
+  const [preparing, setPreparing] = useState(false)
+  const [links, setLinks] = useState({})
+  const [viewer, setViewer] = useState(null)
+  const fileInput = useRef(null)
+  const previews = useRef([])
+  const broken = useRef(new Set())
   const savedDraft = useRef('')
   const box = useRef(null)
   const toastTimer = useRef(null)
@@ -438,6 +471,57 @@ function Chat({ id }) {
     return () => clearInterval(timer)
   }, [])
 
+  // Links for the photos in the chat, fetched in batches. A link that stops working (after an
+  // hour) is renewed once.
+  const photoKey = messages
+    .flatMap((m) => (m.deleted_at ? [] : m.photo_paths || []))
+    .filter((p) => !links[p])
+    .join(',')
+  useEffect(() => {
+    if (!photoKey) return
+    let stop = false
+    photoLinks(photoKey.split(',')).then((found) => {
+      if (stop) return
+      setLinks((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(found).filter(([, url]) => url)) }))
+    })
+    return () => {
+      stop = true
+    }
+  }, [photoKey])
+  const brokenPhoto = useCallback((path) => {
+    if (broken.current.has(path)) return
+    broken.current.add(path)
+    forgetPhotoLink(path)
+    photoLinks([path]).then((found) => found[path] && setLinks((prev) => ({ ...prev, [path]: found[path] })))
+  }, [])
+  // Previews of photos you picked are freed when the chat closes.
+  useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), [])
+
+  async function addPhotos(files) {
+    const list = [...(files || [])]
+    if (!list.length) return
+    setSendError('')
+    const room = MAX_CHAT_PHOTOS - picked.length
+    if (list.length > room) setSendError(`You can send up to ${MAX_CHAT_PHOTOS} photos at a time.`)
+    setPreparing(true)
+    const ready = []
+    for (const file of list.slice(0, Math.max(room, 0))) {
+      try {
+        const blob = await shrinkPhoto(file)
+        const preview = URL.createObjectURL(blob)
+        previews.current.push(preview)
+        ready.push({ id: crypto.randomUUID(), blob, preview })
+      } catch (e) {
+        setSendError(PHOTO_ERRORS[e.message] || "That photo couldn't be opened. Try a JPG or PNG.")
+      }
+    }
+    setPreparing(false)
+    if (ready.length) {
+      setPicked((prev) => [...prev, ...ready].slice(0, MAX_CHAT_PHOTOS))
+      focusBox()
+    }
+  }
+
   // Keep the newest message in view, including when game details load in after the messages.
   // If you've scrolled up to read, it stays where you are.
   useLayoutEffect(() => {
@@ -469,7 +553,7 @@ function Chat({ id }) {
   // (they close themselves).
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || menu || toDelete || toForward || picking) return
+      if (e.key !== 'Escape' || menu || toDelete || toForward || picking || viewer) return
       if (selecting) stopSelecting()
       else if (editing) stopEditing()
       else if (replyTo) setReplyTo(null)
@@ -481,7 +565,7 @@ function Chat({ id }) {
   async function send(e) {
     e?.preventDefault()
     const body = draft.trim()
-    if ((!body && !(attach && !editing)) || sending) return
+    if ((!body && !((attach || picked.length) && !editing)) || sending || preparing) return
     setSending(true)
     setSendError('')
     if (editing) {
@@ -498,12 +582,38 @@ function Chat({ id }) {
     }
     const reply = replyTo?.id ?? null
     const shared = attach?.id ?? null
-    const { data: newId, error } = await supabase.rpc('send_message', { p_conversation_id: id, p_body: body, p_reply_to: reply, p_game_id: shared })
+    let paths = []
+    if (picked.length) {
+      const left = await photosLeftToday()
+      if (left !== null && left < picked.length) {
+        setSending(false)
+        setSendError(left === 0 ? "You've sent the most photos for today. Try again tomorrow." : `You can send ${left} more ${left === 1 ? 'photo' : 'photos'} today.`)
+        return
+      }
+      try {
+        paths = await uploadChatPhotos(id, me, picked.map((x) => x.blob))
+      } catch {
+        setSending(false)
+        setSendError("Your photos didn't upload. Check your connection and try again.")
+        return
+      }
+    }
+    const { data: newId, error } = await supabase.rpc('send_message', {
+      p_conversation_id: id,
+      p_body: body,
+      p_reply_to: reply,
+      p_game_id: shared,
+      p_photo_paths: paths.length ? paths : null,
+    })
     setSending(false)
     if (error) {
+      removeUnsentPhotos(paths)
       setSendError(friendlyDbError(error, "Your message didn't send. Try again."))
       return
     }
+    // Your own photos show straight away from the copies already in the browser.
+    if (paths.length) setLinks((prev) => ({ ...prev, ...Object.fromEntries(paths.map((path, i) => [path, picked[i].preview])) }))
+    setPicked([])
     setDraft('')
     setReplyTo(null)
     setAttach(null)
@@ -522,6 +632,8 @@ function Chat({ id }) {
           edited_at: null,
           deleted_at: null,
           forwarded: false,
+          photo_paths: paths,
+          photos_expired_at: null,
         },
       ])
     }
@@ -575,7 +687,7 @@ function Chat({ id }) {
   }
 
   async function copyMessages(list) {
-    const texts = list.filter((m) => !m.deleted_at)
+    const texts = list.filter((m) => !m.deleted_at && (m.body || m.game_id))
     if (!texts.length) return
     const name = (m) => (m.sender_id === me ? auth.profile?.display_name || 'You' : chat.otherName)
     const text = texts.length === 1 ? copyable(texts[0]) : texts.map((m) => `${name(m)}: ${copyable(m)}`).join('\n')
@@ -584,8 +696,12 @@ function Chat({ id }) {
   }
 
   function startForward(list) {
-    const texts = list.filter((m) => !m.deleted_at)
-    if (!texts.length) return
+    const texts = list.filter((m) => !m.deleted_at && !m.photo_paths?.length)
+    if (!texts.length) {
+      say("Photos can't be forwarded. They stay in the chat they were sent in.")
+      return
+    }
+    if (texts.length < list.filter((m) => !m.deleted_at).length) say('Photos stay behind. The other messages are ready to forward.')
     if (texts.length > MAX_FORWARD) {
       say(`Forward up to ${MAX_FORWARD} messages at a time.`)
       return
@@ -641,7 +757,7 @@ function Chat({ id }) {
         },
       })
     }
-    if (!deleted) items.push({ label: 'Copy', icon: <CopyIcon />, onSelect: () => copyMessages([m]) })
+    if (!deleted && (m.body || m.game_id)) items.push({ label: 'Copy', icon: <CopyIcon />, onSelect: () => copyMessages([m]) })
     if (!deleted && mine && canWrite && Date.now() - new Date(m.created_at).getTime() < EDIT_MS) {
       items.push({
         label: 'Edit',
@@ -655,7 +771,7 @@ function Chat({ id }) {
         },
       })
     }
-    if (!deleted) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
+    if (!deleted && !m.photo_paths?.length) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
     items.push({
       label: 'Select',
       icon: <SelectIcon />,
@@ -750,6 +866,9 @@ function Chat({ id }) {
                 expanded={expanded === m.id}
                 flash={flash === m.id}
                 menuOpen={menu?.m.id === m.id}
+                links={links}
+                onPhoto={(x, i) => setViewer({ m: x, index: i })}
+                onBrokenPhoto={brokenPhoto}
                 game={m.game_id ? games[m.game_id] : null}
                 you={m.game_id ? (games[m.game_id]?.organizer_id === me ? 'organizer' : you[m.game_id]) : null}
                 now={now}
@@ -833,6 +952,25 @@ function Chat({ id }) {
         </p>
       ) : (
         <div className="composer-wrap">
+          {picked.length > 0 && !editing && (
+            <div className="composer-photos" aria-label="Photos to send">
+              {picked.map((x, i) => (
+                <span key={x.id} className="composer-photo">
+                  <img src={x.preview} alt={`Photo ${i + 1} to send`} />
+                  <button
+                    type="button"
+                    className="composer-photo-remove"
+                    aria-label={`Remove photo ${i + 1}`}
+                    onClick={() => setPicked((prev) => prev.filter((y) => y.id !== x.id))}
+                  >
+                    <CloseIcon width={14} height={14} />
+                  </button>
+                </span>
+              ))}
+              {preparing && <span className="composer-photo wait">Preparing…</span>}
+            </div>
+          )}
+          {picked.length === 0 && preparing && <p className="field-help">Preparing your photo…</p>}
           {attach && !editing && (
             <div className="composer-context">
               <span className="composer-context-text">
@@ -859,9 +997,33 @@ function Chat({ id }) {
           )}
           <form className="composer" onSubmit={send}>
             {!editing && (
-              <button type="button" className="icon-btn composer-share" aria-label="Share a game" title="Share a game" onClick={() => setPicking(true)}>
-                <BallIcon />
-              </button>
+              <span className="composer-tools">
+                <button
+                  type="button"
+                  className="icon-btn composer-share"
+                  aria-label="Add photos"
+                  title="Add photos"
+                  disabled={preparing || sending || picked.length >= MAX_CHAT_PHOTOS}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <PhotoIcon />
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  aria-label="Choose photos"
+                  onChange={(e) => {
+                    addPhotos(e.target.files)
+                    e.target.value = ''
+                  }}
+                />
+                <button type="button" className="icon-btn composer-share" aria-label="Share a game" title="Share a game" onClick={() => setPicking(true)}>
+                  <BallIcon />
+                </button>
+              </span>
             )}
             <label htmlFor="chat-draft" className="visually-hidden">
               {editing ? 'Edit your message' : `Message ${chat.otherName}`}
@@ -872,13 +1034,13 @@ function Chat({ id }) {
               rows={2}
               value={draft}
               maxLength={MAX_LENGTH}
-              placeholder={attach && !editing ? 'Add a note (optional)' : `Message ${chat.otherName}`}
+              placeholder={(attach || picked.length) && !editing ? 'Add a note (optional)' : `Message ${chat.otherName}`}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e)
               }}
             />
-            <button type="submit" className="btn btn-primary" disabled={sending || (!draft.trim() && !(attach && !editing))}>
+            <button type="submit" className="btn btn-primary" disabled={sending || preparing || (!draft.trim() && !((attach || picked.length) && !editing))}>
               {sending ? (editing ? 'Saving…' : 'Sending…') : editing ? 'Save' : 'Send'}
             </button>
           </form>
@@ -936,6 +1098,15 @@ function Chat({ id }) {
             say(count === 1 ? 'Forwarded' : `Forwarded to ${count} chats`)
             loadMessages()
           }}
+        />
+      )}
+      {viewer && (
+        <PhotoViewer
+          urls={viewer.m.photo_paths.map((path) => links[path] || cachedPhotoLink(path))}
+          index={viewer.index}
+          title={viewer.m.sender_id === me ? 'Your photo' : `Photo from ${chat.otherName}`}
+          onIndex={(i) => setViewer((v) => ({ ...v, index: i }))}
+          onClose={() => setViewer(null)}
         />
       )}
       {picking && (

@@ -188,3 +188,11 @@ export const BallIcon = (p) => (
     <path d="M3 12h18M12 3v18M5.6 5.6c3.2 3 3.2 9.8 0 12.8M18.4 5.6c-3.2 3-3.2 9.8 0 12.8" />
   </svg>
 )
+
+export const PhotoIcon = (p) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" {...base} strokeWidth={1.8} {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M21 16l-5-5-8 8" />
+  </svg>
+)

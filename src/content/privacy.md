@@ -1,6 +1,6 @@
 # Privacy notice
 
-Last updated 5 December 2026
+Last updated 6 December 2026
 
 This notice explains what CourtLink keeps about you, why, who can see it, where it's processed, and how to delete it.
 
@@ -14,7 +14,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **For players under 18:** a parent or guardian's email address, and whether they approved the account.
 - **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
-- **What you do on CourtLink:** games you post, requests to join games, chats and messages, courts you add (their location, details and an optional contact email), photos you add to courts, players you block, and your notification settings.
+- **What you do on CourtLink:** games you post, requests to join games, chats, messages and photos you send in them, courts you add (their location, details and an optional contact email), photos you add to courts, players you block, and your notification settings.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
 - **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
 - **Reports:** reports you send, reports about you, and what was reported.
@@ -46,8 +46,8 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 - **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
-- **The two people in a chat:** that chat's messages.
-- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages, and what an edited or deleted message said before, while CourtLink still keeps that copy. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
+- **The two people in a chat:** that chat's messages and photos. Chat photos are kept privately: they open only for the two of you, through links that stop working after an hour.
+- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages and see its photos, and what an edited or deleted message said or showed before, while CourtLink still keeps that copy. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
@@ -78,7 +78,9 @@ Each service gets only the information it needs for its job. Supabase, Cloudflar
 
 Your information stays while you have an account.
 
-When you edit or delete a message for everyone, or CourtLink removes one, a private copy of what it said is kept for 30 days so reviewers can act on reports, then deleted. If the chat has a report that's still open, the copy stays until the report is closed. A message you delete only for yourself is hidden from you and stays for the other person.
+Photos sent in chats are deleted after 90 days.
+
+When you edit or delete a message for everyone, or CourtLink removes one, a private copy of what it said, and any photos in it, is kept for 30 days so reviewers can act on reports, then deleted. If the chat has a report that's still open, the copy and the chat's photos stay until the report is closed. A message you delete only for yourself is hidden from you and stays for the other person.
 
 When you delete your account in Settings:
 
