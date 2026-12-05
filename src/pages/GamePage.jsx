@@ -12,6 +12,7 @@ import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
+import PlayerName from '../components/PlayerName.jsx'
 
 const NOTE_MAX = 300
 const STATUS_ORDER = { pending: 0, accepted: 1, declined: 2, withdrawn: 3 }
@@ -412,7 +413,11 @@ function GameReady() {
         <span className="avatar">{initialsOf(organizerName)}</span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="label">Organizer</span>
-          {game.organizer ? <Link to={`/players/${game.organizer.id}`}>{organizerName}</Link> : <strong>{organizerName}</strong>}
+          {game.organizer ? (
+            <PlayerName id={game.organizer.id} name={organizerName} courtId={game.organizer.courtId} courtName={game.organizer.courtName} />
+          ) : (
+            <strong>{organizerName}</strong>
+          )}
         </span>
       </div>
 

@@ -11,6 +11,7 @@ import BlockButton from '../components/BlockButton.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
+import PlayerName from '../components/PlayerName.jsx'
 
 const POLL_MS = 4000
 const MAX_LENGTH = 1000
@@ -205,7 +206,7 @@ export default function Chat() {
       <header className="chat-head">
         <div>
           <h1 className="page-title" style={{ fontSize: 22, margin: 0 }}>
-            <Link to={`/players/${chat.otherId}`}>{chat.otherName}</Link>
+            <PlayerName id={chat.otherId} name={chat.otherName} courtId={chat.otherCourtId} courtName={chat.otherCourtName} />
           </h1>
           <span className="muted">{chat.iOrganize ? 'Player asking about your game' : 'Organizer'}</span>
         </div>
@@ -266,7 +267,7 @@ export default function Chat() {
           }
           return (
             <li key={m.id} className="chat-event">
-              <span>{eventText(m.kind, mine, chat.otherName)}</span>
+              <span>{m.kind === 'game_cancelled' && m.body ? m.body : eventText(m.kind, mine, chat.otherName)}</span>
               {m.body && <span className={mine ? 'bubble mine' : 'bubble'}>{m.body}</span>}
             </li>
           )

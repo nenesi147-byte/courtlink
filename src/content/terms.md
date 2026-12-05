@@ -29,6 +29,15 @@ We are responsible for running CourtLink safely, and we take these steps:
 - You can report a player, game, court or chat with the Report button on it, or by emailing {{email}}. We review every report and act on it.
 - We remove content, and suspend or close accounts, that break these terms or the community rules or that put other people at risk.
 
+## Court pioneers and home courts
+
+A pioneer leads a court's community on CourtLink. We check every claim to be a pioneer by hand before approving it.
+
+- You can ask to join a court. Its pioneer approves or declines requests, and can remove members.
+- A member's name shows with their court, for example "Ada · Mo Arena". You can leave a court at any time.
+- The pioneer can cancel any game at their court. They must give a reason, which the organizer and players see.
+- Pioneers who misuse the role lose it.
+
 ## Playing at games
 
 Basketball is a physical sport, and people get hurt. You decide whether to take part in a game, and you take part at your own risk.

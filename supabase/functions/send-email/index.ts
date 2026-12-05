@@ -1,5 +1,5 @@
 // Sends CourtLink's own emails through Brevo: asking a parent to approve a teen's account, and telling
-// the support inbox that a report came in.
+// the support inbox that a report or a pioneer claim came in.
 //
 // Only the database can call this: each request carries a secret that only the database knows.
 // Brevo's key and the sender address are Edge Function secrets (BREVO_API_KEY, BREVO_SENDER_EMAIL),
@@ -99,6 +99,20 @@ function reportAlert(kind: string, reason: string, open: number) {
   return { subject, text, html }
 }
 
+// Tells the support inbox that someone asked to lead a court.
+function claimAlert(open: number) {
+  const link = `${SITE}/admin/reports?tab=claims`
+  const subject = 'New CourtLink pioneer claim'
+  const text = ['Someone asked to become the pioneer of a court.', `Claims waiting: ${open}.`, '', `Review it here: ${link}`].join('\n')
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f4f0;font-family:Arial,Helvetica,sans-serif;color:#111111">
+<div style="max-width:520px;margin:0 auto;padding:24px"><div style="background:#ffffff;border-radius:16px;padding:24px">
+<p style="margin:0 0 12px">Someone asked to become the pioneer of a court.</p>
+<p style="margin:0 0 12px">Claims waiting: ${open}.</p>
+<p style="margin:20px 0 0"><a href="${link}" style="background:#ff6b00;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review claims</a></p>
+</div></div></body></html>`
+  return { subject, text, html }
+}
+
 async function send(apiKey: string, sender: string, to: string, mail: { subject: string; text: string; html: string }, tag: string, replyTo?: string) {
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -180,6 +194,11 @@ Deno.serve(async (req) => {
     if (!REPORT_KINDS[kind] || !REPORT_REASONS[reason]) return reply({ error: 'Bad report' }, 400)
     const open = Math.max(0, Math.min(100000, Number(body.open_reports) || 0))
     return send(apiKey, sender, CONTACT_EMAIL, reportAlert(kind, reason, open), 'report-alert')
+  }
+
+  if (body.kind === 'claim_alert') {
+    const open = Math.max(0, Math.min(100000, Number(body.open_claims) || 0))
+    return send(apiKey, sender, CONTACT_EMAIL, claimAlert(open), 'claim-alert')
   }
 
   if (body.kind !== 'parent_approval') return reply({ error: 'Unknown email' }, 400)

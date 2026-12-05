@@ -12,6 +12,7 @@ import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
+import CourtPeople from '../components/CourtPeople.jsx'
 
 const SOURCE_NOTES = {
   OpenStreetMap: 'Location from OpenStreetMap contributors. Cost, hours and surface are not confirmed yet, so check before you go.',
@@ -186,11 +187,9 @@ function CourtReady() {
       )}
       {!me && court.source === 'Player' && <p className="muted" style={{ fontSize: 13 }}>Log in to see this court's contact email, if it has one.</p>}
 
-      {manager ? (
-        <p className="note-warm">This court has a manager, {manager}.</p>
-      ) : (
-        <p className="note-dashed">No court manager is on CourtLink yet, so the details above are all CourtLink knows.</p>
-      )}
+      {manager && <p className="note-warm">This court has a manager, {manager}.</p>}
+
+      <CourtPeople court={court} games={games} />
 
       <h2 style={{ margin: '6px 0 0', fontSize: 18 }}>Upcoming games here</h2>
       {games.map((g) => (

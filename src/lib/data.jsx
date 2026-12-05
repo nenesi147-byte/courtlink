@@ -101,7 +101,11 @@ function toGame(row, timezone) {
     total: row.spots_total,
     ageRule: row.age_rule,
     age: AGE_LABELS[row.age_rule] || row.age_rule,
-    organizer: row.organizer ? { id: row.organizer.id, name: row.organizer.display_name } : null,
+    organizer: row.organizer
+      ? { id: row.organizer.id, name: row.organizer.display_name, courtId: row.organizer.home_court_id, courtName: row.organizer.home_court_name }
+      : null,
+    cancelledBy: row.cancelled_by || null,
+    cancelNote: row.cancel_note || null,
     hostName: row.host_name,
   }
 }
@@ -113,7 +117,7 @@ async function loadAll() {
     supabase.from('courts').select('*, manager:profiles(display_name), region:regions(*), city:cities(*)').order('name'),
     supabase
       .from('games')
-      .select('*, organizer:profiles(id, display_name)')
+      .select('*, organizer:profiles(id, display_name, home_court_id, home_court_name)')
       .eq('status', 'open')
       .gte('starts_at', since)
       .order('starts_at'),

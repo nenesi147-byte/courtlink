@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 // A player's public profile, as other players see it.
 
 const POSITION_NAMES = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' }
@@ -21,6 +23,12 @@ export default function ProfileCard({ profile }) {
         <span className="avatar avatar-lg">{initialsOf(profile.display_name)}</span>
         <div>
           <h2 className="profile-name">{profile.display_name}</h2>
+          {profile.home_court_name && (
+            <p className="profile-court">
+              Plays at{' '}
+              {profile.home_court_id ? <Link to={`/courts/${profile.home_court_id}`}>{profile.home_court_name}</Link> : profile.home_court_name}
+            </p>
+          )}
           <p className="muted">Member since {since}</p>
         </div>
       </div>

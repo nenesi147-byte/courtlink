@@ -90,7 +90,10 @@ export default function Inbox() {
               </span>
               <span className="chat-row-text">
                 <span className="chat-row-top">
-                  <strong>{chat.otherName}</strong>
+                  <strong>
+                    {chat.otherName}
+                    {chat.otherCourtName && <span className="chat-court"> · {chat.otherCourtName}</span>}
+                  </strong>
                   <span className="chat-role">{chat.iOrganize ? 'Player' : 'Organizer'}</span>
                   <span className="chat-time">{whenLabel(chat.lastAt)}</span>
                 </span>

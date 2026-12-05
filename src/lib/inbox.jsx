@@ -12,8 +12,8 @@ const REFRESH_MS = 20000
 export const CHAT_FIELDS =
   'id, game_id, organizer_id, player_id, last_message_at, last_sender_id, last_message_preview, organizer_read_at, player_read_at, ' +
   'game:games(id, starts_at, format, skill, status, court_id), ' +
-  'organizer:profiles!conversations_organizer_id_fkey(id, display_name), ' +
-  'player:profiles!conversations_player_id_fkey(id, display_name)'
+  'organizer:profiles!conversations_organizer_id_fkey(id, display_name, home_court_id, home_court_name), ' +
+  'player:profiles!conversations_player_id_fkey(id, display_name, home_court_id, home_court_name)'
 
 export function toChat(row, me) {
   const iOrganize = row.organizer_id === me
@@ -29,6 +29,8 @@ export function toChat(row, me) {
     iOrganize,
     otherId: other?.id || (iOrganize ? row.player_id : row.organizer_id),
     otherName: other?.display_name || 'Player',
+    otherCourtId: other?.home_court_id || null,
+    otherCourtName: other?.home_court_name || null,
     lastAt,
     preview: row.last_message_preview,
     lastFromMe: row.last_sender_id === me,

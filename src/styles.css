@@ -2031,3 +2031,52 @@ input[type='file']:focus-visible + .file-button,
   font: inherit;
   font-size: 16px;
 }
+
+/* ---------- Home courts and pioneers ---------- */
+
+.player-name {
+  overflow-wrap: anywhere;
+}
+.player-court-dot,
+.player-court,
+.chat-court {
+  color: var(--tx2);
+  font-weight: 500;
+}
+.profile-court {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--tx2);
+}
+.court-people {
+  gap: 10px;
+}
+.court-people h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.people-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.people-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.people-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

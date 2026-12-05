@@ -30,7 +30,7 @@ async function beforeSignOut() {
   }
 }
 
-const PROFILE_FIELDS = 'id, display_name, positions, skill, play_style, years_playing, bio, account_type, account_status, created_at'
+const PROFILE_FIELDS = 'id, display_name, positions, skill, play_style, years_playing, bio, account_type, account_status, created_at, home_court_id, home_court_name'
 
 // Turns Supabase's technical messages into plain ones.
 export function friendlyAuthError(error) {

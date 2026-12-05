@@ -16,12 +16,13 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
 - **What you do on CourtLink:** games you post, requests to join games, chats and messages, courts you add (their location, details, an optional photo and an optional contact email), players you block, and your notification settings.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
+- **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
 - **Reports:** reports you send, reports about you, and what was reported.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
 
 ## Why CourtLink uses your information
 
-- **To run your account and the features you use** (to provide the service you signed up for): your account, profile, home place, games, requests, chats, courts you add and players you block.
+- **To run your account and the features you use** (to provide the service you signed up for): your account, profile, home place, games, requests, chats, courts you add or join, and players you block.
 - **To apply the age rules and get a parent's approval for teens** (legal obligation, and the parent's consent): your date of birth and, for teens, the parent or guardian's email address.
 - **To send notifications** (your consent, which you can withdraw in Settings at any time).
 - **To keep CourtLink safe and secure** (legitimate interests): technical logs, blocks and reports.
@@ -39,11 +40,12 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 
 ## Who can see what
 
-- **Anyone, even without an account:** adult players' display names and profiles, games, and courts.
+- **Anyone, even without an account:** adult players' display names and profiles, games, courts, each court's pioneer, and its adult members.
+- **Your home court:** if you join a court, your name shows with the court's name, for example "Ada · Mo Arena". For players under 18, only the player and the court's pioneer see it.
 - **Players under 18:** their profile isn't public. An organizer sees a teen's first name only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **The two people in a chat:** that chat's messages.
-- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages. The person reported isn't told who reported them.
+- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
