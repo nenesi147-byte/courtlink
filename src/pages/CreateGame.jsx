@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
@@ -70,13 +70,16 @@ function CreateForm() {
   const navigate = useNavigate()
   const data = useData()
   const search = useSearch()
-  const startCity = data.realCities.find((c) => c.id === search.city) || data.realCities[0]
+  const [params] = useSearchParams()
+  const pickedCourt = data.courtById(params.get('court') || '')
+  const startCity =
+    data.realCities.find((c) => c.id === pickedCourt?.city) || data.realCities.find((c) => c.id === search.city) || data.realCities[0]
   const [cityId, setCityId] = useState(startCity?.id)
   const city = data.cityById(cityId)
   const courts = useMemo(() => data.courts.filter((c) => c.city === cityId), [data.courts, cityId])
 
   const [form, setForm] = useState({
-    courtId: '',
+    courtId: pickedCourt && pickedCourt.city === startCity?.id ? pickedCourt.id : '',
     date: localDate(city.timezone, 1),
     time: '18:00',
     format: '5v5',
@@ -183,6 +186,9 @@ function CreateForm() {
             )}
           </Field>
         </div>
+        <p className="field-help" style={{ marginTop: -6 }}>
+          Court not listed? <Link to={`/courts/new?city=${cityId}&next=create`}>Add it</Link>
+        </p>
 
         <div className="field-row">
           <Field label="Date" error={errors.date}>

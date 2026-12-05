@@ -37,6 +37,8 @@ function toCourt(row) {
     isFree: row.is_free,
     locationNote: row.location_note || '',
     source: row.source || null,
+    photoPath: row.photo_path || null,
+    addedBy: row.added_by || null,
     size: row.size,
     surface: row.surface,
     hours: row.hours,

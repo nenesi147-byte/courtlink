@@ -22,6 +22,7 @@ Live site: https://courtlink-e49.pages.dev
 - Inbox: one private chat per game and player, started by the player. New messages show within a few seconds, with an unread badge
 - Teen protections in chats: teens can ask to join games open to 13 and over, but private chats between teens and adults are turned off
 - Spam limits: 20 join requests and 15 new chats a day, 15 messages a minute and 300 a day
+- Add a court: any adult can add a court in a real city. Pick the spot by tapping the map, pasting a Google Maps link or coordinates, or using your location while at the court. Add the details, an optional photo (shrunk in the browser, with hidden photo details removed) and an optional contact email that only signed-in adults see. Up to 5 courts a day; the person who added a court can remove it until a game is posted there
 - Phone and desktop layouts, light and dark mode
 
 ## What comes next
@@ -29,7 +30,7 @@ Live site: https://courtlink-e49.pages.dev
 | Milestone | What it adds |
 | --- | --- |
 | 6 | Block, report, the admin review screen, parent approval for teens |
-| 7 | Suggest a court, so players can add courts in their area |
+| 7 | Edit a court you added, and let court managers claim their court |
 
 ## How the database protects people
 

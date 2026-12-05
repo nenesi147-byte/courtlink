@@ -4,7 +4,7 @@ import { Component, Suspense, lazy } from 'react'
 const CourtMap = lazy(() => import('./CourtMap.jsx'))
 
 // Shown when a device or browser can't draw the map. The rest of the page keeps working.
-function MapFallback({ error }) {
+function MapFallback({ error, hint }) {
   const message = String(error?.message || error || '')
   const detail = /webgl/i.test(message)
     ? "This browser can't draw maps because WebGL2 is turned off or not supported."
@@ -12,7 +12,7 @@ function MapFallback({ error }) {
   return (
     <div className="map-fallback" role="status">
       <p className="map-fallback-title">The map couldn't load on this device.</p>
-      <p>Courts and games are still listed on Explore.</p>
+      <p>{hint}</p>
       {detail ? <p className="map-fallback-detail">{detail}</p> : null}
     </div>
   )
@@ -31,17 +31,24 @@ class MapErrorBoundary extends Component {
   }
 
   render() {
-    if (this.state.error) return <MapFallback error={this.state.error} />
+    if (this.state.error) return <MapFallback error={this.state.error} hint={this.props.hint} />
     return this.props.children
   }
 }
 
+// Wraps any map so a crash shows a short note instead of a blank page.
+export function MapBoundary({ hint = 'Courts and games are still listed on Explore.', children }) {
+  return (
+    <MapErrorBoundary hint={hint}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </MapErrorBoundary>
+  )
+}
+
 export default function SafeMap(props) {
   return (
-    <MapErrorBoundary>
-      <Suspense fallback={null}>
-        <CourtMap {...props} />
-      </Suspense>
-    </MapErrorBoundary>
+    <MapBoundary>
+      <CourtMap {...props} />
+    </MapBoundary>
   )
 }

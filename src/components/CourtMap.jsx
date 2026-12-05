@@ -4,14 +4,9 @@ import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from 'mapl
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useTheme } from '../lib/theme.jsx'
+import { MAP_STYLES as STYLES } from '../lib/mapStyles.js'
 
 setWorkerUrl(workerUrl)
-
-// Free map tiles from OpenFreeMap: no account, no key and no cookies.
-const STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-}
 
 // Sample cities are made up, so the real place names under them are hidden.
 // Real cities show street and area names.

@@ -1473,3 +1473,122 @@ button.card:hover {
 .asked-game .status-pill {
   align-self: flex-start;
 }
+
+/* ---------- Add a court ---------- */
+
+.form-section {
+  margin: 10px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln);
+  font-size: 17px;
+}
+
+.form > .form-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.map-box.picker-box {
+  height: 320px;
+}
+
+.picker-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: #8c877f;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.spot-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.paste-row {
+  display: flex;
+  gap: 8px;
+}
+
+.text-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ln2);
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 16px;
+}
+
+.text-input:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+
+.file-button {
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+input[type='file']:focus-visible + .file-button,
+.file-button:focus-within {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.photo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.photo-preview img {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--ln);
+}
+
+.court-photo.has-photo {
+  height: 220px;
+  padding: 0;
+}
+
+.court-photo.has-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.court-photo.has-photo span {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  background: rgba(17, 17, 17, 0.75);
+}
+
+.contact-line {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.add-court-link {
+  margin-top: 4px;
+}

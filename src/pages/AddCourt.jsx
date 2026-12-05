@@ -1,0 +1,459 @@
+import { lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../lib/auth.jsx'
+import { useData } from '../lib/data.jsx'
+import { useSearch } from '../lib/search.jsx'
+import { supabase } from '../lib/supabase.js'
+import { friendlyDbError } from '../lib/inbox.jsx'
+import { formatLocation, isShortMapLink, metresBetween, parseLocation } from '../lib/location.js'
+import { PHOTO_ERRORS, deletePhoto, shrinkPhoto, uploadPhoto } from '../lib/photos.js'
+import { Chip } from '../components/Controls.jsx'
+import { Field, FormError } from '../components/Form.jsx'
+import { MapBoundary } from '../components/SafeMap.jsx'
+import DataGate from '../components/DataGate.jsx'
+import BackButton from '../components/BackButton.jsx'
+import { useTitle } from '../lib/useTitle.js'
+
+const LocationPicker = lazy(() => import('../components/LocationPicker.jsx'))
+
+const TYPES = ['Outdoor', 'Indoor']
+const SIZES = [
+  ['Full court', 'Full court'],
+  ['Half court', 'Half court'],
+  ['Not confirmed', 'Not sure'],
+]
+const SURFACES = [
+  ['Concrete', 'Concrete'],
+  ['Asphalt', 'Asphalt'],
+  ['Wood', 'Wood'],
+  ['Sports tiles', 'Sports tiles'],
+  ['Not confirmed', 'Not sure'],
+]
+const COSTS = [
+  ['free', 'Free'],
+  ['paid', 'Paid entry'],
+  ['unsure', 'Not sure'],
+]
+const FACILITIES = ['Lights', 'Restrooms', 'Drinking water', 'Parking', 'Seating', 'Changing rooms']
+const MAX_FROM_CITY = 80000
+const SAME_SPOT = 30
+const NEARBY = 150
+
+export default function AddCourt() {
+  useTitle('Add a court')
+  const auth = useAuth()
+  const [params] = useSearchParams()
+  const here = encodeURIComponent(`/courts/new${params.toString() ? `?${params}` : ''}`)
+
+  if (!auth.ready) return null
+  if (!auth.user) {
+    return (
+      <div className="page page-narrow">
+        <h1 className="page-title">Add a court</h1>
+        <div className="card" style={{ gap: 10 }}>
+          <p className="muted">Log in to add a court. Any adult player can add one.</p>
+          <Link className="btn btn-primary" to={`/login?next=${here}`}>
+            Log in
+          </Link>
+          <Link className="btn btn-secondary" to={`/signup?next=${here}`}>
+            Create a free account
+          </Link>
+        </div>
+      </div>
+    )
+  }
+  if (auth.profileLoading) return <div className="page"><div className="skeleton" /></div>
+  if (auth.isTeen || auth.isLocked) {
+    return (
+      <div className="page page-narrow">
+        <h1 className="page-title">Add a court</h1>
+        <p className="note-warm">
+          {auth.isTeen ? 'Adding courts is for players aged 18 and over. You can still find courts on Explore.' : "Your account can't add courts right now."}
+        </p>
+      </div>
+    )
+  }
+  return (
+    <DataGate>
+      <AddCourtForm />
+    </DataGate>
+  )
+}
+
+function AddCourtForm() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const auth = useAuth()
+  const data = useData()
+  const search = useSearch()
+  const fileInput = useRef(null)
+
+  const startCity = data.realCities.find((c) => c.id === params.get('city')) || data.realCities.find((c) => c.id === search.city) || data.realCities[0]
+  const [form, setForm] = useState({
+    cityId: startCity?.id,
+    area: '',
+    name: '',
+    note: '',
+    type: 'Outdoor',
+    size: 'Not confirmed',
+    surface: 'Not confirmed',
+    cost: 'unsure',
+    amount: '',
+    hours: '',
+    facilities: [],
+    email: '',
+    confirm: false,
+  })
+  const [spot, setSpot] = useState(null)
+  const [paste, setPaste] = useState('')
+  const [pasteError, setPasteError] = useState('')
+  const [locating, setLocating] = useState(false)
+  const [photo, setPhoto] = useState(null)
+  const [photoError, setPhotoError] = useState('')
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [busy, setBusy] = useState('')
+
+  const city = data.cityById(form.cityId)
+  const cityCourts = useMemo(() => data.courts.filter((c) => c.city === form.cityId), [data.courts, form.cityId])
+  const nearest = useMemo(() => {
+    if (!spot) return null
+    let best = null
+    for (const c of cityCourts) {
+      const d = metresBetween(spot, c.coords)
+      if (!best || d < best.d) best = { court: c, d }
+    }
+    return best
+  }, [spot, cityCourts])
+
+  // Free the photo preview when it's replaced or the page closes.
+  useEffect(() => () => photo && URL.revokeObjectURL(photo.preview), [photo])
+
+  const set = (key, value) => {
+    setForm((f) => ({ ...f, [key]: value }))
+    setErrors((e) => ({ ...e, [key]: undefined }))
+  }
+  const pickSpot = (value) => {
+    setSpot(value)
+    setPasteError('')
+    setErrors((e) => ({ ...e, spot: undefined }))
+  }
+  const toggleFacility = (name) =>
+    set('facilities', form.facilities.includes(name) ? form.facilities.filter((f) => f !== name) : form.facilities.concat(name))
+
+  function applyPasted() {
+    if (isShortMapLink(paste)) {
+      setPasteError("Short share links can't be read here. In Google Maps, press and hold the court until a pin drops, then copy the numbers shown, like 9.06533, 7.49034.")
+      return
+    }
+    const found = parseLocation(paste)
+    if (!found) {
+      setPasteError('Paste numbers like 9.06533, 7.49034, or a full Google Maps link.')
+      return
+    }
+    pickSpot(found)
+  }
+
+  function locateMe() {
+    if (!navigator.geolocation) {
+      setPasteError("This browser can't share a location. Tap the map or paste a link instead.")
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false)
+        pickSpot([pos.coords.longitude, pos.coords.latitude])
+      },
+      () => {
+        setLocating(false)
+        setPasteError('Location is off or blocked. Tap the map or paste a link instead.')
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    )
+  }
+
+  async function pickPhoto(file) {
+    setPhotoError('')
+    if (!file) return
+    try {
+      const blob = await shrinkPhoto(file)
+      setPhoto({ blob, preview: URL.createObjectURL(blob) })
+    } catch (e) {
+      setPhotoError(PHOTO_ERRORS[e.message] || PHOTO_ERRORS.unreadable)
+    }
+  }
+
+  function validate() {
+    const e = {}
+    const name = form.name.trim()
+    if (!form.area) e.area = 'Pick the area the court is in.'
+    if (!spot) e.spot = 'Tap the map where the court is, or paste its location.'
+    else if (metresBetween(spot, city.center) > MAX_FROM_CITY) e.spot = `That spot is far from ${city.name}. Check the pin.`
+    else if (nearest && nearest.d < SAME_SPOT) e.spot = `This spot is already listed as "${nearest.court.name}".`
+    if (name.length < 2 || name.length > 80) e.name = 'Give the court a name between 2 and 80 characters.'
+    if (form.cost === 'paid' && !(Number(form.amount) >= 1)) e.amount = 'Enter the entry cost.'
+    if (form.email.trim() && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(form.email.trim())) e.email = 'Enter a valid email, or leave it empty.'
+    if (!form.confirm) e.confirm = 'Please confirm this is a real court people can use.'
+    return e
+  }
+
+  async function submit(ev) {
+    ev.preventDefault()
+    setFormError('')
+    const e = validate()
+    setErrors(e)
+    if (Object.keys(e).length) {
+      document.querySelector('[aria-invalid="true"], .field-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+
+    let photoPath = null
+    if (photo) {
+      setBusy('Uploading photo…')
+      try {
+        photoPath = await uploadPhoto(auth.user.id, photo.blob)
+      } catch {
+        setBusy('')
+        setFormError("The photo didn't upload. Try again, or remove the photo and add the court without it.")
+        return
+      }
+    }
+
+    setBusy('Adding court…')
+    const { data: id, error } = await supabase.rpc('add_court', {
+      p_city_id: form.cityId,
+      p_area: form.area,
+      p_name: form.name.trim(),
+      p_lat: spot[1],
+      p_lng: spot[0],
+      p_location_note: form.note.trim() || null,
+      p_court_type: form.type,
+      p_cost_kind: form.cost,
+      p_cost_amount: form.cost === 'paid' ? Math.round(Number(form.amount)) : null,
+      p_size: form.size,
+      p_surface: form.surface,
+      p_hours: form.hours.trim() || null,
+      p_facilities: form.facilities,
+      p_photo_path: photoPath,
+      p_contact_email: form.email.trim() || null,
+    })
+    if (error) {
+      await deletePhoto(photoPath)
+      setBusy('')
+      setFormError(friendlyDbError(error, "The court wasn't added. Try again."))
+      return
+    }
+    await data.reload()
+    navigate(params.get('next') === 'create' ? `/create?court=${id}` : `/courts/${id}?added=1`, { replace: true })
+  }
+
+  const err = (key) => (errors[key] ? <span className="field-error">{errors[key]}</span> : null)
+
+  return (
+    <div className="page page-narrow">
+      <BackButton />
+      <h1 className="page-title">Add a court</h1>
+      <p className="muted" style={{ marginTop: -6 }}>
+        Add a court so players can find it and post games there. Only add places anyone can use or book, never someone's home.
+      </p>
+
+      <form className="card form" onSubmit={submit} noValidate>
+        <h2 className="form-section">Where is it?</h2>
+        <div className="field-row stack-phone">
+          <Field label="City">
+            {(p) => (
+              <select
+                {...p}
+                value={form.cityId}
+                onChange={(e) => {
+                  set('cityId', e.target.value)
+                  set('area', '')
+                  setSpot(null)
+                }}
+              >
+                {data.realCities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Area" error={errors.area}>
+            {(p) => (
+              <select {...p} value={form.area} onChange={(e) => set('area', e.target.value)}>
+                <option value="">Choose an area</option>
+                {city.areas.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+
+        <div className="filter-group" role="group" aria-labelledby="spot-label">
+          <span className="label" id="spot-label">
+            Court location
+          </span>
+          <p className="field-help" style={{ margin: 0 }}>
+            Tap the map on the court itself, then drag the pin to adjust. Grey dots are courts already on CourtLink.
+          </p>
+          <div className="map-box picker-box">
+            <MapBoundary hint="Paste the court's location below instead.">
+              <LocationPicker center={city.center} zoom={city.zoom} value={spot} onChange={pickSpot} otherCourts={cityCourts} />
+            </MapBoundary>
+          </div>
+          {spot ? (
+            <p className="spot-line" role="status">
+              Pin set at {formatLocation(spot)}.{' '}
+              <a href={`https://www.google.com/maps/search/?api=1&query=${spot[1]},${spot[0]}`} target="_blank" rel="noreferrer">
+                Check it on Google Maps
+              </a>
+              <button type="button" className="btn-text" onClick={() => setSpot(null)}>
+                Clear pin
+              </button>
+            </p>
+          ) : null}
+          {spot && nearest && nearest.d >= SAME_SPOT && nearest.d < NEARBY && (
+            <p className="note-warm">
+              {nearest.court.name} is about {Math.round(nearest.d)} m away. Make sure this is a different court.
+            </p>
+          )}
+          {err('spot')}
+
+          <div className="paste-row">
+            <label htmlFor="paste-location" className="visually-hidden">
+              Paste a location
+            </label>
+            <input
+              id="paste-location"
+              className="text-input"
+              value={paste}
+              placeholder="Or paste a Google Maps link or 9.06533, 7.49034"
+              onChange={(e) => {
+                setPaste(e.target.value)
+                setPasteError('')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  applyPasted()
+                }
+              }}
+            />
+            <button type="button" className="btn btn-secondary" onClick={applyPasted} disabled={!paste.trim()}>
+              Use this
+            </button>
+          </div>
+          <button type="button" className="btn-text" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={locateMe} disabled={locating}>
+            {locating ? 'Finding you…' : "I'm at the court now: use my location"}
+          </button>
+          <p className="field-help" style={{ margin: 0 }}>
+            Optional. Your location is only used to place the pin, and it's not saved anywhere else.
+          </p>
+          {pasteError && <span className="field-error">{pasteError}</span>}
+        </div>
+
+        <Field label="Directions or landmark (optional)" help="For example: Behind the mall car park, next to the tennis courts.">
+          {(p) => <textarea {...p} rows={2} maxLength={200} value={form.note} onChange={(e) => set('note', e.target.value)} />}
+        </Field>
+
+        <h2 className="form-section">About the court</h2>
+        <Field label="Court name" help="The name players use, like Jabi Lake Park Court." error={errors.name}>
+          {(p) => <input {...p} maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} />}
+        </Field>
+
+        <ChipChoice label="Indoor or outdoor" options={TYPES.map((t) => [t, t])} value={form.type} onPick={(v) => set('type', v)} />
+        <ChipChoice label="Court size" options={SIZES} value={form.size} onPick={(v) => set('size', v)} />
+        <ChipChoice label="Surface" options={SURFACES} value={form.surface} onPick={(v) => set('surface', v)} />
+        <ChipChoice label="Cost to play" options={COSTS} value={form.cost} onPick={(v) => set('cost', v)} />
+        {form.cost === 'paid' && (
+          <Field label={`Entry cost (${city.currency})`} error={errors.amount}>
+            {(p) => <input {...p} type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />}
+          </Field>
+        )}
+
+        <Field label="Opening hours (optional)" help="For example: 6 AM to 10 PM, or Open all day.">
+          {(p) => <input {...p} maxLength={60} value={form.hours} onChange={(e) => set('hours', e.target.value)} />}
+        </Field>
+
+        <div className="filter-group" role="group" aria-label="Facilities">
+          <span className="label">Facilities (pick any)</span>
+          <div className="chip-row">
+            {FACILITIES.map((f) => (
+              <Chip key={f} on={form.facilities.includes(f)} onClick={() => toggleFacility(f)}>
+                {f}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <h2 className="form-section">Photo (optional)</h2>
+        <p className="field-help" style={{ margin: 0 }}>
+          A clear photo of the court, without people's faces. It's made smaller before upload, and hidden details like where it was taken are removed.
+        </p>
+        {photo ? (
+          <div className="photo-preview">
+            <img src={photo.preview} alt="Your court photo" />
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => {
+                setPhoto(null)
+                if (fileInput.current) fileInput.current.value = ''
+              }}
+            >
+              Remove photo
+            </button>
+          </div>
+        ) : (
+          <>
+            <input id="court-photo" ref={fileInput} type="file" accept="image/*" className="visually-hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+            <label className="btn btn-secondary file-button" htmlFor="court-photo">
+              Add a photo
+            </label>
+          </>
+        )}
+        {photoError && <span className="field-error">{photoError}</span>}
+
+        <h2 className="form-section">Contact (optional)</h2>
+        <Field
+          label="Contact email"
+          help="For a court manager or booking desk. Signed-in adults can see it. Leave it empty for a public court, and don't use an email you want kept private."
+          error={errors.email}
+        >
+          {(p) => <input {...p} type="email" inputMode="email" autoComplete="off" maxLength={120} value={form.email} onChange={(e) => set('email', e.target.value)} />}
+        </Field>
+
+        <label className="check">
+          <input type="checkbox" checked={form.confirm} onChange={(e) => set('confirm', e.target.checked)} aria-invalid={errors.confirm ? true : undefined} />
+          <span>This is a real court that people can use or book. It isn't at someone's home.</span>
+        </label>
+        {err('confirm')}
+
+        <FormError>{formError}</FormError>
+        <button type="submit" className="btn btn-primary" disabled={Boolean(busy)}>
+          {busy || 'Add court'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+function ChipChoice({ label, options, value, onPick }) {
+  return (
+    <div className="filter-group" role="group" aria-label={label}>
+      <span className="label">{label}</span>
+      <div className="chip-row">
+        {options.map(([v, text]) => (
+          <Chip key={v} on={value === v} onClick={() => onPick(v)}>
+            {text}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  )
+}

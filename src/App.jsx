@@ -19,6 +19,7 @@ import Rules from './pages/Rules.jsx'
 import CreateGame from './pages/CreateGame.jsx'
 import Inbox from './pages/Inbox.jsx'
 import Chat from './pages/Chat.jsx'
+import AddCourt from './pages/AddCourt.jsx'
 import { InboxProvider } from './lib/inbox.jsx'
 
 export default function App() {
@@ -33,6 +34,7 @@ export default function App() {
             <Route index element={<Explore />} />
             <Route path="map" element={<MapPage />} />
             <Route path="games/:id" element={<GamePage />} />
+            <Route path="courts/new" element={<AddCourt />} />
             <Route path="courts/:id" element={<CourtPage />} />
             <Route path="settings" element={<Settings />} />
             <Route path="login" element={<Login />} />

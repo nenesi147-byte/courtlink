@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { GameCard } from '../components/Cards.jsx'
+import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { ageFrom } from '../lib/dates.js'
@@ -14,7 +14,7 @@ const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in
 export default function Profile() {
   useTitle('Your profile')
   const auth = useAuth()
-  const { cities, games, ready, gameById } = useData()
+  const { cities, games, courts, ready, gameById, upcomingGamesAt } = useData()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [asked, setAsked] = useState(null)
@@ -58,11 +58,17 @@ export default function Profile() {
   const homeCity = cities.find((c) => c.id === priv?.home_city)
   const myGames = games.filter((g) => g.organizer?.id === auth.user.id && g.startsAt > new Date())
   const canOrganize = !auth.isTeen && !auth.isLocked
+  const myCourts = courts.filter((c) => c.addedBy === auth.user.id)
 
   return (
     <div className="page">
       <h1 className="page-title">Your profile</h1>
 
+      {params.get('courtRemoved') === '1' && (
+        <p className="note-warm" role="status">
+          Your court was removed.
+        </p>
+      )}
       {params.get('cancelled') === '1' && (
         <p className="note-warm" role="status">
           Your game was cancelled.
@@ -116,6 +122,22 @@ export default function Profile() {
                 <GameCard game={gameById(r.game_id)} />
               </div>
             ))}
+        </section>
+      )}
+
+      {canOrganize && (
+        <section className="filter-group" aria-labelledby="my-courts">
+          <h2 id="my-courts" style={{ margin: '6px 0 0', fontSize: 18 }}>
+            Courts you added
+          </h2>
+          {ready &&
+            myCourts.map((c) => (
+              <CourtCard key={c.id} court={c} cityName={cities.find((x) => x.id === c.city)?.name} upcoming={upcomingGamesAt(c.id).length} />
+            ))}
+          {ready && myCourts.length === 0 && <p className="muted">None yet.</p>}
+          <Link className="btn btn-secondary" to="/courts/new">
+            Add a court
+          </Link>
         </section>
       )}
 

@@ -51,6 +51,11 @@ function MapReady() {
       ) : (
         <p className="muted">Tap a pin to see a court. Courts outside your chosen areas are faded. No live location is needed: the map opens on the area you choose.</p>
       )}
+      {!city.isSample && (
+        <Link className="btn btn-secondary" to={`/courts/new?city=${city.id}`}>
+          Add a court
+        </Link>
+      )}
     </div>
   )
 }
