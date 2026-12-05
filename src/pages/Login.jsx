@@ -20,6 +20,8 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [resent, setResent] = useState('')
 
   useEffect(() => {
     if (auth.user) navigate(next, { replace: true })
@@ -33,11 +35,24 @@ export default function Login() {
       return
     }
     setBusy(true)
+    setUnconfirmed(false)
+    setResent('')
     try {
       await auth.signIn(email.trim(), password)
     } catch (err) {
+      setUnconfirmed(/email not confirmed|email_not_confirmed/i.test(String(err?.message || err?.code || '')))
       setError(friendlyAuthError(err))
       setBusy(false)
+    }
+  }
+
+  async function resend() {
+    setResent('Sending…')
+    try {
+      await auth.resendConfirmation(email.trim())
+      setResent(`We sent a new confirmation email to ${email.trim()}. Check your spam folder too.`)
+    } catch (err) {
+      setResent(err.message)
     }
   }
 
@@ -52,15 +67,25 @@ export default function Login() {
           {(p) => <input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         <FormError>{error}</FormError>
+        {unconfirmed && (
+          <button type="button" className="btn btn-secondary" onClick={resend} disabled={resent === 'Sending…'}>
+            Send the confirmation email again
+          </button>
+        )}
+        {resent && (
+          <p className="muted" role="status" style={{ margin: 0 }}>
+            {resent}
+          </p>
+        )}
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>
+        <Link to="/forgot-password" style={{ alignSelf: 'flex-start', fontSize: 14 }}>
+          Forgot your password?
+        </Link>
       </form>
       <p className="muted">
         New to CourtLink? <Link to={`/signup?next=${encodeURIComponent(next)}`}>Create a free account</Link>
-      </p>
-      <p className="muted" style={{ fontSize: 13 }}>
-        Forgot your password? Password reset by email comes when CourtLink has its own email service.
       </p>
     </div>
   )

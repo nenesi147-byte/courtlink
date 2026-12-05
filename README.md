@@ -31,6 +31,9 @@ Live site: https://courtlink-e49.pages.dev
 - Edit a court you added: same form and checks as adding; the photo can be replaced or removed
 - Block players from their profile or a chat. Neither of you can message the other or ask to join the other's games; waiting requests between you are closed; their games are hidden from you. Unblock in Settings
 - Change your password (asks for the current one first)
+- Forgot password: a reset link by email opens `/reset-password`, where a new password can be set without the old one. The answer never says whether an email has an account
+- Email confirmation: the link brings people back to finish their profile; the Check your email screen and the log in page can send it again
+- Emails go out through Brevo's free plan (SMTP set in Supabase under Authentication, Emails, SMTP Settings)
 - Delete your account (asks for your password and the word DELETE): upcoming games you organize are cancelled, spots you held open up, and your profile, requests and chats are removed
 - Notifications on phones and browsers, even when CourtLink is closed: new messages, join requests, answers and cancelled games, each with an on and off switch. A Supabase Edge Function (`send-push`) delivers them; its keys are made on the server and kept in the database vault. On iPhone, CourtLink must be added to the Home Screen first
 - Add a court: any adult can add a court. Pick the spot by tapping the map, pasting a Google Maps link (short share links are read by `functions/api/map-link.js`) or coordinates, or using your location while at the court. Court names can't be links. Add the details, an optional photo (shrunk in the browser, with hidden photo details removed) and an optional contact email that only signed-in adults see. Up to 5 courts a day; the person who added a court can remove it until a game is posted there
@@ -41,7 +44,7 @@ Live site: https://courtlink-e49.pages.dev
 | Milestone | What it adds |
 | --- | --- |
 | 6 | Report, the admin review screen, parent approval for teens |
-| 7 | Password reset by email, and let court managers claim their court |
+| 7 | Let court managers claim their court |
 
 ## How the database protects people
 

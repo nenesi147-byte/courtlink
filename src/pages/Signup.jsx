@@ -21,6 +21,7 @@ export default function Signup() {
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
   const [checkEmail, setCheckEmail] = useState(false)
+  const [resent, setResent] = useState('')
 
   useEffect(() => {
     if (auth.user && !busy) navigate(next, { replace: true })
@@ -77,10 +78,33 @@ export default function Signup() {
     return (
       <div className="page page-narrow">
         <h1 className="page-title">Check your email</h1>
-        <p className="muted">We sent a link to {form.email}. Open it to finish creating your account, then log in.</p>
-        <Link className="btn btn-primary" to="/login" style={{ alignSelf: 'flex-start' }}>
-          Go to log in
-        </Link>
+        <p>
+          We sent a link to <strong>{form.email.trim()}</strong>. Open it to confirm your email and finish creating your account.
+        </p>
+        <p className="muted">It can take a few minutes. If you don't see it, check your spam or junk folder.</p>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ alignSelf: 'flex-start' }}
+          disabled={resent === 'Sending…'}
+          onClick={async () => {
+            setResent('Sending…')
+            try {
+              await auth.resendConfirmation(form.email.trim())
+              setResent('We sent it again.')
+            } catch (err) {
+              setResent(err.message)
+            }
+          }}
+        >
+          Send the email again
+        </button>
+        {resent && (
+          <p className="muted" role="status" style={{ margin: 0 }}>
+            {resent}
+          </p>
+        )}
+        <Link to="/login">Already confirmed? Log in</Link>
       </div>
     )
   }

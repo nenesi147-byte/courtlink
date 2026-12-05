@@ -160,7 +160,7 @@ function ChangePassword() {
         Cancel
       </button>
       <p className="field-help" style={{ margin: 0 }}>
-        Forgot your current password? Password reset by email isn't available yet.
+        Forgot your current password? <Link to="/forgot-password">Get a reset link by email</Link>.
       </p>
     </form>
   )
