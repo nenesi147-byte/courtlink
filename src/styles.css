@@ -2477,3 +2477,137 @@ input[type='file']:focus-visible + .file-button,
     animation: none;
   }
 }
+
+/* ---------- Profile bars and the desktop account menu ---------- */
+
+.menu-list {
+  padding: 4px;
+  gap: 0;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: var(--tx);
+  text-decoration: none;
+}
+
+.menu-row + .menu-row {
+  border-top: 1px solid var(--ln);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.menu-row:hover {
+  background: var(--sf2);
+}
+
+.menu-row:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: -3px;
+}
+
+.menu-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sf2);
+}
+
+.menu-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-row-label {
+  font-weight: 600;
+}
+
+.menu-row-hint {
+  color: var(--mu);
+  font-size: 13px;
+}
+
+.menu-row-chevron {
+  color: var(--mu);
+  flex-shrink: 0;
+}
+
+.account-menu {
+  position: relative;
+}
+
+.account-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  padding: 6px;
+  gap: 2px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+
+.account-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--ln);
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.account-menu-head .muted {
+  font-size: 13px;
+}
+
+.account-menu-panel nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-menu-foot {
+  border-top: 1px solid var(--ln);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-menu-item:hover {
+  background: var(--sf2);
+}
+
+.account-menu-item:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: -3px;
+}

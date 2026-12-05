@@ -26,12 +26,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
     <title>CourtLink</title>
     <script>
-      // Pick the saved theme (or the device setting) before the page draws, so it never flashes.
+      // Pick the saved theme, or follow the device, before the page draws, so it never flashes.
       (function () {
         var theme = 'light';
         try {
-          theme = localStorage.getItem('courtlink-theme') ||
-            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          var saved = localStorage.getItem('courtlink-theme');
+          theme = saved === 'light' || saved === 'dark' ? saved
+            : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         } catch (e) {}
         document.documentElement.dataset.theme = theme;
       })();

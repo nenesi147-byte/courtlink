@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -8,6 +8,8 @@ import ParentApprovalStatus from '../components/ParentApprovalStatus.jsx'
 import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
+import MenuList from '../components/MenuList.jsx'
+import { EditIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
 
 const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in", declined: 'Declined' }
 
@@ -17,7 +19,6 @@ export default function Profile() {
   const auth = useAuth()
   const { games, courts, ready, gameById, upcomingGamesAt } = useData()
   const home = usePlace(auth.privateProfile?.home_region, auth.privateProfile?.home_city)
-  const navigate = useNavigate()
   const [params] = useSearchParams()
   const [asked, setAsked] = useState(null)
   const me = auth.user?.id
@@ -49,6 +50,7 @@ export default function Profile() {
             Create a free account
           </Link>
         </div>
+        <MenuList label="More" items={[{ to: '/settings', label: 'Settings', icon: SettingsIcon, hint: 'Light or dark, what this browser saves, and our rules' }]} />
       </div>
     )
   }
@@ -79,6 +81,15 @@ export default function Profile() {
       {auth.profile.account_status === 'pending_parent' && <ParentApprovalStatus />}
 
       <ProfileCard profile={auth.profile} />
+
+      <MenuList
+        label="Your account"
+        items={[
+          { to: '/profile/edit', label: 'Edit profile', icon: EditIcon, hint: 'Name, positions, bio and home area' },
+          { to: '/settings', label: 'Settings', icon: SettingsIcon, hint: 'Notifications, light or dark, password and privacy' },
+          auth.isAdmin && { to: '/admin/reports', label: 'Admin review', icon: ShieldIcon, hint: 'Reports, pioneer claims, numbers and errors' },
+        ]}
+      />
 
       <div className="card private-card">
         <span className="label">Only you can see this</span>
@@ -141,19 +152,6 @@ export default function Profile() {
         </section>
       )}
 
-      <Link className="btn btn-primary" to="/profile/edit">
-        Edit profile
-      </Link>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={async () => {
-          await auth.signOut()
-          navigate('/')
-        }}
-      >
-        Log out
-      </button>
     </div>
   )
 }

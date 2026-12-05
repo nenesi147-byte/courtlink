@@ -97,3 +97,30 @@ export const LockIcon = (p) => (
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </svg>
 )
+
+export const ChevronIcon = (p) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...base} {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </svg>
+)
+
+export const ShieldIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+)
+
+export const EditIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+    <path d="M13 7l4 4" />
+  </svg>
+)
+
+export const LogOutIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+    <path d="M15 16l4-4-4-4M19 12H9" />
+  </svg>
+)

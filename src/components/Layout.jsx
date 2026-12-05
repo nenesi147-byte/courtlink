@@ -1,15 +1,14 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
-import { useTheme } from '../lib/theme.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useInbox } from '../lib/inbox.jsx'
-import { initialsOf } from './ProfileCard.jsx'
+import AccountMenu from './AccountMenu.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import TermsGate from './TermsGate.jsx'
 import FinishGuard from './FinishGuard.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { prefetchMapWhenIdle } from './SafeMap.jsx'
-import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
+import { ChatIcon, Logo, PersonIcon, PinIcon, PlusIcon, SearchIcon } from './Icons.jsx'
 
 const DESKTOP_LINKS = [
   { to: '/', label: 'Explore', end: true },
@@ -26,7 +25,6 @@ const PHONE_LINKS = [
 ]
 
 export default function Layout() {
-  const { theme, setTheme } = useTheme()
   const auth = useAuth()
   useEffect(() => prefetchMapWhenIdle(), [])
   const inbox = useInbox()
@@ -38,7 +36,6 @@ export default function Layout() {
         <span className="visually-hidden"> unread {unread === 1 ? 'chat' : 'chats'}</span>
       </span>
     ) : null
-  const dark = theme === 'dark'
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
 
@@ -63,22 +60,12 @@ export default function Layout() {
           ))}
         </nav>
         <div className="spacer" />
-        <button type="button" className="icon-btn" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
-          {dark ? <SunIcon /> : <MoonIcon />}
-        </button>
-        <Link to="/settings" className="icon-btn" aria-label="Settings">
-          <SettingsIcon />
-        </Link>
-        {auth.user ? (
-          <Link to="/profile" className="icon-btn avatar-btn" aria-label="Your profile">
-            {auth.profile ? initialsOf(auth.profile.display_name) : <PersonIcon width={20} height={20} />}
+        {/* Phones reach the profile and settings from the Profile tab below; computers use this menu. */}
+        <AccountMenu />
+        {auth.ready && !auth.user && (
+          <Link to="/login" className="btn btn-primary login-btn">
+            Log in
           </Link>
-        ) : (
-          auth.ready && (
-            <Link to="/login" className="btn btn-primary login-btn">
-              Log in
-            </Link>
-          )
         )}
       </header>
 

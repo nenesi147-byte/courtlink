@@ -50,7 +50,8 @@ Live site: https://courtlink-e49.pages.dev
 - Report a player, game, court or chat from its page. Reports go to the `reports` table through `file_report` (10 a day each), and the support inbox gets an email with no personal details. Admins (listed in `private.admins`; an email in `private.admin_emails` becomes an admin as soon as its account's email is confirmed) review them at `/admin/reports`: suspend or unsuspend a player, cancel a game, see every photo of a reported court and remove any of them, rename a court, remove a chat message, close or dismiss. A suspended player can't post games or courts, ask to join, or send messages
 - Contact address `courtlink.support@gmail.com`, set once in `src/lib/site.js` (and in the `send-email` function, so parents can reply). Settings lists it with the rules, terms and privacy notice
 - When an account is deleted, games it organized show "Former player" instead of its name
-- Phone and desktop layouts, light and dark mode
+- Phone and desktop layouts. Light or dark is set in Settings under Appearance: Match my device (the default, which follows the phone or computer and changes when it does), Light or Dark
+- Getting around: on phones the top bar is just the logo (and Log in when logged out); the Profile tab is the hub, with bars for Edit profile, Settings and, for admins, Admin review. Computers have an account menu in the top bar with the same places and Log out. Log out itself lives in Settings and the desktop menu
 
 ## What comes next
 

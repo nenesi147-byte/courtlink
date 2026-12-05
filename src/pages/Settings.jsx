@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import NotificationSettings from '../components/NotificationSettings.jsx'
+import BackButton from '../components/BackButton.jsx'
 import { useTheme } from '../lib/theme.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
@@ -14,35 +15,19 @@ import { onStorageChoice, setStorageChoice, storageChoice } from '../lib/storage
 const MIN_PASSWORD = 8
 
 export default function Settings() {
-  const { theme, setTheme } = useTheme()
   const auth = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   useTitle('Settings')
   return (
     <div className="page page-narrow">
+      <BackButton />
       <h1 className="page-title">Settings</h1>
       {params.get('deleted') === '1' && !auth.user && (
         <p className="note-warm" role="status">
           Your account was deleted. Thanks for playing on CourtLink.
         </p>
       )}
-
-      <section className="card" style={{ gap: 10 }} aria-labelledby="appearance">
-        <h2 id="appearance" className="settings-title">
-          Appearance
-        </h2>
-        <div className="chip-row">
-          <Chip on={theme === 'light'} onClick={() => setTheme('light')}>
-            Light
-          </Chip>
-          <Chip on={theme === 'dark'} onClick={() => setTheme('dark')}>
-            Dark
-          </Chip>
-        </div>
-      </section>
-
-      <BrowserStorage />
 
       <section className="card" style={{ gap: 10 }} aria-labelledby="account">
         <h2 id="account" className="settings-title">
@@ -51,9 +36,6 @@ export default function Settings() {
         {auth.user ? (
           <>
             <p className="muted">Logged in as {auth.user.email}</p>
-            <Link className="btn btn-secondary" to="/profile/edit">
-              Edit profile and home area
-            </Link>
             <ChangePassword />
             <button
               type="button"
@@ -76,13 +58,9 @@ export default function Settings() {
         )}
       </section>
 
-      {auth.isAdmin && (
-        <Link className="btn btn-secondary" to="/admin/reports" style={{ alignSelf: 'flex-start' }}>
-          Review reports, claims, numbers and errors
-        </Link>
-      )}
-
       {auth.user && <NotificationSettings />}
+      <Appearance />
+      <BrowserStorage />
       {auth.user && <BlockedPlayers />}
       {auth.user && <DeleteAccount />}
 
@@ -93,6 +71,35 @@ export default function Settings() {
         <a href={`mailto:${CONTACT_EMAIL}`}>Contact: {CONTACT_EMAIL}</a>
       </nav>
     </div>
+  )
+}
+
+const APPEARANCE = [
+  ['system', 'Match my device'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+]
+
+function Appearance() {
+  const { choice, setChoice } = useTheme()
+  return (
+    <section className="card" style={{ gap: 10 }} aria-labelledby="appearance">
+      <h2 id="appearance" className="settings-title">
+        Appearance
+      </h2>
+      <div className="chip-row" role="group" aria-label="Light or dark">
+        {APPEARANCE.map(([key, label]) => (
+          <Chip key={key} on={choice === key} onClick={() => setChoice(key)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      {choice === 'system' && (
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          Light or dark follows your phone or computer, and changes when it does.
+        </p>
+      )}
+    </section>
   )
 }
 
