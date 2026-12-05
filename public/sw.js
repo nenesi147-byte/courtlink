@@ -2,16 +2,21 @@
 // It also keeps one small page to show when CourtLink is opened without a connection, instead of the
 // browser's error screen. It doesn't store anything else, and pages always come from the network first.
 
-const OFFLINE_CACHE = 'courtlink-offline-v1'
+const OFFLINE_CACHE = 'courtlink-offline-v2'
 const OFFLINE_URL = '/offline.html'
 
+// Cloudflare serves /offline.html at /offline, so the download may arrive through a redirect.
+// Browsers refuse a redirected answer for a page load, so a clean copy is kept instead.
+async function keepOfflinePage() {
+  const cache = await caches.open(OFFLINE_CACHE)
+  const res = await fetch(OFFLINE_URL, { cache: 'reload' })
+  if (!res.ok) throw new Error('offline page missing')
+  const clean = res.redirected ? new Response(await res.blob(), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : res
+  await cache.put(OFFLINE_URL, clean)
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(OFFLINE_CACHE)
-      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: 'reload' })))
-      .then(() => self.skipWaiting())
-  )
+  event.waitUntil(keepOfflinePage().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
