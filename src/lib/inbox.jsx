@@ -102,8 +102,12 @@ export function InboxProvider({ children }) {
     const channel = supabase
       .channel(`inbox-${me}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (change) => {
-        listeners.current.forEach((fn) => fn(change.new))
+        listeners.current.forEach((fn) => fn(change.new, 'INSERT'))
         loadSoon()
+      })
+      // Edits and deletions.
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, (change) => {
+        listeners.current.forEach((fn) => fn(change.new, 'UPDATE'))
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, loadSoon)
       .subscribe((status) => {
@@ -121,7 +125,8 @@ export function InboxProvider({ children }) {
     }
   }, [me, isTeen, loadSoon])
 
-  // Lets an open chat hear about new messages. Returns a function that stops listening.
+  // Lets an open chat hear about new, edited and deleted messages: fn(row, 'INSERT' or 'UPDATE').
+  // Returns a function that stops listening.
   const onMessage = useCallback((fn) => {
     listeners.current.add(fn)
     return () => listeners.current.delete(fn)

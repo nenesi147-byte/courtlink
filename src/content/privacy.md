@@ -47,7 +47,7 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
 - **The two people in a chat:** that chat's messages.
-- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
+- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages, and what an edited or deleted message said before, while CourtLink still keeps that copy. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
@@ -76,7 +76,11 @@ Each service gets only the information it needs for its job. Supabase, Cloudflar
 
 ## How long CourtLink keeps information
 
-Your information stays while you have an account. When you delete your account in Settings:
+Your information stays while you have an account.
+
+When you edit or delete a message for everyone, or CourtLink removes one, a private copy of what it said is kept for 30 days so reviewers can act on reports, then deleted. If the chat has a report that's still open, the copy stays until the report is closed. A message you delete only for yourself is hidden from you and stays for the other person.
+
+When you delete your account in Settings:
 
 - your profile, private details, join requests, chats and messages are deleted straight away;
 - upcoming games you organize are cancelled, and past games show "Former player" instead of your name;

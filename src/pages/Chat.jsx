@@ -4,22 +4,28 @@ import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { CHAT_FIELDS, friendlyDbError, toChat, useInbox } from '../lib/inbox.jsx'
-import { MY_ZONE, useGameLine, whenLabel } from './Inbox.jsx'
-import { timeLabel } from '../lib/dates.js'
+import { useGameLine } from './Inbox.jsx'
+import { dayKey, dividerLabel, fullStamp, shortTime } from '../lib/chatTime.js'
+import { useLongPress } from '../lib/useLongPress.js'
 import BlockButton from '../components/BlockButton.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
 import PlayerName from '../components/PlayerName.jsx'
-import { BackIcon } from '../components/Icons.jsx'
+import MessageMenu from '../components/MessageMenu.jsx'
+import { DeleteSheet, ForwardSheet } from '../components/MessageSheets.jsx'
+import { BackIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
 
 const MAX_LENGTH = 1000
+const EDIT_MS = 15 * 60 * 1000
+const MAX_FORWARD = 10
 // New messages arrive live. This check is only a backup: often while the live connection is
 // down, rarely while it's up.
 const CHECK_MS = 4000
 const CHECK_WHILE_LIVE_MS = 30000
 const GAME_FIELDS = 'id, starts_at, format, skill, status, court_id, organizer_id'
+const MESSAGE_FIELDS = 'id, sender_id, kind, body, created_at, game_id, conversation_id, reply_to, edited_at, deleted_at, forwarded'
 
 // What the little grey lines in a chat say, from your point of view.
 function eventText(kind, mine, name, game) {
@@ -44,11 +50,93 @@ function eventText(kind, mine, name, game) {
   }
 }
 
-// "3:40 PM" today, "Thu 3 Dec, 3:40 PM" on other days.
-function stamp(at) {
-  const day = whenLabel(at)
-  const time = timeLabel(at, MY_ZONE)
-  return day === time ? time : `${day}, ${time}`
+// A short line about a message, for replies and screen reader labels.
+function snippet(m) {
+  if (!m) return 'Earlier message'
+  if (m.kind === 'removed') return 'Removed by CourtLink'
+  if (m.deleted_at) return 'Deleted message'
+  return m.body.length > 100 ? `${m.body.slice(0, 100)}…` : m.body
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // Older browsers: copy through a hidden text box.
+    const box = document.createElement('textarea')
+    box.value = text
+    box.setAttribute('readonly', '')
+    box.style.position = 'fixed'
+    box.style.opacity = '0'
+    document.body.appendChild(box)
+    box.select()
+    const ok = document.execCommand('copy')
+    box.remove()
+    return ok
+  }
+}
+
+// One text message. Tap shows the full date (or selects it while selecting). Press and hold,
+// right click, or the ⋯ button opens its actions.
+function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, onTap, onMenu, onJump }) {
+  const more = useRef(null)
+  const press = useLongPress((target) => onMenu(m, target))
+  const deleted = Boolean(m.deleted_at)
+  const at = new Date(m.created_at)
+  const who = mine ? 'You' : name
+  const { wasLongPress, ...handlers } = press
+
+  return (
+    <li id={`msg-${m.id}`} className={`msg-row${mine ? ' mine' : ''}${selected ? ' selected' : ''}${flash ? ' flash' : ''}`}>
+      {selecting && (
+        <input type="checkbox" className="msg-check" checked={selected} onChange={() => onTap(m)} aria-label={`Select message from ${who}: ${snippet(m)}`} />
+      )}
+      <div
+        className={`bubble${mine ? ' mine' : ''}${deleted ? ' deleted' : ''}`}
+        {...handlers}
+        onClick={() => {
+          if (wasLongPress()) return
+          onTap(m)
+        }}
+      >
+        <span className="visually-hidden">{who}: </span>
+        {m.forwarded && !deleted && <span className="bubble-forwarded">Forwarded</span>}
+        {m.reply_to && !deleted && (
+          <button
+            type="button"
+            className="bubble-quote"
+            onClick={(e) => {
+              e.stopPropagation()
+              if (selecting) onTap(m)
+              else onJump(m.reply_to)
+            }}
+          >
+            <span className="visually-hidden">Reply to </span>
+            <strong>{repliedName}</strong>
+            <span>{snippet(replied)}</span>
+          </button>
+        )}
+        <span className="bubble-body">{deleted ? (mine ? 'You deleted this message' : 'This message was deleted') : m.body}</span>
+        <span className="bubble-time">
+          {expanded ? fullStamp(at) : shortTime(at)}
+          {m.edited_at && !deleted && (expanded ? ` · Edited at ${shortTime(new Date(m.edited_at))}` : ' · Edited')}
+        </span>
+      </div>
+      {!selecting && (
+        <button
+          ref={more}
+          type="button"
+          className="msg-more"
+          aria-haspopup="menu"
+          aria-label={`Options for ${mine ? 'your message' : `${name}'s message`} at ${shortTime(at)}`}
+          onClick={() => onMenu(m, more.current)}
+        >
+          <MoreIcon />
+        </button>
+      )}
+    </li>
+  )
 }
 
 // A fresh chat screen for each chat, so nothing carries over when you switch.
@@ -85,6 +173,21 @@ function Chat({ id }) {
   const [sending, setSending] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  // Message actions.
+  const [replyTo, setReplyTo] = useState(null)
+  const [editing, setEditing] = useState(null)
+  const [menu, setMenu] = useState(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState([])
+  const [expanded, setExpanded] = useState(null)
+  const [flash, setFlash] = useState(null)
+  const [toDelete, setToDelete] = useState(null)
+  const [toForward, setToForward] = useState(null)
+  const [toast, setToast] = useState('')
+  const savedDraft = useRef('')
+  const box = useRef(null)
+  const toastTimer = useRef(null)
+
   const lastId = useRef(0)
   const asked = useRef(new Set())
   const lastCheck = useRef(Date.now())
@@ -154,38 +257,57 @@ function Chat({ id }) {
     [id, me, markRead, needGames, loadJoinRequests, data],
   )
 
-  const loadNew = useCallback(async () => {
-    lastCheck.current = Date.now()
-    const query = supabase.from('messages').select('id, sender_id, kind, body, created_at, game_id, conversation_id').eq('conversation_id', id).order('id').limit(500)
-    const { data: rows, error } = await (lastId.current ? query.gt('id', lastId.current) : query)
-    if (error) {
-      setMessagesStatus((s) => (s === 'loading' ? 'error' : s))
-      return
-    }
-    const first = lastId.current === 0
-    setMessagesStatus('ready')
-    addMessages(rows, { first })
-  }, [id, addMessages])
+  // Edits and deletions replace what's on screen.
+  const changeMessages = useCallback((rows) => {
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    setMessages((prev) => prev.map((m) => (byId.has(m.id) ? { ...m, ...byId.get(m.id) } : m)))
+  }, [])
+
+  const loadMessages = useCallback(
+    async ({ all = false } = {}) => {
+      lastCheck.current = Date.now()
+      const query = supabase.from('messages').select(MESSAGE_FIELDS).eq('conversation_id', id).order('id').limit(500)
+      const { data: rows, error } = await (lastId.current && !all ? query.gt('id', lastId.current) : query)
+      if (error) {
+        setMessagesStatus((s) => (s === 'loading' ? 'error' : s))
+        return
+      }
+      setMessagesStatus('ready')
+      if (all && lastId.current) {
+        // A full reload after the live connection came back: take the database's copy of everything.
+        if (rows.length) lastId.current = rows[rows.length - 1].id
+        setMessages(rows)
+        needGames(rows.map((r) => r.game_id))
+        return
+      }
+      addMessages(rows, { first: lastId.current === 0 })
+    },
+    [id, addMessages, needGames],
+  )
 
   // Timers and the live connection always call the newest versions of these.
-  const loadNewRef = useRef(loadNew)
-  loadNewRef.current = loadNew
+  const loadRef = useRef(loadMessages)
+  loadRef.current = loadMessages
   const addRef = useRef(addMessages)
   addRef.current = addMessages
+  const changeRef = useRef(changeMessages)
+  changeRef.current = changeMessages
   const liveRef = useRef(false)
   liveRef.current = Boolean(inbox?.live)
 
   useEffect(() => {
     if (!me) return
-    loadNewRef.current()
+    loadRef.current()
     markRead?.(id)
-    const stop = inbox?.onMessage((row) => {
-      if (row.conversation_id === id) addRef.current([row])
+    const stop = inbox?.onMessage((row, type) => {
+      if (row.conversation_id !== id) return
+      if (type === 'UPDATE') changeRef.current([row])
+      else addRef.current([row])
     })
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return
       const wait = liveRef.current ? CHECK_WHILE_LIVE_MS : CHECK_MS
-      if (Date.now() - lastCheck.current >= wait - 100) loadNewRef.current()
+      if (Date.now() - lastCheck.current >= wait - 100) loadRef.current()
     }, CHECK_MS)
     return () => {
       stop?.()
@@ -194,18 +316,52 @@ function Chat({ id }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, me])
 
-  // After the live connection comes back, fetch anything sent while it was down.
+  // After the live connection comes back, reload everything: new messages, and any edits or
+  // deletions that happened while it was down.
   const liveSince = inbox?.liveSince
   useEffect(() => {
-    if (liveSince > 1) loadNewRef.current()
+    if (liveSince > 1) loadRef.current({ all: true })
   }, [liveSince])
 
   // Keep the newest message in view, including when game details load in after the messages.
   // If you've scrolled up to read, it stays where you are.
   useLayoutEffect(() => {
-    const box = listRef.current
-    if (box && atBottom.current) box.scrollTop = box.scrollHeight
+    const el = listRef.current
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight
   }, [messages, games])
+
+  const say = useCallback((text) => {
+    setToast(text)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(''), 2600)
+  }, [])
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
+
+  const focusBox = () => setTimeout(() => box.current?.focus(), 0)
+
+  function stopEditing() {
+    setEditing(null)
+    setDraft(savedDraft.current)
+    savedDraft.current = ''
+  }
+
+  function stopSelecting() {
+    setSelecting(false)
+    setSelected([])
+  }
+
+  // Escape steps back out of selecting, editing or replying, unless a menu or sheet is open
+  // (they close themselves).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || menu || toDelete || toForward) return
+      if (selecting) stopSelecting()
+      else if (editing) stopEditing()
+      else if (replyTo) setReplyTo(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
 
   async function send(e) {
     e?.preventDefault()
@@ -213,17 +369,46 @@ function Chat({ id }) {
     if (!body || sending) return
     setSending(true)
     setSendError('')
-    const { data: newId, error } = await supabase.rpc('send_message', { p_conversation_id: id, p_body: body })
+    if (editing) {
+      const { error } = await supabase.rpc('edit_message', { p_message_id: editing.id, p_body: body })
+      setSending(false)
+      if (error) {
+        setSendError(friendlyDbError(error, "Your change didn't save. Try again."))
+        return
+      }
+      changeMessages([{ id: editing.id, body, edited_at: new Date().toISOString() }])
+      stopEditing()
+      inbox?.reload()
+      return
+    }
+    const reply = replyTo?.id ?? null
+    const { data: newId, error } = await supabase.rpc('send_message', { p_conversation_id: id, p_body: body, p_reply_to: reply })
     setSending(false)
     if (error) {
       setSendError(friendlyDbError(error, "Your message didn't send. Try again."))
       return
     }
     setDraft('')
+    setReplyTo(null)
+    atBottom.current = true
     if (typeof newId === 'number') {
-      addMessages([{ id: newId, conversation_id: id, sender_id: me, kind: 'text', body, created_at: new Date().toISOString(), game_id: null }])
+      addMessages([
+        {
+          id: newId,
+          conversation_id: id,
+          sender_id: me,
+          kind: 'text',
+          body,
+          created_at: new Date().toISOString(),
+          game_id: null,
+          reply_to: reply,
+          edited_at: null,
+          deleted_at: null,
+          forwarded: false,
+        },
+      ])
     }
-    loadNew()
+    loadMessages()
     inbox?.reload()
   }
 
@@ -239,7 +424,7 @@ function Chat({ id }) {
   async function answerJoin(requestId, accept) {
     const ok = await act(() => supabase.rpc('respond_to_request', { p_request_id: requestId, p_accept: accept }), "That didn't go through. Try again.")
     if (!ok) return
-    await Promise.all([loadNew(), loadJoinRequests(), data.reload()])
+    await Promise.all([loadMessages(), loadJoinRequests(), data.reload()])
     inbox?.reload()
   }
 
@@ -252,8 +437,52 @@ function Chat({ id }) {
     else navigate('/inbox', { replace: true })
   }
 
+  // Scrolls to the message a reply points at and lights it up for a moment.
+  function jumpTo(messageId) {
+    const el = document.getElementById(`msg-${messageId}`)
+    if (!el) {
+      say("That message isn't loaded here.")
+      return
+    }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    setFlash(messageId)
+    setTimeout(() => setFlash((f) => (f === messageId ? null : f)), 1600)
+  }
+
+  function toggleSelected(m) {
+    setSelected((list) => {
+      const next = list.includes(m.id) ? list.filter((x) => x !== m.id) : list.length < 100 ? [...list, m.id] : list
+      if (next.length === 0) setSelecting(false)
+      return next
+    })
+  }
+
+  async function copyMessages(list) {
+    const texts = list.filter((m) => !m.deleted_at)
+    if (!texts.length) return
+    const name = (m) => (m.sender_id === me ? auth.profile?.display_name || 'You' : chat.otherName)
+    const text = texts.length === 1 ? texts[0].body : texts.map((m) => `${name(m)}: ${m.body}`).join('\n')
+    const ok = await copyText(text)
+    say(ok ? (texts.length === 1 ? 'Copied' : `Copied ${texts.length} messages`) : "Couldn't copy. Try selecting the text instead.")
+  }
+
+  function startForward(list) {
+    const texts = list.filter((m) => !m.deleted_at)
+    if (!texts.length) return
+    if (texts.length > MAX_FORWARD) {
+      say(`Forward up to ${MAX_FORWARD} messages at a time.`)
+      return
+    }
+    setToForward(texts)
+  }
+
   if (!auth.ready) return null
-  if (chatStatus === 'loading') return <div className="chat-page"><div className="skeleton" /></div>
+  if (chatStatus === 'loading')
+    return (
+      <div className="chat-page">
+        <div className="skeleton" />
+      </div>
+    )
   if (chatStatus !== 'ready' || !chat) {
     return (
       <div className="chat-page">
@@ -266,13 +495,64 @@ function Chat({ id }) {
   }
 
   const iBlocked = blocks.isBlocked(chat.otherId)
+  const canWrite = !iBlocked && !chat.isRequest && !chat.waiting
   const now = new Date()
+  const byId = new Map(messages.map((m) => [m.id, m]))
+  const nameFor = (m) => (m?.sender_id === me ? 'You' : chat.otherName)
   // Pending requests on a game that's still on, where one of you organizes and the other asked.
   const waitingJoins = joinRequests.filter((r) => {
     const g = games[r.game_id]
     const organizer = r.player_id === me ? chat.otherId : me
     return g && g.organizer_id === organizer && g.status === 'open' && new Date(g.starts_at) > now
   })
+  const chosen = messages.filter((m) => selected.includes(m.id))
+  const chosenLive = chosen.filter((m) => !m.deleted_at)
+
+  // The actions offered for one message.
+  function menuItems(m) {
+    const deleted = Boolean(m.deleted_at)
+    const mine = m.sender_id === me
+    const items = []
+    if (!deleted && canWrite) {
+      items.push({
+        label: 'Reply',
+        icon: <ReplyIcon />,
+        onSelect: () => {
+          if (editing) stopEditing()
+          setReplyTo(m)
+          focusBox()
+        },
+      })
+    }
+    if (!deleted) items.push({ label: 'Copy', icon: <CopyIcon />, onSelect: () => copyMessages([m]) })
+    if (!deleted && mine && canWrite && Date.now() - new Date(m.created_at).getTime() < EDIT_MS) {
+      items.push({
+        label: 'Edit',
+        icon: <EditIcon width={20} height={20} />,
+        onSelect: () => {
+          if (!editing) savedDraft.current = draft
+          setReplyTo(null)
+          setEditing(m)
+          setDraft(m.body)
+          focusBox()
+        },
+      })
+    }
+    if (!deleted) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
+    items.push({
+      label: 'Select',
+      icon: <SelectIcon />,
+      onSelect: () => {
+        setSelecting(true)
+        setSelected([m.id])
+      },
+    })
+    items.push({ label: 'Delete', icon: <TrashIcon />, danger: true, onSelect: () => setToDelete([m]) })
+    return items
+  }
+
+  let lastDay = null
+  let lastEvent = null
 
   return (
     <div className="chat-page">
@@ -314,36 +594,60 @@ function Chat({ id }) {
       })}
 
       <ol
-        className="messages"
+        className={selecting ? 'messages selecting' : 'messages'}
         aria-label="Messages"
         aria-live="polite"
         ref={listRef}
         onScroll={(e) => {
-          const box = e.currentTarget
-          atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80
+          const el = e.currentTarget
+          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
         }}
       >
         <li className="chat-safety">Meet at the court. Don't share your home address, and never send money before the game.</li>
         {messagesStatus === 'loading' && <li className="muted">Loading messages…</li>}
         {messagesStatus === 'error' && <li className="form-error">We couldn't load messages. They'll appear when the connection is back.</li>}
-        {messages.map((m, i) => {
+        {messages.map((m) => {
           const mine = m.sender_id === me
           const at = new Date(m.created_at)
-          if (m.kind === 'text') {
-            return (
-              <li key={m.id} className={mine ? 'bubble mine' : 'bubble'}>
-                <span className="visually-hidden">{mine ? 'You' : chat.otherName}: </span>
-                <span className="bubble-body">{m.body}</span>
-                <span className="bubble-time">{stamp(at)}</span>
+          const day = dayKey(at)
+          const divider =
+            day !== lastDay ? (
+              <li key={`day-${day}`} className="day-divider" role="separator">
+                <span>{dividerLabel(at, now)}</span>
               </li>
-            )
+            ) : null
+          lastDay = day
+          if (m.kind === 'text') {
+            const replied = m.reply_to ? byId.get(m.reply_to) : null
+            return [
+              divider,
+              <Message
+                key={m.id}
+                m={m}
+                mine={mine}
+                name={chat.otherName}
+                replied={replied}
+                repliedName={replied ? nameFor(replied) : 'Reply'}
+                selecting={selecting}
+                selected={selected.includes(m.id)}
+                expanded={expanded === m.id}
+                flash={flash === m.id}
+                onTap={(x) => (selecting ? toggleSelected(x) : setExpanded((e) => (e === x.id ? null : x.id)))}
+                onMenu={(x, anchor) => {
+                  if (selecting) toggleSelected(x)
+                  else setMenu({ m: x, anchor })
+                }}
+                onJump={jumpTo}
+              />,
+            ]
           }
           const game = m.game_id ? games[m.game_id] : null
           const custom = m.kind === 'game_cancelled' && m.body
           // Name the game once per run of updates about it, not on every line.
-          const previous = messages.slice(0, i).findLast((x) => x.kind !== 'text')
-          const showGame = m.game_id && previous?.game_id !== m.game_id
-          return (
+          const showGame = m.game_id && lastEvent?.game_id !== m.game_id
+          lastEvent = m
+          return [
+            divider,
             <li key={m.id} className="chat-event">
               <span>{custom ? m.body : eventText(m.kind, mine, chat.otherName, m.game_id)}</span>
               {showGame && (
@@ -352,8 +656,8 @@ function Chat({ id }) {
                 </Link>
               )}
               {m.kind === 'request' && m.body && <span className={mine ? 'bubble mine' : 'bubble'}>{m.body}</span>}
-            </li>
-          )
+            </li>,
+          ]
         })}
       </ol>
 
@@ -363,7 +667,23 @@ function Chat({ id }) {
         </p>
       )}
 
-      {iBlocked ? (
+      {selecting ? (
+        <div className="select-bar" role="toolbar" aria-label="Selected messages">
+          <strong>{selected.length} selected</strong>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => copyMessages(chosen)} disabled={!chosenLive.length}>
+            Copy
+          </button>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => startForward(chosen)} disabled={!chosenLive.length}>
+            Forward
+          </button>
+          <button type="button" className="btn btn-secondary btn-small btn-quiet-danger" onClick={() => setToDelete(chosen)} disabled={!chosen.length}>
+            Delete
+          </button>
+          <button type="button" className="btn-text" onClick={stopSelecting}>
+            Cancel
+          </button>
+        </div>
+      ) : iBlocked ? (
         <div className="note-dashed blocked-note" role="status">
           <span>You blocked {chat.otherName}, so messages are off in this chat.</span>
           <BlockButton playerId={chat.otherId} name={chat.otherName} compact />
@@ -391,25 +711,39 @@ function Chat({ id }) {
           Message request sent. You can send more once {chat.otherName} accepts.
         </p>
       ) : (
-        <form className="composer" onSubmit={send}>
-          <label htmlFor="chat-draft" className="visually-hidden">
-            Message {chat.otherName}
-          </label>
-          <textarea
-            id="chat-draft"
-            rows={2}
-            value={draft}
-            maxLength={MAX_LENGTH}
-            placeholder={`Message ${chat.otherName}`}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e)
-            }}
-          />
-          <button type="submit" className="btn btn-primary" disabled={sending || !draft.trim()}>
-            {sending ? 'Sending…' : 'Send'}
-          </button>
-        </form>
+        <div className="composer-wrap">
+          {(replyTo || editing) && (
+            <div className="composer-context">
+              <span className="composer-context-text">
+                <strong>{editing ? 'Editing message' : `Replying to ${replyTo.sender_id === me ? 'yourself' : chat.otherName}`}</strong>
+                <span>{snippet(editing || replyTo)}</span>
+              </span>
+              <button type="button" className="icon-btn" aria-label={editing ? 'Stop editing' : 'Stop replying'} onClick={() => (editing ? stopEditing() : setReplyTo(null))}>
+                <CloseIcon />
+              </button>
+            </div>
+          )}
+          <form className="composer" onSubmit={send}>
+            <label htmlFor="chat-draft" className="visually-hidden">
+              {editing ? 'Edit your message' : `Message ${chat.otherName}`}
+            </label>
+            <textarea
+              id="chat-draft"
+              ref={box}
+              rows={2}
+              value={draft}
+              maxLength={MAX_LENGTH}
+              placeholder={`Message ${chat.otherName}`}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e)
+              }}
+            />
+            <button type="submit" className="btn btn-primary" disabled={sending || !draft.trim()}>
+              {sending ? (editing ? 'Saving…' : 'Sending…') : editing ? 'Save' : 'Send'}
+            </button>
+          </form>
+        </div>
       )}
       {draft.length > MAX_LENGTH - 100 && <p className="field-help">{MAX_LENGTH - draft.length} characters left</p>}
       {sendError && (
@@ -417,13 +751,57 @@ function Chat({ id }) {
           {sendError}
         </p>
       )}
-      {!chat.isRequest && (
+      {!chat.isRequest && !selecting && (
         <details className="chat-more">
           <summary>Safety options</summary>
           {!iBlocked && <BlockButton playerId={chat.otherId} name={chat.otherName} compact />}
           <ReportButton kind="chat" targetId={chat.id} compact />
         </details>
       )}
+
+      {menu && (
+        <MessageMenu
+          anchor={menu.anchor}
+          title={menu.m.sender_id === me ? 'Your message' : `Message from ${chat.otherName}`}
+          detail={`${fullStamp(new Date(menu.m.created_at))}${menu.m.edited_at && !menu.m.deleted_at ? ` · Edited at ${shortTime(new Date(menu.m.edited_at))}` : ''}`}
+          items={menuItems(menu.m)}
+          alignRight={menu.m.sender_id === me}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {toDelete && (
+        <DeleteSheet
+          messages={toDelete}
+          me={me}
+          onClose={() => setToDelete(null)}
+          onDone={(forEveryone) => {
+            const ids = toDelete.map((m) => m.id)
+            if (forEveryone) changeMessages(ids.map((x) => ({ id: x, body: '', deleted_at: new Date().toISOString() })))
+            else setMessages((prev) => prev.filter((m) => !ids.includes(m.id)))
+            if (editing && ids.includes(editing.id)) stopEditing()
+            if (replyTo && ids.includes(replyTo.id)) setReplyTo(null)
+            setToDelete(null)
+            stopSelecting()
+            say(ids.length === 1 ? 'Message deleted' : `${ids.length} messages deleted`)
+            inbox?.reload()
+          }}
+        />
+      )}
+      {toForward && (
+        <ForwardSheet
+          messages={toForward}
+          onClose={() => setToForward(null)}
+          onDone={(count) => {
+            setToForward(null)
+            stopSelecting()
+            say(count === 1 ? 'Forwarded' : `Forwarded to ${count} chats`)
+            loadMessages()
+          }}
+        />
+      )}
+      <p className={toast ? 'chat-toast on' : 'chat-toast'} role="status" aria-live="polite">
+        {toast}
+      </p>
     </div>
   )
 }

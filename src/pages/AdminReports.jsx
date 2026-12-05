@@ -262,8 +262,21 @@ function ReportCard({ report: r, onChange }) {
               <li key={m.id}>
                 <span>
                   <strong>{nameOf(m.sender_id)}:</strong>{' '}
-                  {m.kind === 'text' ? m.body : m.kind === 'removed' ? <em>Removed by CourtLink</em> : <em>{m.kind.replace('_', ' ')}</em>}
+                  {m.forwarded && <em>Forwarded: </em>}
+                  {m.kind === 'text' ? (
+                    m.deleted_at ? <em>Deleted by the sender</em> : m.body
+                  ) : m.kind === 'removed' ? (
+                    <em>Removed by CourtLink</em>
+                  ) : (
+                    <em>{m.kind.replace('_', ' ')}</em>
+                  )}
                   {m.kind !== 'text' && m.kind !== 'removed' && m.body ? `: ${m.body}` : ''}
+                  {m.edited_at && !m.deleted_at && <em> (edited)</em>}
+                  {(m.history || []).map((h, i) => (
+                    <span key={i} className="admin-history">
+                      {h.change === 'edited' ? 'Before an edit' : h.change === 'deleted' ? 'Before it was deleted' : 'Before CourtLink removed it'}: “{h.body}”
+                    </span>
+                  ))}
                 </span>
                 {m.kind !== 'removed' && m.body && (
                   <button

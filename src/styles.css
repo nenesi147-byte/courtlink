@@ -1322,9 +1322,14 @@ button.card:hover {
     max-height: none;
   }
 
-  .inbox-main .bubble {
+  .inbox-main .msg-row {
+    max-width: min(80%, 620px);
+  }
+
+  .inbox-main .chat-event .bubble {
     max-width: min(76%, 560px);
   }
+
 }
 
 /* ---------- One chat ---------- */
@@ -1567,6 +1572,340 @@ button.card:hover {
 
 .chat-event .bubble.mine {
   align-self: flex-end;
+}
+
+/* ---------- Message actions ---------- */
+
+.msg-row {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 88%;
+  min-width: 0;
+}
+
+.msg-row.mine {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.msg-row .bubble {
+  align-self: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.messages.selecting .msg-row .bubble {
+  cursor: pointer;
+}
+
+.msg-row.selected .bubble {
+  box-shadow: 0 0 0 2px var(--orange);
+}
+
+.msg-row.flash .bubble {
+  animation: msg-flash 1.6s ease-out;
+}
+
+@keyframes msg-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--orange);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-row.flash .bubble {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--orange);
+  }
+}
+
+.msg-check {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0 4px;
+  accent-color: var(--orange);
+}
+
+.msg-more {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--mu);
+  cursor: pointer;
+}
+
+.msg-more:hover {
+  background: var(--sf);
+  color: var(--tx);
+}
+
+.msg-more:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 1px;
+}
+
+/* With a mouse, the ⋯ button shows when you point at a message. */
+@media (hover: hover) {
+  .msg-more {
+    opacity: 0;
+  }
+
+  .msg-row:hover .msg-more,
+  .msg-more:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* On touch screens you press and hold a message instead. The button stays for screen readers. */
+@media (hover: none) {
+  .msg-more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .messages .bubble {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+.bubble.deleted,
+.bubble.mine.deleted,
+[data-theme='dark'] .bubble.mine.deleted {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--ln2);
+  color: var(--mu);
+  font-style: italic;
+}
+
+.bubble.mine.deleted .bubble-time,
+[data-theme='dark'] .bubble.mine.deleted .bubble-time {
+  color: var(--mu);
+}
+
+.bubble-forwarded {
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.bubble-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+  margin: 2px 0 4px;
+  padding: 6px 8px;
+  border: 0;
+  border-left: 3px solid var(--orange);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bubble.mine .bubble-quote {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.bubble-quote span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.day-divider {
+  align-self: center;
+  margin: 6px 0 2px;
+}
+
+.day-divider span {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ln);
+  background: var(--sf);
+  color: var(--tx2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.composer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.composer-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border-left: 3px solid var(--orange);
+  border-radius: 8px;
+  background: var(--sf2);
+  font-size: 14px;
+}
+
+.composer-context-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.composer-context-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tx2);
+}
+
+.select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--ln);
+  background: var(--sf);
+}
+
+.select-bar strong {
+  margin-right: auto;
+}
+
+.msg-menu {
+  position: fixed;
+  z-index: 60;
+  width: 248px;
+  padding: 6px;
+  gap: 2px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.msg-menu-detail {
+  margin: 0;
+  padding: 4px 10px 8px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 13px;
+}
+
+.msg-menu .msg-menu-detail {
+  margin-bottom: 4px;
+}
+
+.msg-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-menu-item.menu-danger {
+  color: #b3261e;
+}
+
+[data-theme='dark'] .account-menu-item.menu-danger {
+  color: #ff8a70;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forward-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.forward-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--ln);
+  cursor: pointer;
+}
+
+.forward-row.on {
+  border-color: var(--orange);
+}
+
+.forward-row input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--orange);
+}
+
+.chat-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 70;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #1b1b1b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.chat-toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (min-width: 900px) {
+  .chat-toast {
+    bottom: 32px;
+  }
 }
 
 .chat-end {
@@ -2378,6 +2717,13 @@ input[type='file']:focus-visible + .file-button,
   max-height: 320px;
   overflow-y: auto;
 }
+.admin-history {
+  display: block;
+  margin-top: 2px;
+  color: var(--tx2);
+  font-size: 13px;
+}
+
 .admin-messages li {
   display: flex;
   gap: 8px;

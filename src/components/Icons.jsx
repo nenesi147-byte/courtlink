@@ -139,3 +139,45 @@ export const ShareIcon = (p) => (
     <path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" />
   </svg>
 )
+
+export const MoreIcon = (p) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" {...p}>
+    <circle cx="5" cy="12" r="1.9" />
+    <circle cx="12" cy="12" r="1.9" />
+    <circle cx="19" cy="12" r="1.9" />
+  </svg>
+)
+
+export const ReplyIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} strokeWidth={2} {...p}>
+    <path d="M9 14L4 9l5-5" />
+    <path d="M4 9h10a6 6 0 0 1 6 6v4" />
+  </svg>
+)
+
+export const CopyIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} strokeWidth={2} {...p}>
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+  </svg>
+)
+
+export const ForwardIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} strokeWidth={2} {...p}>
+    <path d="M15 14l5-5-5-5" />
+    <path d="M20 9H10a6 6 0 0 0-6 6v4" />
+  </svg>
+)
+
+export const SelectIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} strokeWidth={2} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 12.5l2.5 2.5L16 9.5" />
+  </svg>
+)
+
+export const TrashIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} strokeWidth={2} {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </svg>
+)
