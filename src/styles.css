@@ -1060,3 +1060,31 @@ button.card:hover {
 .avatar-btn {
   text-decoration: none;
 }
+
+/* ---------- Organizing ---------- */
+
+.organizer-card {
+  gap: 10px;
+}
+
+.organizer-card p {
+  margin: 0;
+}
+
+.confirm-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-danger {
+  background: #c8321a;
+  color: #fff;
+  border: 1px solid #c8321a;
+}
+
+@media (max-width: 520px) {
+  .field-row.stack-phone {
+    flex-direction: column;
+  }
+}

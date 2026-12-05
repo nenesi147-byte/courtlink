@@ -26,7 +26,8 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false)
   const [profile, setProfile] = useState(null)
   const [privateProfile, setPrivateProfile] = useState(null)
-  const [profileLoading, setProfileLoading] = useState(false)
+  // Which account the loaded profile belongs to, so pages never act on a half loaded state.
+  const [loadedFor, setLoadedFor] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -51,16 +52,16 @@ export function AuthProvider({ children }) {
     if (!userId) {
       setProfile(null)
       setPrivateProfile(null)
+      setLoadedFor(null)
       return
     }
-    setProfileLoading(true)
     const [pub, priv] = await Promise.all([
       supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle(),
       supabase.from('private_profiles').select('date_of_birth, home_city, home_area, parent_contact').eq('id', userId).maybeSingle(),
     ])
     setProfile(pub.data ?? null)
     setPrivateProfile(priv.data ?? null)
-    setProfileLoading(false)
+    setLoadedFor(userId)
   }, [userId])
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export function AuthProvider({ children }) {
       user: session?.user ?? null,
       profile,
       privateProfile,
-      profileLoading,
+      profileLoading: Boolean(userId) && loadedFor !== userId,
       reloadProfile: loadProfile,
       isTeen: profile?.account_type === 'teen',
       isLocked: profile?.account_status === 'pending_parent' || profile?.account_status === 'suspended',
@@ -117,7 +118,7 @@ export function AuthProvider({ children }) {
         if (error) throw error
       },
     }),
-    [ready, session, profile, privateProfile, profileLoading, loadProfile, userId]
+    [ready, session, profile, privateProfile, loadedFor, loadProfile, userId]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

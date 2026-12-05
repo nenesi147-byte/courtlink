@@ -1,4 +1,5 @@
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { GameCard } from '../components/Cards.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { ageFrom } from '../lib/dates.js'
@@ -9,8 +10,9 @@ import ProfileCard from '../components/ProfileCard.jsx'
 export default function Profile() {
   useTitle('Your profile')
   const auth = useAuth()
-  const { cities } = useData()
+  const { cities, games, ready } = useData()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
 
   if (!auth.ready) return null
   if (!auth.user) {
@@ -29,16 +31,24 @@ export default function Profile() {
       </div>
     )
   }
-  if (auth.profileLoading && !auth.profile) return <div className="page"><div className="skeleton" /></div>
+  if (auth.profileLoading) return <div className="page"><div className="skeleton" /></div>
   if (!auth.profile) return <Navigate to="/" replace />
 
   const priv = auth.privateProfile
   const age = priv?.date_of_birth ? ageFrom(priv.date_of_birth) : null
   const homeCity = cities.find((c) => c.id === priv?.home_city)
+  const myGames = games.filter((g) => g.organizer?.id === auth.user.id && g.startsAt > new Date())
+  const canOrganize = !auth.isTeen && !auth.isLocked
 
   return (
     <div className="page">
       <h1 className="page-title">Your profile</h1>
+
+      {params.get('cancelled') === '1' && (
+        <p className="note-warm" role="status">
+          Your game was cancelled.
+        </p>
+      )}
 
       {auth.profile.account_status === 'pending_parent' && (
         <p className="note-warm">
@@ -60,6 +70,19 @@ export default function Profile() {
           <strong>Home area:</strong> {homeCity ? `${priv.home_area ? priv.home_area + ', ' : ''}${homeCity.name}` : 'Not set'}
         </p>
       </div>
+
+      {canOrganize && (
+        <section className="filter-group" aria-labelledby="my-games">
+          <h2 id="my-games" style={{ margin: '6px 0 0', fontSize: 18 }}>
+            Games you're organizing
+          </h2>
+          {ready && myGames.map((g) => <GameCard key={g.id} game={g} />)}
+          {ready && myGames.length === 0 && <p className="muted">None yet.</p>}
+          <Link className="btn btn-secondary" to="/create">
+            Create a game
+          </Link>
+        </section>
+      )}
 
       <Link className="btn btn-primary" to="/profile/edit">
         Edit profile

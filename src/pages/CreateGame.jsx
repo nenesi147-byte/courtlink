@@ -1,0 +1,276 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../lib/auth.jsx'
+import { useData } from '../lib/data.jsx'
+import { useSearch } from '../lib/search.jsx'
+import { supabase } from '../lib/supabase.js'
+import { Chip } from '../components/Controls.jsx'
+import { Field, FormError } from '../components/Form.jsx'
+import DataGate from '../components/DataGate.jsx'
+import { useTitle } from '../lib/useTitle.js'
+
+const FORMATS = { '1v1': 2, '3v3': 6, '4v4': 8, '5v5': 10 }
+const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
+
+// Today's date in a city's own time zone, as YYYY-MM-DD.
+function localDate(timeZone, addDays = 0) {
+  const d = new Date(Date.now() + addDays * 86400000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+}
+
+// Database messages are already written for people; show them as they are.
+function friendlyGameError(error) {
+  const text = String(error?.message || '')
+  if (/failed to fetch|network/i.test(text)) return "We couldn't reach CourtLink. Check your connection and try again."
+  return text.replace(/^.*?ERROR:\s*/, '') || 'Something went wrong. Try again.'
+}
+
+export default function CreateGame() {
+  useTitle('Create a game')
+  const auth = useAuth()
+
+  if (!auth.ready) return null
+  if (!auth.user) {
+    return (
+      <div className="page page-narrow">
+        <h1 className="page-title">Create a game</h1>
+        <div className="card" style={{ gap: 10 }}>
+          <p className="muted">Log in to organize a game. Any adult player can post one.</p>
+          <Link className="btn btn-primary" to="/login?next=%2Fcreate">
+            Log in
+          </Link>
+          <Link className="btn btn-secondary" to="/signup?next=%2Fcreate">
+            Create a free account
+          </Link>
+        </div>
+      </div>
+    )
+  }
+  if (auth.profileLoading) return <div className="page"><div className="skeleton" /></div>
+  if (auth.isTeen || auth.isLocked) {
+    return (
+      <div className="page page-narrow">
+        <h1 className="page-title">Create a game</h1>
+        <p className="note-warm">
+          {auth.isTeen
+            ? 'Organizing games is for players aged 18 and over. You can still join games marked Open to 13 and over once a parent approves your account.'
+            : "Your account can't organize games right now."}
+        </p>
+      </div>
+    )
+  }
+  return (
+    <DataGate>
+      <CreateForm />
+    </DataGate>
+  )
+}
+
+function CreateForm() {
+  const navigate = useNavigate()
+  const data = useData()
+  const search = useSearch()
+  const [cityId, setCityId] = useState(data.cityById(search.city)?.id || data.cities[0]?.id)
+  const city = data.cityById(cityId)
+  const courts = useMemo(() => data.courts.filter((c) => c.city === cityId), [data.courts, cityId])
+
+  const [form, setForm] = useState({
+    courtId: '',
+    date: localDate(city.timezone, 1),
+    time: '18:00',
+    format: '5v5',
+    skill: 'All levels',
+    total: 10,
+    filled: 1,
+    paid: false,
+    amount: '',
+    age: 'adults',
+  })
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const ERROR_KEYS = { courtId: 'court', date: 'date', time: 'time', total: 'total', filled: 'filled', amount: 'amount', format: 'total' }
+  // Changing a field clears its old error message.
+  const set = (key, value) => {
+    setForm((f) => ({ ...f, [key]: value }))
+    if (ERROR_KEYS[key]) setErrors((e) => ({ ...e, [ERROR_KEYS[key]]: undefined }))
+  }
+
+  const minDate = localDate(city.timezone)
+  const maxDate = localDate(city.timezone, 60)
+  const open = Number(form.total) - Number(form.filled)
+
+  // A new format resets the player count to that format's usual size.
+  function pickFormat(format) {
+    setForm((f) => ({ ...f, format, total: FORMATS[format], filled: Math.min(Number(f.filled) || 1, FORMATS[format] - 1) }))
+  }
+
+  function validate() {
+    const e = {}
+    const total = Number(form.total)
+    const filled = Number(form.filled)
+    if (!form.courtId) e.court = 'Pick a court.'
+    if (!form.date || form.date < minDate || form.date > maxDate) e.date = 'Pick a date from today up to 60 days ahead.'
+    if (!form.time) e.time = 'Pick a start time.'
+    if (!Number.isInteger(total) || total < FORMATS[form.format] || total > 30) e.total = `A ${form.format} game needs ${FORMATS[form.format]} to 30 players.`
+    if (!Number.isInteger(filled) || filled < 1 || filled >= total) e.filled = 'Count yourself, and leave at least one open spot.'
+    if (form.paid && !(Number(form.amount) >= 1)) e.amount = 'Enter the cost per player.'
+    return e
+  }
+
+  async function submit(ev) {
+    ev.preventDefault()
+    setFormError('')
+    const e = validate()
+    setErrors(e)
+    if (Object.keys(e).length) return
+    setBusy(true)
+    const { data: id, error } = await supabase.rpc('create_game', {
+      p_court_id: form.courtId,
+      p_local_date: form.date,
+      p_local_time: form.time,
+      p_format: form.format,
+      p_skill: form.skill,
+      p_spots_total: Number(form.total),
+      p_spots_filled: Number(form.filled),
+      p_is_free: !form.paid,
+      p_cost_amount: form.paid ? Math.round(Number(form.amount)) : null,
+      p_age_rule: form.age,
+    })
+    if (error) {
+      setFormError(friendlyGameError(error))
+      setBusy(false)
+      return
+    }
+    await data.reload()
+    navigate(`/games/${id}?posted=1`, { replace: true })
+  }
+
+  return (
+    <div className="page page-narrow">
+      <h1 className="page-title">Create a game</h1>
+      <form className="card form" onSubmit={submit} noValidate>
+        <div className="field-row stack-phone">
+          <Field label="City">
+            {(p) => (
+              <select
+                {...p}
+                value={cityId}
+                onChange={(e) => {
+                  setCityId(e.target.value)
+                  set('courtId', '')
+                }}
+              >
+                {data.cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Court" error={errors.court}>
+            {(p) => (
+              <select {...p} value={form.courtId} onChange={(e) => set('courtId', e.target.value)}>
+                <option value="">Choose a court</option>
+                {courts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}, {c.area}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+
+        <div className="field-row">
+          <Field label="Date" error={errors.date}>
+            {(p) => <input {...p} type="date" min={minDate} max={maxDate} value={form.date} onChange={(e) => set('date', e.target.value)} />}
+          </Field>
+          <Field label="Start time" error={errors.time}>
+            {(p) => <input {...p} type="time" step={900} value={form.time} onChange={(e) => set('time', e.target.value)} />}
+          </Field>
+        </div>
+        <p className="field-help" style={{ marginTop: -6 }}>
+          Local time in {city.name}.
+        </p>
+
+        <div className="filter-group" role="group" aria-label="Format">
+          <span className="label">Format</span>
+          <div className="chip-row">
+            {Object.keys(FORMATS).map((f) => (
+              <Chip key={f} on={form.format === f} onClick={() => pickFormat(f)}>
+                {f}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <div className="filter-group" role="group" aria-label="Skill level">
+          <span className="label">Skill level</span>
+          <div className="chip-row">
+            {SKILLS.map((s) => (
+              <Chip key={s} on={form.skill === s} onClick={() => set('skill', s)}>
+                {s}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <div className="field-row stack-phone">
+          <Field label="Total players" help="Include subs if you want them." error={errors.total}>
+            {(p) => <input {...p} type="number" inputMode="numeric" min={FORMATS[form.format]} max={30} value={form.total} onChange={(e) => set('total', e.target.value)} />}
+          </Field>
+          <Field label="Players you already have" help="Including you." error={errors.filled}>
+            {(p) => <input {...p} type="number" inputMode="numeric" min={1} max={29} value={form.filled} onChange={(e) => set('filled', e.target.value)} />}
+          </Field>
+        </div>
+        {open > 0 && (
+          <p className="muted" style={{ marginTop: -6 }}>
+            {open} open {open === 1 ? 'spot' : 'spots'} will show on CourtLink.
+          </p>
+        )}
+
+        <div className="filter-group" role="group" aria-label="Cost">
+          <span className="label">Cost</span>
+          <div className="chip-row">
+            <Chip on={!form.paid} onClick={() => set('paid', false)}>
+              Free
+            </Chip>
+            <Chip on={form.paid} onClick={() => set('paid', true)}>
+              Paid
+            </Chip>
+          </div>
+        </div>
+        {form.paid && (
+          <>
+            <Field label={`Cost per player (${city.currency})`} error={errors.amount}>
+              {(p) => <input {...p} type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />}
+            </Field>
+            <p className="note-dashed">CourtLink doesn't handle payments. Collect money at the court, and never ask players to pay a stranger in advance.</p>
+          </>
+        )}
+
+        <div className="filter-group" role="group" aria-label="Who can join">
+          <span className="label">Who can join</span>
+          <div className="chip-row">
+            <Chip on={form.age === 'adults'} onClick={() => set('age', 'adults')}>
+              Adults only
+            </Chip>
+            <Chip on={form.age === '13plus'} onClick={() => set('age', '13plus')}>
+              Open to 13 and over
+            </Chip>
+          </div>
+          {form.age === '13plus' && (
+            <p className="field-help">Players aged 13 to 17 can see and request this game. Their parent or guardian can see their requests and messages.</p>
+          )}
+        </div>
+
+        <FormError>{formError}</FormError>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? 'Publishing…' : 'Publish game'}
+        </button>
+      </form>
+    </div>
+  )
+}

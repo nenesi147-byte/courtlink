@@ -17,6 +17,7 @@ import Profile from './pages/Profile.jsx'
 import EditProfile from './pages/EditProfile.jsx'
 import PlayerPage from './pages/PlayerPage.jsx'
 import Rules from './pages/Rules.jsx'
+import CreateGame from './pages/CreateGame.jsx'
 
 export default function App() {
   return (
@@ -37,10 +38,7 @@ export default function App() {
             <Route path="profile/edit" element={<EditProfile />} />
             <Route path="players/:id" element={<PlayerPage />} />
             <Route path="rules" element={<Rules />} />
-            <Route
-              path="create"
-              element={<ComingSoon title="Create a game" milestone={4} items={['Pick a court, date, time, format and skill level', 'Set open spots, cost and who can join', 'Publish it so players can find it']} />}
-            />
+            <Route path="create" element={<CreateGame />} />
             <Route
               path="inbox"
               element={<ComingSoon title="Inbox" milestone={5} items={['Private chats, each tied to one game or court', 'Accept or decline join requests in the chat', 'Block and report from any chat']} />}

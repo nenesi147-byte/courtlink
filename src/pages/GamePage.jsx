@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
 import { useData } from '../lib/data.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import BackButton from '../components/BackButton.jsx'
@@ -27,9 +28,14 @@ function initials(name) {
 function GameReady() {
   const { id } = useParams()
   const location = useLocation()
-  const { gameById, courtById, cityById, isUpcoming } = useData()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { gameById, courtById, cityById, isUpcoming, reload } = useData()
   const auth = useAuth()
   const [note, setNote] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [cancelError, setCancelError] = useState('')
+  const [busy, setBusy] = useState(false)
   const game = gameById(id)
   const court = game ? courtById(game.court) : null
   useTitle(game && court ? `${game.format} at ${court.name}` : 'Game not found')
@@ -50,8 +56,46 @@ function GameReady() {
     ['Court type', court.type],
   ]
 
+  const mine = Boolean(auth.user && game.organizer?.id === auth.user.id)
+
+  async function cancelGame() {
+    setBusy(true)
+    setCancelError('')
+    const { error } = await supabase.from('games').update({ status: 'cancelled' }).eq('id', game.id)
+    if (error) {
+      setCancelError("We couldn't cancel the game. Try again.")
+      setBusy(false)
+      return
+    }
+    await reload()
+    navigate('/profile?cancelled=1', { replace: true })
+  }
+
   let action
-  if (started) action = <p className="muted">This game has already started.</p>
+  if (mine)
+    action = (
+      <div className="card organizer-card">
+        <span className="label">You're organizing this game</span>
+        <p className="muted">Join requests and chats with players come in the next step.</p>
+        {!confirming ? (
+          <button type="button" className="btn btn-secondary" onClick={() => setConfirming(true)} disabled={started}>
+            Cancel game
+          </button>
+        ) : (
+          <div className="confirm-row" role="group" aria-label="Confirm cancelling">
+            <p>Cancel this game? It will disappear from CourtLink. This can't be undone.</p>
+            <button type="button" className="btn btn-danger" onClick={cancelGame} disabled={busy}>
+              {busy ? 'Cancelling…' : 'Yes, cancel game'}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setConfirming(false)} disabled={busy}>
+              Keep it
+            </button>
+          </div>
+        )}
+        {cancelError && <p className="form-error">{cancelError}</p>}
+      </div>
+    )
+  else if (started) action = <p className="muted">This game has already started.</p>
   else if (!auth.user)
     action = (
       <>
@@ -86,6 +130,11 @@ function GameReady() {
   return (
     <div className="page">
       <BackButton />
+      {params.get('posted') === '1' && mine && (
+        <p className="note-warm" role="status">
+          Your game is live. Players in {city?.name} can find it on Explore now.
+        </p>
+      )}
       <div className="hero">
         <span className="hero-kicker">
           {game.day}, {game.time}
