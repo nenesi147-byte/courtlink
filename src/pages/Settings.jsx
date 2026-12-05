@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import { CONTACT_EMAIL } from '../lib/site.js'
 
 const MIN_PASSWORD = 8
 
@@ -79,9 +80,12 @@ export default function Settings() {
       {auth.user && <BlockedPlayers />}
       {auth.user && <DeleteAccount />}
 
-      <Link to="/rules" className="btn-text" style={{ alignSelf: 'flex-start', padding: 0 }}>
-        Community rules
-      </Link>
+      <nav className="about-links" aria-label="About CourtLink">
+        <Link to="/rules">Community rules</Link>
+        <Link to="/terms">Terms of use</Link>
+        <Link to="/privacy">Privacy notice</Link>
+        <a href={`mailto:${CONTACT_EMAIL}`}>Contact: {CONTACT_EMAIL}</a>
+      </nav>
     </div>
   )
 }

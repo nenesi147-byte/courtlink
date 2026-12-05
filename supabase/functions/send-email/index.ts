@@ -10,6 +10,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const SITE = 'https://courtlink-e49.pages.dev'
+const CONTACT_EMAIL = 'courtlink.help@gmail.com' // keep in step with src/lib/site.js
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
@@ -52,6 +53,7 @@ function parentApproval(teen: string, link: string, expires: string) {
     '',
     `The link works until ${expires}. If you decline, the account is deleted.`,
     `If you don't know ${teen}, you can ignore this email. The account stays locked.`,
+    `Questions? Reply to this email or write to ${CONTACT_EMAIL}.`,
     '',
     'CourtLink',
     SITE,
@@ -64,7 +66,7 @@ function parentApproval(teen: string, link: string, expires: string) {
 <p style="margin:0 0 12px"><strong>${esc(teen)}</strong> signed up for CourtLink and gave this email address as their parent or guardian.</p>
 <p style="margin:0 0 12px">CourtLink is a free website for finding basketball courts and pickup games. Players under 18 need a parent or guardian to approve their account before they can ask to join games.</p>
 <p style="margin:20px 0"><a href="${esc(link)}" style="background:#ff6b00;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review and approve</a></p>
-<p style="margin:0 0 12px;font-size:14px;color:#5f5b55">The link works until ${esc(expires)}. If you decline, the account is deleted. If you don't know ${esc(teen)}, you can ignore this email and the account stays locked.</p>
+<p style="margin:0 0 12px;font-size:14px;color:#5f5b55">The link works until ${esc(expires)}. If you decline, the account is deleted. If you don't know ${esc(teen)}, you can ignore this email and the account stays locked. Questions? Reply to this email or write to ${CONTACT_EMAIL}.</p>
 <p style="margin:0;font-size:12px;color:#5f5b55;word-break:break-all">If the button doesn't work, copy this address into your browser: ${esc(link)}</p>
 </div></div></body></html>`
   return { subject, text, html }
@@ -138,6 +140,7 @@ Deno.serve(async (req) => {
     headers: { 'api-key': apiKey.trim(), 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       sender: { name: 'CourtLink', email: sender.trim() },
+      replyTo: { name: 'CourtLink', email: CONTACT_EMAIL },
       to: [{ email: to }],
       subject: mail.subject,
       textContent: mail.text,

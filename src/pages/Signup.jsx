@@ -150,7 +150,8 @@ export default function Signup() {
         <label className="check">
           <input type="checkbox" checked={form.terms} onChange={set('terms')} />
           <span>
-            I agree to CourtLink's <Link to="/rules">community rules</Link>.
+            I agree to CourtLink's <Link to="/terms">terms of use</Link> and <Link to="/rules">community rules</Link>, and I've read the{' '}
+            <Link to="/privacy">privacy notice</Link>.
           </span>
         </label>
         {errors.terms && <span className="field-error">{errors.terms}</span>}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import { CONTACT_EMAIL } from '../lib/site.js'
 
 // The page a parent or guardian opens from the approval email.
 // The link's secret sits after "#", so it never reaches any server log; it's cleared from the address once read.
@@ -155,6 +156,10 @@ export default function ParentApproval() {
       </div>
       <p className="muted" style={{ fontSize: 14 }}>
         If you don't know {name}, you can close this page. The account stays locked, and the link stops working after it expires.
+      </p>
+      <p className="muted" style={{ fontSize: 14 }}>
+        Read the full <Link to="/privacy">privacy notice</Link> and <Link to="/terms">terms of use</Link>. Questions, or want the account
+        deleted later? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     </div>
   )

@@ -1872,3 +1872,40 @@ input[type='file']:focus-visible + .file-button,
     height: min(640px, 86dvh);
   }
 }
+
+/* ---------- Terms and privacy ---------- */
+
+.prose {
+  color: var(--tx2);
+  line-height: 1.6;
+}
+.prose h2 {
+  margin: 22px 0 8px;
+  font-size: 18px;
+  color: var(--tx);
+}
+.prose h2:first-child,
+.prose p:first-child {
+  margin-top: 0;
+}
+.prose p {
+  margin: 0 0 10px;
+}
+.prose ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prose strong {
+  color: var(--tx);
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}

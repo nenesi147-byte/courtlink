@@ -1,0 +1,73 @@
+# Privacy notice
+
+Last updated 5 December 2026
+
+This notice explains what CourtLink keeps about you, who can see it, which services help run CourtLink, and how to delete your information.
+
+## What CourtLink keeps
+
+- **Your account:** your email address, your password (stored scrambled, so nobody can read it, including us), your display name and your date of birth.
+- **For players under 18:** a parent or guardian's email address, and whether they approved the account.
+- **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
+- **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
+- **What you do on CourtLink:** games you post, requests to join games, chats and messages, courts you add (their location, details, an optional photo and an optional contact email), players you block, and your notification settings.
+- **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
+- **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure.
+
+Some things are saved only in your browser, not by CourtLink: your login, light or dark mode, and the last place you searched.
+
+## What CourtLink doesn't do
+
+- CourtLink never needs your live location and never tracks where you are. If you tap "use my location" while standing at a court you're adding, it's used only to place that court on the map.
+- Photos you upload have their hidden details, such as where they were taken, removed before they leave your device.
+- CourtLink has no ads, doesn't track you for advertising, and doesn't sell your information.
+
+## Who can see what
+
+- **Anyone, even without an account:** adult players' display names and profiles, games, and courts.
+- **Players under 18:** their profile isn't public. An organizer sees a teen's first name only when that teen asks to join their game.
+- **Signed in adults:** a court's contact email, if the person who added it gave one.
+- **The two people in a chat:** that chat's messages.
+- **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
+
+## Services that help run CourtLink
+
+These services handle information so CourtLink can work:
+
+- **Supabase** stores the database and accounts, on servers in London, UK.
+- **Cloudflare** hosts the website.
+- **Brevo** sends CourtLink's emails: confirmations, password resets and parent approvals.
+- **OpenFreeMap** provides the map images. Your browser loads them directly, so OpenFreeMap receives your IP address.
+- **Your browser's notification service**, such as Google, Apple or Mozilla, delivers notifications if you turn them on.
+- **Google** is asked for a location when someone pastes a Google Maps link while adding a court. Directions links open Google Maps.
+- **WhatsApp** receives a game's link only if you choose to share it there.
+
+## Teens and parents
+
+- Nobody under 13 can sign up.
+- For players aged 13 to 17, CourtLink emails the parent or guardian a link that explains CourtLink and what it keeps. The account stays locked until they approve. If they decline, the account and its information are deleted. The link expires after 7 days, and only a scrambled copy of it is stored.
+- A parent or guardian can ask CourtLink to delete a teen's account at any time by emailing {{email}}.
+
+## How long CourtLink keeps information
+
+Your information stays while you have an account. When you delete your account in Settings:
+
+- your profile, private details, join requests, chats and messages are deleted straight away;
+- upcoming games you organize are cancelled, and past games show "Former player" instead of your name;
+- courts you added stay listed without your name, because other players rely on them. Email us if you want one removed.
+
+## Your choices
+
+- Change your profile and home place in Edit profile.
+- Turn notifications on or off in Settings.
+- Block a player from their profile or a chat.
+- Delete your account in Settings.
+- For a copy of your information, a correction, or any other privacy question, email {{email}}.
+
+## Changes to this notice
+
+When this notice changes in a way that matters, CourtLink will show a notice on the site before the change applies.
+
+## Contact
+
+Privacy questions: {{email}}

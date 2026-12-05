@@ -19,6 +19,7 @@ import Profile from './pages/Profile.jsx'
 import EditProfile from './pages/EditProfile.jsx'
 import PlayerPage from './pages/PlayerPage.jsx'
 import Rules from './pages/Rules.jsx'
+import Legal from './pages/Legal.jsx'
 import CreateGame from './pages/CreateGame.jsx'
 import Inbox from './pages/Inbox.jsx'
 import Chat from './pages/Chat.jsx'
@@ -53,6 +54,8 @@ export default function App() {
             <Route path="profile/edit" element={<EditProfile />} />
             <Route path="players/:id" element={<PlayerPage />} />
             <Route path="rules" element={<Rules />} />
+            <Route path="terms" element={<Legal page="terms" />} />
+            <Route path="privacy" element={<Legal page="privacy" />} />
             <Route path="create" element={<CreateGame />} />
             <Route path="inbox" element={<Inbox />} />
             <Route path="inbox/:id" element={<Chat />} />
