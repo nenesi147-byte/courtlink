@@ -2611,3 +2611,68 @@ input[type='file']:focus-visible + .file-button,
   outline: 3px solid var(--orange);
   outline-offset: -3px;
 }
+
+/* ---------- Adding CourtLink to the home screen ---------- */
+
+button.menu-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.install-tip {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 12px;
+}
+
+.install-tip svg {
+  flex-shrink: 0;
+}
+
+.install-tip-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.install-tip-text .muted {
+  font-size: 13px;
+}
+
+.install-tip-close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mu);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.install-tip-close:hover {
+  background: var(--sf2);
+}
+
+.install-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.install-steps-glyph {
+  vertical-align: -3px;
+}

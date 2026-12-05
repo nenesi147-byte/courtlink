@@ -12,8 +12,8 @@ export default function StorageNotice() {
   return (
     <section className="storage-notice" aria-label="What CourtLink saves in your browser">
       <p>
-        CourtLink saves your login in this browser so you stay signed in. If you allow it, it also remembers light or dark mode and the
-        last place you searched. No ads or tracking. <Link to="/privacy">Privacy notice</Link>
+        CourtLink saves your login in this browser so you stay signed in. If you allow it, it also remembers light or dark mode, the
+        last place you searched, and whether you closed the home screen tip. No ads or tracking. <Link to="/privacy">Privacy notice</Link>
       </p>
       <div className="storage-notice-actions">
         <button type="button" className="btn btn-primary" onClick={() => setStorageChoice('all')}>

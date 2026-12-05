@@ -121,8 +121,8 @@ function BrowserStorage() {
       </div>
       <p className="muted" style={{ fontSize: 13, margin: 0 }}>
         {choice === 'all'
-          ? 'CourtLink remembers your login, light or dark mode, and the last place you searched.'
-          : 'CourtLink remembers only your login. Light or dark mode and your last search reset on each visit.'}
+          ? 'CourtLink remembers your login, light or dark mode, the last place you searched, and whether you closed the home screen tip.'
+          : 'CourtLink remembers only your login. Light or dark mode and your last search reset on each visit, and the home screen tip stays hidden.'}
       </p>
     </section>
   )

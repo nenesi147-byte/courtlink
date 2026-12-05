@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { PUSH_ERRORS, permission, pushSupport, thisDeviceSubscription, turnOff, turnOn } from '../lib/push.js'
 import { Switch } from './Controls.jsx'
+import { InstallSteps } from './Install.jsx'
 
 const DEFAULTS = { messages: true, requests: true, answers: true, cancellations: true, reminders: true }
 
@@ -16,6 +17,7 @@ export default function NotificationSettings() {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [blocked, setBlocked] = useState(permission() === 'denied')
+  const [showSteps, setShowSteps] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -79,11 +81,16 @@ export default function NotificationSettings() {
       </h2>
 
       {support === 'ios-home-screen' && (
-        <p className="note-warm">
-          On iPhone and iPad, notifications only work once CourtLink is on your Home Screen. In Safari, tap the Share button, then Add to Home Screen.
-          Open CourtLink from the new icon and come back here.
-        </p>
+        <div className="note-warm" style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+          <p style={{ margin: 0 }}>
+            On iPhone and iPad, notifications only work once CourtLink is on your Home Screen. Add it, open CourtLink from the new icon, and come back here.
+          </p>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setShowSteps(true)}>
+            Show me how
+          </button>
+        </div>
       )}
+      {showSteps && <InstallSteps platform="ios" onClose={() => setShowSteps(false)} />}
       {support === 'unsupported' && <p className="note-dashed">This browser can't show notifications. Try Chrome, Edge, Firefox or Safari.</p>}
 
       {support === 'ok' && (

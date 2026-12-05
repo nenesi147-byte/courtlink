@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111111" />
+    <title>You're offline · CourtLink</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f4f0;
+        --sf: #ffffff;
+        --tx: #111111;
+        --mu: #5f5b55;
+        --ln: #e2ded7;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e0e0e;
+          --sf: #1a1a1a;
+          --tx: #f4f2ee;
+          --mu: #a9a49c;
+          --ln: #2e2e2e;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--tx);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 380px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 28px 22px;
+        border: 1px solid var(--ln);
+        border-radius: 18px;
+        background: var(--sf);
+        text-align: center;
+      }
+      h1 {
+        margin: 6px 0 0;
+        font-size: 22px;
+      }
+      p {
+        margin: 0;
+        color: var(--mu);
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 8px;
+        min-height: 46px;
+        width: 100%;
+        border: 0;
+        border-radius: 12px;
+        background: #ff6b00;
+        color: #111111;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #ff6b00;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg width="44" height="44" viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="14" cy="14" r="12.5" fill="#FF6B00" stroke="#111111" stroke-width="2" />
+        <path d="M14 1.5V26.5M1.5 14H26.5M5 5.5C9 9 9 19 5 22.5M23 5.5C19 9 19 19 23 22.5" stroke="#111111" stroke-width="1.8" fill="none" />
+      </svg>
+      <h1>You're offline</h1>
+      <p>CourtLink needs an internet connection. Check your data or Wi‑Fi, then try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // Come back by itself as soon as the connection does.
+      window.addEventListener('online', function () {
+        location.reload()
+      })
+    </script>
+  </body>
+</html>

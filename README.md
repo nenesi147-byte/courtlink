@@ -52,6 +52,8 @@ Live site: https://courtlink-e49.pages.dev
 - When an account is deleted, games it organized show "Former player" instead of its name
 - Phone and desktop layouts. Light or dark is set in Settings under Appearance: Match my device (the default, which follows the phone or computer and changes when it does), Light or Dark
 - Getting around: on phones the top bar is just the logo (and Log in when logged out); the Profile tab is the hub, with bars for Edit profile, Settings and, for admins, Admin review. Computers have an account menu in the top bar with the same places and Log out. Log out itself lives in Settings and the desktop menu
+- Add to Home Screen: Profile has an Add to Home Screen bar (Install CourtLink on computers) until CourtLink is installed. Where the browser offers it (Chrome and Edge on Android and computers), it's one tap; on iPhone, and on Android before the browser offers it, a sheet shows the steps. Logged-in players also get a one-time suggestion on Explore, but only when the browser may remember that it was closed. Computers get Install CourtLink in the account menu when the browser allows it. Code: `src/lib/install.js`, `src/components/Install.jsx`
+- Offline page: the background helper (`public/sw.js`) now starts on every visit. Pages always come from the network first (with navigation preload, so they aren't slowed down); only when that fails does it show `public/offline.html`, which reloads by itself when the connection returns. Browsers also need this helper before they'll offer one-tap Install
 
 ## What comes next
 

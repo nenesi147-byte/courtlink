@@ -31,7 +31,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 
 ## Saved in your browser
 
-CourtLink saves your login in your browser so you stay signed in. This is needed for the site to work. When you first visit, a notice asks whether CourtLink may also remember light or dark mode and the last place you searched. Choose "Login only" and nothing else is saved. You can change this in Settings under "Saved in this browser". CourtLink uses no advertising or tracking cookies.
+CourtLink saves your login in your browser so you stay signed in. This is needed for the site to work. When you first visit, a notice asks whether CourtLink may also remember light or dark mode, the last place you searched, and whether you closed the tip about adding CourtLink to your home screen. Choose "Login only" and nothing else is saved. CourtLink also keeps a small "You're offline" page in your browser, so it can show it when there's no connection; it holds nothing about you. You can change this in Settings under "Saved in this browser". CourtLink uses no advertising or tracking cookies.
 
 ## What CourtLink doesn't do
 

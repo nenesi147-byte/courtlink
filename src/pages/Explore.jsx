@@ -8,6 +8,7 @@ import { useSearch } from '../lib/search.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
 import SearchArea from '../components/SearchArea.jsx'
+import { InstallTip } from '../components/Install.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
 import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { Sheet } from '../components/Controls.jsx'
@@ -95,6 +96,7 @@ function ExploreReady() {
       </aside>
 
       <section className="explore-list" aria-label="Results">
+        <InstallTip />
         <SearchArea />
         <div className="segmented" role="group" aria-label="Show">
           <button type="button" aria-pressed={onGames} onClick={() => search.setTab('games')}>

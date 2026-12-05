@@ -9,7 +9,8 @@ import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
 import MenuList from '../components/MenuList.jsx'
-import { EditIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
+import { EditIcon, PhoneIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
+import { useInstallAction } from '../components/Install.jsx'
 
 const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in", declined: 'Declined' }
 
@@ -17,6 +18,8 @@ const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in
 export default function Profile() {
   useTitle('Your profile')
   const auth = useAuth()
+  const install = useInstallAction()
+  const installBar = install.available && { onClick: install.run, label: install.label, icon: PhoneIcon, hint: install.hint }
   const { games, courts, ready, gameById, upcomingGamesAt } = useData()
   const home = usePlace(auth.privateProfile?.home_region, auth.privateProfile?.home_city)
   const [params] = useSearchParams()
@@ -50,7 +53,8 @@ export default function Profile() {
             Create a free account
           </Link>
         </div>
-        <MenuList label="More" items={[{ to: '/settings', label: 'Settings', icon: SettingsIcon, hint: 'Light or dark, what this browser saves, and our rules' }]} />
+        <MenuList label="More" items={[{ to: '/settings', label: 'Settings', icon: SettingsIcon, hint: 'Light or dark, what this browser saves, and our rules' }, installBar]} />
+        {install.sheet}
       </div>
     )
   }
@@ -88,8 +92,10 @@ export default function Profile() {
           { to: '/profile/edit', label: 'Edit profile', icon: EditIcon, hint: 'Name, positions, bio and home area' },
           { to: '/settings', label: 'Settings', icon: SettingsIcon, hint: 'Notifications, light or dark, password and privacy' },
           auth.isAdmin && { to: '/admin/reports', label: 'Admin review', icon: ShieldIcon, hint: 'Reports, pioneer claims, numbers and errors' },
+          installBar,
         ]}
       />
+      {install.sheet}
 
       <div className="card private-card">
         <span className="label">Only you can see this</span>

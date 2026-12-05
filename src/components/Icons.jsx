@@ -124,3 +124,18 @@ export const LogOutIcon = (p) => (
     <path d="M15 16l4-4-4-4M19 12H9" />
   </svg>
 )
+
+export const PhoneIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+    <path d="M11 18.5h2" />
+  </svg>
+)
+
+// The iPhone Share button: a box with an arrow pointing up out of it.
+export const ShareIcon = (p) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...base} {...p}>
+    <path d="M12 3v12M8 7l4-4 4 4" />
+    <path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" />
+  </svg>
+)

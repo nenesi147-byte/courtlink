@@ -1,8 +1,46 @@
-// CourtLink's background helper. Its only job is showing notifications and opening
-// the right page when one is tapped. It doesn't store or cache anything.
+// CourtLink's background helper. It shows notifications and opens the right page when one is tapped.
+// It also keeps one small page to show when CourtLink is opened without a connection, instead of the
+// browser's error screen. It doesn't store anything else, and pages always come from the network first.
 
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+const OFFLINE_CACHE = 'courtlink-offline-v1'
+const OFFLINE_URL = '/offline.html'
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(OFFLINE_CACHE)
+      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: 'reload' })))
+      .then(() => self.skipWaiting())
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys()
+      await Promise.all(names.filter((n) => n.startsWith('courtlink-') && n !== OFFLINE_CACHE).map((n) => caches.delete(n)))
+      // Start loading the page while this helper wakes up, so pages aren't slowed down by it.
+      if (self.registration.navigationPreload) await self.registration.navigationPreload.enable()
+      await self.clients.claim()
+    })()
+  )
+})
+
+// Only whole-page loads pass through here. Everything else goes straight to the network.
+self.addEventListener('fetch', (event) => {
+  if (event.request.mode !== 'navigate') return
+  event.respondWith(
+    (async () => {
+      try {
+        const preloaded = await event.preloadResponse
+        if (preloaded) return preloaded
+        return await fetch(event.request)
+      } catch {
+        return (await caches.match(OFFLINE_URL)) || Response.error()
+      }
+    })()
+  )
+})
 
 self.addEventListener('push', (event) => {
   let data = {}

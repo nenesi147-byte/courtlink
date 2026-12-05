@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { initialsOf } from './ProfileCard.jsx'
-import { EditIcon, LogOutIcon, PersonIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
+import { EditIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
+import { promptInstall, useInstall } from '../lib/install.js'
 
 // Desktop only: the button in the top bar that opens your profile, settings and log out.
 // Phones use the Profile tab in the bottom bar instead.
 export default function AccountMenu() {
   const auth = useAuth()
+  const install = useInstall()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
@@ -89,6 +91,19 @@ export default function AccountMenu() {
                 <ShieldIcon />
                 Admin review
               </Link>
+            )}
+            {install.canPrompt && (
+              <button
+                type="button"
+                className="account-menu-item"
+                onClick={() => {
+                  setOpen(false)
+                  promptInstall()
+                }}
+              >
+                <PhoneIcon />
+                Install CourtLink
+              </button>
             )}
           </nav>
           <div className="account-menu-foot">

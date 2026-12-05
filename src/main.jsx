@@ -4,9 +4,11 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { logError, startErrorLog } from './lib/errorLog.js'
+import { startBackgroundHelper } from './lib/install.js'
 import './styles.css'
 
 startErrorLog()
+startBackgroundHelper()
 
 // Crashes inside the page are recorded too, including ones a safety net already caught (like the map's).
 const report = (error, info) => {
