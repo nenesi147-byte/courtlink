@@ -2,7 +2,11 @@
 
 Last updated 5 December 2026
 
-This notice explains what CourtLink keeps about you, who can see it, which services help run CourtLink, and how to delete your information.
+This notice explains what CourtLink keeps about you, why, who can see it, where it's processed, and how to delete it.
+
+## Who runs CourtLink
+
+{{operator}} runs CourtLink and decides how your information is used. Contact: {{email}}.
 
 ## What CourtLink keeps
 
@@ -14,7 +18,17 @@ This notice explains what CourtLink keeps about you, who can see it, which servi
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure.
 
-Some things are saved only in your browser, not by CourtLink: your login, light or dark mode, and the last place you searched.
+## Why CourtLink uses your information
+
+- **To run your account and the features you use** (to provide the service you signed up for): your account, profile, home place, games, requests, chats, courts you add and players you block.
+- **To apply the age rules and get a parent's approval for teens** (legal obligation, and the parent's consent): your date of birth and, for teens, the parent or guardian's email address.
+- **To send notifications** (your consent, which you can withdraw in Settings at any time).
+- **To keep CourtLink safe and secure** (legitimate interests): technical logs, blocks and reports.
+- **To remember your settings in your browser** (your consent in the storage notice).
+
+## Saved in your browser
+
+CourtLink saves your login in your browser so you stay signed in. This is needed for the site to work. When you first visit, a notice asks whether CourtLink may also remember light or dark mode and the last place you searched. Choose "Login only" and nothing else is saved. You can change this in Settings under "Saved in this browser". CourtLink uses no advertising or tracking cookies.
 
 ## What CourtLink doesn't do
 
@@ -42,6 +56,10 @@ These services handle information so CourtLink can work:
 - **Google** is asked for a location when someone pastes a Google Maps link while adding a court. Directions links open Google Maps.
 - **WhatsApp** receives a game's link only if you choose to share it there.
 
+## Where your information is processed
+
+Your information is processed outside Nigeria. Supabase stores it on servers in London, UK. Brevo is based in the European Union. Cloudflare, Google, Apple and Mozilla are based in the United States and may process information in other countries where they operate.
+
 ## Teens and parents
 
 - Nobody under 13 can sign up.
@@ -66,7 +84,7 @@ Your information stays while you have an account. When you delete your account i
 
 ## Changes to this notice
 
-When this notice changes in a way that matters, CourtLink will show a notice on the site before the change applies.
+When this notice changes in a way that matters, CourtLink will show you the new version and ask you to agree before you keep using your account.
 
 ## Contact
 

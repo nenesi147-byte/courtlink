@@ -4,6 +4,8 @@ import { useTheme } from '../lib/theme.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useInbox } from '../lib/inbox.jsx'
 import { initialsOf } from './ProfileCard.jsx'
+import StorageNotice from './StorageNotice.jsx'
+import TermsGate from './TermsGate.jsx'
 import { ChatIcon, Logo, MoonIcon, PersonIcon, PinIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from './Icons.jsx'
 
 const DESKTOP_LINKS = [
@@ -79,6 +81,9 @@ export default function Layout() {
       <main className="main">
         <Outlet />
       </main>
+
+      <StorageNotice />
+      <TermsGate />
 
       <nav className="bottomnav" aria-label="Main">
         {PHONE_LINKS.map(({ to, label, icon: Icon, end }) => (

@@ -3,6 +3,7 @@ import { DEFAULT_COURT_FILTERS, DEFAULT_GAME_FILTERS } from './filters.js'
 import { useData } from './data.jsx'
 import { useAuth } from './auth.jsx'
 import { guessCountry } from './timezoneCountries.js'
+import { onStorageChoice, rememberItem } from './storage.js'
 
 // The search area and filters are shared by Explore, the Map and Create a game,
 // so choosing a place on one keeps it on the others.
@@ -35,12 +36,11 @@ export function SearchProvider({ children }) {
 
   useEffect(() => {
     if (!place.saved) return
-    try {
-      const { country, region, city, areas } = place
-      localStorage.setItem(KEY, JSON.stringify({ country, region, city, areas }))
-    } catch (e) {
-      // Fine to skip.
-    }
+    // Remembered only if the person allowed it in the storage notice.
+    const { country, region, city, areas } = place
+    const save = () => rememberItem(KEY, JSON.stringify({ country, region, city, areas }))
+    save()
+    return onStorageChoice(save)
   }, [place])
 
   // Someone who hasn't picked a place yet starts in their private home place.

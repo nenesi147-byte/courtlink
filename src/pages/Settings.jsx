@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
@@ -9,6 +9,7 @@ import { useBlocks } from '../lib/blocks.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import { CONTACT_EMAIL } from '../lib/site.js'
+import { onStorageChoice, setStorageChoice, storageChoice } from '../lib/storage.js'
 
 const MIN_PASSWORD = 8
 
@@ -39,10 +40,9 @@ export default function Settings() {
             Dark
           </Chip>
         </div>
-        <p className="muted" style={{ fontSize: 13 }}>
-          Saved on this device.
-        </p>
       </section>
+
+      <BrowserStorage />
 
       <section className="card" style={{ gap: 10 }} aria-labelledby="account">
         <h2 id="account" className="settings-title">
@@ -87,6 +87,31 @@ export default function Settings() {
         <a href={`mailto:${CONTACT_EMAIL}`}>Contact: {CONTACT_EMAIL}</a>
       </nav>
     </div>
+  )
+}
+
+function BrowserStorage() {
+  const [choice, setChoice] = useState(storageChoice)
+  useEffect(() => onStorageChoice(setChoice), [])
+  return (
+    <section className="card" style={{ gap: 10 }} aria-labelledby="browser-storage">
+      <h2 id="browser-storage" className="settings-title">
+        Saved in this browser
+      </h2>
+      <div className="chip-row">
+        <Chip on={choice === 'all'} onClick={() => setStorageChoice('all')}>
+          Login and settings
+        </Chip>
+        <Chip on={choice === 'essential'} onClick={() => setStorageChoice('essential')}>
+          Login only
+        </Chip>
+      </div>
+      <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+        {choice === 'all'
+          ? 'CourtLink remembers your login, light or dark mode, and the last place you searched.'
+          : 'CourtLink remembers only your login. Light or dark mode and your last search reset on each visit.'}
+      </p>
+    </section>
   )
 }
 

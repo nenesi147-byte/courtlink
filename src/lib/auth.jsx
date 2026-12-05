@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { openedFromRecoveryLink, supabase } from './supabase.js'
+import { TERMS_VERSION } from './site.js'
 
 // Who is signed in, and their profile. The database enforces every rule;
 // this file only keeps the website in step with it.
@@ -87,7 +88,7 @@ export function AuthProvider({ children }) {
     }
     const [pub, priv] = await Promise.all([
       supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle(),
-      supabase.from('private_profiles').select('date_of_birth, home_region, home_city, home_area, parent_contact').eq('id', userId).maybeSingle(),
+      supabase.from('private_profiles').select('date_of_birth, home_region, home_city, home_area, parent_contact, terms_version').eq('id', userId).maybeSingle(),
     ])
     setProfile(pub.data ?? null)
     setPrivateProfile(priv.data ?? null)
@@ -125,6 +126,7 @@ export function AuthProvider({ children }) {
               home_city: homeCity || '',
               home_area: homeArea || '',
               terms_accepted: 'true',
+              terms_version: TERMS_VERSION,
             },
           },
         })
@@ -183,6 +185,13 @@ export function AuthProvider({ children }) {
       async saveProfile(changes) {
         const { error } = await supabase.from('profiles').update(changes).eq('id', userId)
         if (error) throw error
+      },
+
+      // Agrees to the current terms after they change.
+      async acceptTerms() {
+        const { error } = await supabase.rpc('accept_terms', { p_version: TERMS_VERSION })
+        if (error) throw new Error("That didn't save. Try again.")
+        await loadProfile()
       },
 
       async savePrivate(changes) {

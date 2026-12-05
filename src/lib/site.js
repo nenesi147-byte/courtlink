@@ -1,2 +1,9 @@
 // The public address for questions, privacy requests and parents. Change it here only.
 export const CONTACT_EMAIL = 'courtlink.support@gmail.com'
+
+// The person who runs CourtLink, named in the terms and privacy notice.
+export const OPERATOR_NAME = '__OPERATOR_NAME__'
+
+// The date of the current terms of use and privacy notice. Changing it asks every signed in
+// player to agree again before they carry on.
+export const TERMS_VERSION = '2026-12-05'
