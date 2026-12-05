@@ -12,9 +12,9 @@
   --tx: #111111;
   --tx2: #3f3b36;
   --mu: #5f5b55;
-  --lk: #b84300;
-  --wb: #ffe7d1;
-  --wt: #5a2600;
+  --lk: #b33d0f;
+  --wb: #fde4d8;
+  --wt: #5c2410;
   --ink: #111111;
   --on: #ffffff;
   --seg: #e9e6e0;
@@ -26,8 +26,8 @@
   --nav: #111111;
   --map: #efece6;
   --scrim: rgba(17, 17, 17, 0.55);
-  --orange: #ff6b00;
-  --orange-soft: #ff9a52;
+  --orange: #ee6730;
+  --orange-soft: #f6956f;
   color-scheme: light;
 }
 
@@ -41,9 +41,9 @@
   --tx: #f4f2ee;
   --tx2: #d6d2cb;
   --mu: #a9a49c;
-  --lk: #ff9a52;
-  --wb: #3a2210;
-  --wt: #ffd2ae;
+  --lk: #f6956f;
+  --wb: #3a1e12;
+  --wt: #fdd0bb;
   --ink: #f4f2ee;
   --on: #111111;
   --seg: #262626;
@@ -733,7 +733,7 @@ button.card:hover {
 }
 
 [data-theme='dark'] .maplibregl-ctrl-attrib a {
-  color: #ff9a52;
+  color: var(--orange-soft);
 }
 
 /* ---------- Sheet (pop up panel) ---------- */

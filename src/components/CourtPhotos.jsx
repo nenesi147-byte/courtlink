@@ -147,9 +147,9 @@ export default function CourtPhotos({ court }) {
       ) : (
         <div className="court-photo" role="img" aria-label={`No photo of ${court.name} yet`}>
           <svg width="100%" height="100%" viewBox="0 0 342 150" preserveAspectRatio="none" aria-hidden="true">
-            <rect x="16" y="16" width="310" height="118" rx="4" fill="none" stroke="#FF6B00" strokeWidth="2.5" />
-            <path d="M171 16 V134 M16 45 H66 V105 H16 M326 45 H276 V105 H326" fill="none" stroke="#FF6B00" strokeWidth="2.5" />
-            <circle cx="171" cy="75" r="22" fill="none" stroke="#FF6B00" strokeWidth="2.5" />
+            <rect x="16" y="16" width="310" height="118" rx="4" fill="none" stroke="#EE6730" strokeWidth="2.5" />
+            <path d="M171 16 V134 M16 45 H66 V105 H16 M326 45 H276 V105 H326" fill="none" stroke="#EE6730" strokeWidth="2.5" />
+            <circle cx="171" cy="75" r="22" fill="none" stroke="#EE6730" strokeWidth="2.5" />
           </svg>
           <span>No photo yet</span>
         </div>

@@ -66,7 +66,7 @@ export default function LocationPicker({ center, zoom, value, onChange, otherCou
       return
     }
     if (!pinRef.current) {
-      const pin = new Marker({ color: '#ff6b00', draggable: true }).setLngLat(value).addTo(map)
+      const pin = new Marker({ color: '#ee6730', draggable: true }).setLngLat(value).addTo(map)
       pin.getElement().setAttribute('aria-label', 'Court pin. Drag to move it.')
       pin.on('dragend', () => {
         const p = pin.getLngLat()

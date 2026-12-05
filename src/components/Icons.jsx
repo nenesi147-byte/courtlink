@@ -12,7 +12,7 @@ const base = {
 export function Logo({ size = 28 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-      <circle cx="14" cy="14" r="12.5" fill="#FF6B00" stroke="#111111" strokeWidth="2" />
+      <circle cx="14" cy="14" r="12.5" fill="#EE6730" stroke="#111111" strokeWidth="2" />
       <path d="M14 1.5V26.5M1.5 14H26.5M5 5.5C9 9 9 19 5 22.5M23 5.5C19 9 19 19 23 22.5" stroke="#111111" strokeWidth="1.8" fill="none" />
     </svg>
   )

@@ -66,7 +66,7 @@ function parentApproval(teen: string, link: string, expires: string) {
 <p style="margin:0 0 12px">Hello,</p>
 <p style="margin:0 0 12px"><strong>${esc(teen)}</strong> signed up for CourtLink and gave this email address as their parent or guardian.</p>
 <p style="margin:0 0 12px">CourtLink is a free website for finding basketball courts and pickup games. Players under 18 need a parent or guardian to approve their account before they can ask to join games.</p>
-<p style="margin:20px 0"><a href="${esc(link)}" style="background:#ff6b00;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review and approve</a></p>
+<p style="margin:20px 0"><a href="${esc(link)}" style="background:#ee6730;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review and approve</a></p>
 <p style="margin:0 0 12px;font-size:14px;color:#5f5b55">The link works until ${esc(expires)}. If you decline, the account is deleted. If you don't know ${esc(teen)}, you can ignore this email and the account stays locked. Questions? Reply to this email or write to ${CONTACT_EMAIL}.</p>
 <p style="margin:0;font-size:12px;color:#5f5b55;word-break:break-all">If the button doesn't work, copy this address into your browser: ${esc(link)}</p>
 </div></div></body></html>`
@@ -94,7 +94,7 @@ function reportAlert(kind: string, reason: string, open: number) {
 <div style="max-width:520px;margin:0 auto;padding:24px"><div style="background:#ffffff;border-radius:16px;padding:24px">
 <p style="margin:0 0 12px">Someone reported <strong>${esc(what)}</strong> for: ${esc(why)}.</p>
 <p style="margin:0 0 12px">Open reports: ${open}.</p>
-<p style="margin:20px 0 0"><a href="${link}" style="background:#ff6b00;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review reports</a></p>
+<p style="margin:20px 0 0"><a href="${link}" style="background:#ee6730;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review reports</a></p>
 </div></div></body></html>`
   return { subject, text, html }
 }
@@ -108,7 +108,7 @@ function claimAlert(open: number) {
 <div style="max-width:520px;margin:0 auto;padding:24px"><div style="background:#ffffff;border-radius:16px;padding:24px">
 <p style="margin:0 0 12px">Someone asked to become the pioneer of a court.</p>
 <p style="margin:0 0 12px">Claims waiting: ${open}.</p>
-<p style="margin:20px 0 0"><a href="${link}" style="background:#ff6b00;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review claims</a></p>
+<p style="margin:20px 0 0"><a href="${link}" style="background:#ee6730;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review claims</a></p>
 </div></div></body></html>`
   return { subject, text, html }
 }
