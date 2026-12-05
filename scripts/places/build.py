@@ -68,6 +68,14 @@ GROUP_NAMES = {
 }
 SUFFIXES = (' State', ' Prefecture')
 STATE_RENAMES = {'Free Hanseatic Bremen': 'Bremen'}
+# States that share a name with another in the same country (a city and the area around it).
+ID_RENAMES = {
+    'US-DC': 'District of Columbia', 'AR-C': 'Buenos Aires City', 'AR-B': 'Buenos Aires Province',
+    'HR-21': 'City of Zagreb', 'HR-01': 'Zagreb County', 'IE-TA': 'North Tipperary',
+    'IE-TA-south-tipperary': 'South Tipperary', 'PE-LIM': 'Lima Region', 'PE-LIM-lima-province': 'Lima Province',
+    'RU-ALT': 'Altai Krai', 'RU-MOS': 'Moscow Oblast', 'TW-CYQ': 'Chiayi County', 'TW-CYI': 'Chiayi City',
+    'TW-HSQ': 'Hsinchu County', 'TW-HSZ': 'Hsinchu City', 'UA-30': 'Kyiv City', 'UA-32': 'Kyiv Oblast',
+}
 
 
 def state_name(p):
@@ -165,7 +173,7 @@ def main():
         else:
             shown = GROUP_NAMES.get(key.strip(), key.strip())
         states.append({
-            'id': sid, 'country': cc, 'name': shown, 'geom': geom,
+            'id': sid, 'country': cc, 'name': ID_RENAMES.get(sid, shown), 'geom': geom,
             'center': center or [round(rp.x, 4), round(rp.y, 4)], 'bbox': geom_bounds(geom),
         })
 
