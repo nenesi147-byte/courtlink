@@ -1592,3 +1592,27 @@ input[type='file']:focus-visible + .file-button,
 .add-court-link {
   margin-top: 4px;
 }
+
+/* ---------- Share a game ---------- */
+
+.share-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--ln);
+  background: var(--sf);
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

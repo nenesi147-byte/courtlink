@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { gameLink, shareText } from '../lib/share.js'
+
+// Share a game with friends: the phone's own share sheet, WhatsApp, or a link to copy.
+// The link opens the game listing; joining still goes through the usual checks.
+export default function ShareGame({ game, court, city, prominent = false }) {
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const url = gameLink(game.id)
+  const text = shareText(game, court, city)
+  const canShareSheet = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  async function shareSheet() {
+    try {
+      await navigator.share({ title: `${game.format} at ${court.name}`, text, url })
+    } catch {
+      // Closing the share sheet isn't an error worth showing.
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      document.getElementById(`share-link-${game.id}`)?.select()
+    }
+  }
+
+  return (
+    <div className="share-box">
+      <button type="button" className={prominent ? 'btn btn-primary' : 'btn btn-secondary'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        Share this game
+      </button>
+      {open && (
+        <div className="share-panel" role="group" aria-label="Share this game">
+          <p className="field-help" style={{ margin: 0 }}>
+            Friends see this game's details. To join, they create a free account and ask the organizer, like anyone else.
+          </p>
+          <div className="share-actions">
+            {canShareSheet && (
+              <button type="button" className="btn btn-secondary btn-small" onClick={shareSheet}>
+                Share…
+              </button>
+            )}
+            <a className="btn btn-secondary btn-small" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noreferrer">
+              WhatsApp
+            </a>
+            <button type="button" className="btn btn-secondary btn-small" onClick={copy}>
+              {copied ? 'Link copied' : 'Copy link'}
+            </button>
+          </div>
+          <label htmlFor={`share-link-${game.id}`} className="visually-hidden">
+            Game link
+          </label>
+          <input id={`share-link-${game.id}`} className="text-input" readOnly value={url} onFocus={(e) => e.target.select()} />
+          {copied && (
+            <span className="visually-hidden" role="status">
+              Link copied
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -7,6 +7,7 @@ import { friendlyDbError, useInbox } from '../lib/inbox.jsx'
 import BackButton from '../components/BackButton.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
+import ShareGame from '../components/ShareGame.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
@@ -172,6 +173,7 @@ function GameReady() {
     action = (
       <div className="card organizer-card">
         <span className="label">You're organizing this game</span>
+        {!started && !full && <ShareGame game={game} court={court} city={city} prominent />}
         <h2 style={{ margin: 0, fontSize: 17 }}>Requests</h2>
         {requests === null && <p className="muted">Loading requests…</p>}
         {requests?.length === 0 && <p className="muted">No requests yet. When players ask to join, they show up here and in your Inbox.</p>}
@@ -406,6 +408,14 @@ function GameReady() {
       </Link>
 
       {action}
+
+      {!mine && !sample && !started && <ShareGame game={game} court={court} city={city} />}
+
+      {!auth.user && !sample && (
+        <p className="muted" style={{ fontSize: 13 }}>
+          CourtLink helps basketball players find courts and open games near them. It's free.
+        </p>
+      )}
 
       {!game.isFree && !sample && <p className="muted" style={{ fontSize: 13 }}>CourtLink doesn't handle money. Pay at the court, and never pay a stranger in advance.</p>}
     </div>
