@@ -15,7 +15,12 @@ export default function SearchArea({ showAreas = true }) {
         {cities.map((c) => (
           <Chip key={c.id} on={c.id === search.city} onClick={() => search.setCity(c.id)}>
             {c.name}
-            {c.isSample && <span className="chip-tag">sample</span>}
+            {c.isSample && (
+              <>
+                {' '}
+                <span className="chip-tag">sample</span>
+              </>
+            )}
           </Chip>
         ))}
       </div>

@@ -43,6 +43,7 @@ function ExploreReady() {
     [data.courts, upcomingCount, search.city, search.areas, search.courtFilters]
   )
   const cityCourts = useMemo(() => data.courts.filter((c) => c.city === search.city), [data.courts, search.city])
+  const cityHasGames = data.games.some((g) => courtById(g.court)?.city === search.city && data.isUpcoming(g))
   const faded = useCallback((court) => !inSearchArea(court, search.city, search.areas), [search.city, search.areas])
 
   const onGames = search.tab === 'games'
@@ -80,7 +81,17 @@ function ExploreReady() {
         </div>
 
         {onGames && games.map((game) => <GameCard key={game.id} game={game} />)}
-        {onGames && games.length === 0 && <p className="empty">No games match. Try another area or fewer filters.</p>}
+        {onGames && games.length === 0 && (
+          <div className="empty">
+            {cityHasGames ? (
+              'No games match. Try another area or fewer filters.'
+            ) : (
+              <>
+                No games in {city.name} yet. <Link to="/create">Post the first one</Link>
+              </>
+            )}
+          </div>
+        )}
 
         {!onGames && courts.map((court) => <CourtCard key={court.id} court={court} cityName={city.name} upcoming={upcomingCount(court.id)} />)}
         {!onGames && courts.length === 0 && <p className="empty">No courts match. Try another area or fewer filters.</p>}
