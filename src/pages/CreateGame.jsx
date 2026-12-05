@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
 import { supabase } from '../lib/supabase.js'
 import { Chip } from '../components/Controls.jsx'
+import PlacePicker from '../components/PlacePicker.jsx'
+import { inPlace } from '../lib/filters.js'
+import { addCourtLink } from '../lib/placeView.js'
 import { Field, FormError } from '../components/Form.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { useTitle } from '../lib/useTitle.js'
@@ -72,15 +75,23 @@ function CreateForm() {
   const search = useSearch()
   const [params] = useSearchParams()
   const pickedCourt = data.courtById(params.get('court') || '')
-  const startCity =
-    data.realCities.find((c) => c.id === pickedCourt?.city) || data.realCities.find((c) => c.id === search.city) || data.realCities[0]
-  const [cityId, setCityId] = useState(startCity?.id)
-  const city = data.cityById(cityId)
-  const courts = useMemo(() => data.courts.filter((c) => c.city === cityId), [data.courts, cityId])
+  const [place, setPlace] = useState(() =>
+    pickedCourt
+      ? { country: pickedCourt.country, region: pickedCourt.region, city: pickedCourt.city || '' }
+      : { country: search.country, region: search.region, city: search.city }
+  )
+  // The search place may still be settling when this page opens; follow it until a place is set.
+  useEffect(() => {
+    if (!place.country && search.country) setPlace({ country: search.country, region: search.region, city: search.city })
+  }, [place.country, search.country, search.region, search.city])
+  const courts = useMemo(
+    () => data.courts.filter((c) => inPlace(c, place)).sort((a, b) => a.name.localeCompare(b.name)),
+    [data.courts, place]
+  )
 
   const [form, setForm] = useState({
-    courtId: pickedCourt && pickedCourt.city === startCity?.id ? pickedCourt.id : '',
-    date: localDate(city.timezone, 1),
+    courtId: pickedCourt ? pickedCourt.id : '',
+    date: '',
     time: '18:00',
     format: '5v5',
     skill: 'All levels',
@@ -100,8 +111,14 @@ function CreateForm() {
     if (ERROR_KEYS[key]) setErrors((e) => ({ ...e, [ERROR_KEYS[key]]: undefined }))
   }
 
-  const minDate = localDate(city.timezone)
-  const maxDate = localDate(city.timezone, 60)
+  // Dates and prices follow the chosen court's place, or the place being searched.
+  const chosen = data.courtById(form.courtId)
+  const where = chosen ? data.placeOf(chosen) : null
+  const timeZone = where?.timezone || data.cityById(place.city)?.timezone || data.regionById(place.region)?.timezone || 'UTC'
+  const currency = where?.currency || data.countryByCode(place.country)?.currency || ''
+  const minDate = localDate(timeZone)
+  const maxDate = localDate(timeZone, 60)
+  const date = form.date || localDate(timeZone, 1)
   const open = Number(form.total) - Number(form.filled)
 
   // A new format resets the player count to that format's usual size.
@@ -114,7 +131,7 @@ function CreateForm() {
     const total = Number(form.total)
     const filled = Number(form.filled)
     if (!form.courtId) e.court = 'Pick a court.'
-    if (!form.date || form.date < minDate || form.date > maxDate) e.date = 'Pick a date from today up to 60 days ahead.'
+    if (!date || date < minDate || date > maxDate) e.date = 'Pick a date from today up to 60 days ahead.'
     if (!form.time) e.time = 'Pick a start time.'
     if (!Number.isInteger(total) || total < FORMATS[form.format] || total > 30) e.total = `A ${form.format} game needs ${FORMATS[form.format]} to 30 players.`
     if (!Number.isInteger(filled) || filled < 1 || filled >= total) e.filled = 'Count yourself, and leave at least one open spot.'
@@ -131,7 +148,7 @@ function CreateForm() {
     setBusy(true)
     const { data: id, error } = await supabase.rpc('create_game', {
       p_court_id: form.courtId,
-      p_local_date: form.date,
+      p_local_date: date,
       p_local_time: form.time,
       p_format: form.format,
       p_skill: form.skill,
@@ -154,52 +171,44 @@ function CreateForm() {
     <div className="page page-narrow">
       <h1 className="page-title">Create a game</h1>
       <form className="card form" onSubmit={submit} noValidate>
-        <div className="field-row stack-phone">
-          <Field label="City">
-            {(p) => (
-              <select
-                {...p}
-                value={cityId}
-                onChange={(e) => {
-                  setCityId(e.target.value)
-                  set('courtId', '')
-                }}
-              >
-                {data.realCities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label="Court" error={errors.court}>
-            {(p) => (
-              <select {...p} value={form.courtId} onChange={(e) => set('courtId', e.target.value)}>
-                <option value="">Choose a court</option>
-                {courts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}, {c.area}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+        <div className="field">
+          <span className="label">Where</span>
+          <PlacePicker
+            label="Where"
+            value={place}
+            onChange={(next) => {
+              setPlace(next)
+              set('courtId', '')
+            }}
+          />
         </div>
+        <Field label="Court" error={errors.court}>
+          {(p) => (
+            <select {...p} value={form.courtId} onChange={(e) => set('courtId', e.target.value)}>
+              <option value="">{courts.length ? 'Choose a court' : 'No courts listed here yet'}</option>
+              {courts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}, {c.area}
+                  {place.city ? '' : `, ${data.placeOf(c).name}`}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
         <p className="field-help" style={{ marginTop: -6 }}>
-          Court not listed? <Link to={`/courts/new?city=${cityId}&next=create`}>Add it</Link>
+          Court not listed? <Link to={`${addCourtLink(place)}&next=create`}>Add it</Link>
         </p>
 
         <div className="field-row">
           <Field label="Date" error={errors.date}>
-            {(p) => <input {...p} type="date" min={minDate} max={maxDate} value={form.date} onChange={(e) => set('date', e.target.value)} />}
+            {(p) => <input {...p} type="date" min={minDate} max={maxDate} value={date} onChange={(e) => set('date', e.target.value)} />}
           </Field>
           <Field label="Start time" error={errors.time}>
             {(p) => <input {...p} type="time" step={900} value={form.time} onChange={(e) => set('time', e.target.value)} />}
           </Field>
         </div>
         <p className="field-help" style={{ marginTop: -6 }}>
-          Local time in {city.name}.
+          Local time {where ? `in ${where.name}` : "at the court"}.
         </p>
 
         <div className="filter-group" role="group" aria-label="Format">
@@ -251,7 +260,7 @@ function CreateForm() {
         </div>
         {form.paid && (
           <>
-            <Field label={`Cost per player (${city.currency})`} error={errors.amount}>
+            <Field label={`Cost per player (${currency})`} error={errors.amount}>
               {(p) => <input {...p} type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />}
             </Field>
             <p className="note-dashed">CourtLink doesn't handle payments. Collect money at the court, and never ask players to pay a stranger in advance.</p>

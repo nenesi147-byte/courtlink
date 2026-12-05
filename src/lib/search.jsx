@@ -2,68 +2,104 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { DEFAULT_COURT_FILTERS, DEFAULT_GAME_FILTERS } from './filters.js'
 import { useData } from './data.jsx'
 import { useAuth } from './auth.jsx'
+import { guessCountry } from './timezoneCountries.js'
 
-// The search area and filters are shared by Explore and the Map,
-// so choosing an area on one keeps it on the other.
+// The search area and filters are shared by Explore, the Map and Create a game,
+// so choosing a place on one keeps it on the others.
+// A search area is a country, then optionally a state, a city and some neighbourhoods.
 
 const SearchContext = createContext(null)
-const KEY = 'courtlink-search-area'
+const KEY = 'courtlink-search-place'
+const EMPTY = { country: '', region: '', city: '', areas: [] }
 
-function loadArea() {
+function loadPlace() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY))
-    if (saved && typeof saved.city === 'string' && Array.isArray(saved.areas)) return { ...saved, saved: true }
+    if (saved && typeof saved.country === 'string' && saved.country && Array.isArray(saved.areas)) {
+      return { ...EMPTY, ...saved, saved: true }
+    }
   } catch (e) {
     // Nothing saved yet.
   }
-  return { city: '', areas: [], saved: false }
+  return { ...EMPTY, saved: false }
 }
 
 export function SearchProvider({ children }) {
-  const { cities, ready } = useData()
+  const data = useData()
   const { privateProfile } = useAuth()
-  const [area, setArea] = useState(loadArea)
+  const [place, setPlace] = useState(loadPlace)
   const [tab, setTab] = useState('games')
   const [gameFilters, setGameFilters] = useState(DEFAULT_GAME_FILTERS)
   const [courtFilters, setCourtFilters] = useState(DEFAULT_COURT_FILTERS)
-  const usedHomeArea = useRef(false)
+  const usedHome = useRef(false)
 
   useEffect(() => {
-    if (!area.saved) return
+    if (!place.saved) return
     try {
-      localStorage.setItem(KEY, JSON.stringify({ city: area.city, areas: area.areas }))
+      const { country, region, city, areas } = place
+      localStorage.setItem(KEY, JSON.stringify({ country, region, city, areas }))
     } catch (e) {
       // Fine to skip.
     }
-  }, [area])
+  }, [place])
 
-  // Ignore a saved city or area that no longer exists.
+  // Someone who hasn't picked a place yet starts in their private home place.
   useEffect(() => {
-    if (!ready || cities.length === 0) return
-    const city = cities.find((c) => c.id === area.city)
-    if (!city) setArea({ city: cities[0].id, areas: [], saved: area.saved })
-    else if (area.areas.some((a) => !city.areas.includes(a)))
-      setArea({ ...area, areas: area.areas.filter((a) => city.areas.includes(a)) })
-  }, [ready, cities, area])
+    if (usedHome.current || place.saved || !privateProfile?.home_region) return
+    const region = data.regionById(privateProfile.home_region)
+    if (!region) {
+      data.loadRegion(privateProfile.home_region).catch(() => {})
+      return
+    }
+    usedHome.current = true
+    setPlace({
+      country: region.country,
+      region: region.id,
+      city: privateProfile.home_city || '',
+      areas: privateProfile.home_area ? [privateProfile.home_area] : [],
+      saved: false,
+    })
+  }, [privateProfile, place.saved, data])
 
-  // Someone who hasn't picked an area yet starts in their private home area.
+  // A first visit starts in the country of the device's time zone (no location is used), or Nigeria.
   useEffect(() => {
-    if (usedHomeArea.current || area.saved || !privateProfile?.home_city) return
-    usedHomeArea.current = true
-    setArea({ city: privateProfile.home_city, areas: privateProfile.home_area ? [privateProfile.home_area] : [], saved: false })
-  }, [privateProfile, area.saved])
+    if (!data.ready || data.countries.length === 0) return
+    if (place.country && data.countryByCode(place.country)) return
+    const guess = guessCountry()
+    const country = data.countryByCode(guess) ? guess : data.countryByCode('NG') ? 'NG' : data.countries[0].code
+    setPlace((p) => ({ ...EMPTY, country, saved: p.saved }))
+  }, [data, place.country])
+
+  // Load the names of the chosen state and city, and drop them if they no longer exist.
+  useEffect(() => {
+    if (!data.ready) return
+    if (place.region) data.loadRegions(place.country).catch(() => {})
+    if (place.region && place.city) data.loadCities(place.region).catch(() => {})
+  }, [data, place.country, place.region, place.city])
+  const regionList = place.country ? data.regionsOf(place.country) : null
+  const cityList = place.region ? data.citiesOf(place.region) : null
+  useEffect(() => {
+    if (place.region && regionList && !regionList.some((r) => r.id === place.region)) {
+      setPlace((p) => ({ ...p, region: '', city: '', areas: [] }))
+    } else if (place.city && cityList && !cityList.some((c) => c.id === place.city)) {
+      setPlace((p) => ({ ...p, city: '', areas: [] }))
+    }
+  }, [regionList, cityList, place.region, place.city])
 
   const value = {
-    city: area.city,
-    areas: area.areas,
-    setCity: (city) => setArea({ city, areas: [], saved: true }),
+    country: place.country,
+    region: place.region,
+    city: place.city,
+    areas: place.areas,
+    place,
+    setPlace: ({ country = '', region = '', city = '' }) => setPlace({ country, region, city, areas: [], saved: true }),
     toggleArea: (name) =>
-      setArea((prev) => ({
-        city: prev.city,
+      setPlace((prev) => ({
+        ...prev,
         areas: prev.areas.includes(name) ? prev.areas.filter((a) => a !== name) : prev.areas.concat(name),
         saved: true,
       })),
-    clearAreas: () => setArea((prev) => ({ city: prev.city, areas: [], saved: true })),
+    clearAreas: () => setPlace((prev) => ({ ...prev, areas: [], saved: true })),
     tab,
     setTab,
     gameFilters,

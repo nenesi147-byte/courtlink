@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { friendlyAuthError, useAuth } from '../lib/auth.jsx'
-import { useData } from '../lib/data.jsx'
+import HomePlaceFields from '../components/HomePlaceFields.jsx'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { useTitle } from '../lib/useTitle.js'
@@ -19,7 +19,6 @@ const STYLES = ['Shooter', 'Slasher', 'Playmaker', 'Defender', 'Rebounder', 'All
 export default function EditProfile() {
   useTitle('Edit profile')
   const auth = useAuth()
-  const { cities: allCities } = useData()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const welcome = params.get('welcome') === '1'
@@ -39,8 +38,12 @@ export default function EditProfile() {
       styles: p.play_style || [],
       years: p.years_playing ?? '',
       bio: p.bio || '',
-      homeCity: priv.home_city || '',
-      homeArea: priv.home_area || '',
+      home: {
+        country: '',
+        region: priv.home_region || '',
+        city: priv.home_city || '',
+        area: priv.home_area || '',
+      },
     })
   }, [auth.profile, auth.privateProfile, form])
 
@@ -49,8 +52,6 @@ export default function EditProfile() {
   if (!form) return <div className="page"><div className="skeleton" /></div>
 
   const teen = auth.isTeen
-  const cities = allCities
-  const homeCity = cities.find((c) => c.id === form.homeCity)
   const toggle = (key, value, max) =>
     setForm((f) => {
       const list = f[key]
@@ -74,7 +75,12 @@ export default function EditProfile() {
       const changes = { display_name: form.name.trim().slice(0, 40), positions: form.positions }
       if (!teen) Object.assign(changes, { skill: form.skill || null, play_style: form.styles, years_playing: years, bio: form.bio.trim() || null })
       await auth.saveProfile(changes)
-      await auth.savePrivate({ home_city: form.homeCity || null, home_area: form.homeCity ? form.homeArea || null : null })
+      const home = form.home
+      await auth.savePrivate({
+        home_region: home.region || null,
+        home_city: home.region ? home.city || null : null,
+        home_area: home.region ? home.area.trim() || null : null,
+      })
       await auth.reloadProfile()
       navigate('/profile')
     } catch (err) {
@@ -139,36 +145,7 @@ export default function EditProfile() {
           </>
         )}
 
-        <fieldset className="field-group">
-          <legend>Home area (private)</legend>
-          <p className="field-help">Only you see this. CourtLink opens on this area when you search.</p>
-          <div className="field-row">
-            <Field label="City">
-              {(p) => (
-                <select {...p} value={form.homeCity} onChange={(e) => setForm((f) => ({ ...f, homeCity: e.target.value, homeArea: '' }))}>
-                  <option value="">Not set</option>
-                  {cities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Area">
-              {(p) => (
-                <select {...p} value={form.homeArea} onChange={(e) => setForm((f) => ({ ...f, homeArea: e.target.value }))} disabled={!homeCity}>
-                  <option value="">Any area</option>
-                  {(homeCity?.areas || []).map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
-        </fieldset>
+        <HomePlaceFields legend="Home area (private)" value={form.home} onChange={(home) => setForm((f) => ({ ...f, home }))} />
 
         <FormError>{formError}</FormError>
         <button type="submit" className="btn btn-primary" disabled={busy}>

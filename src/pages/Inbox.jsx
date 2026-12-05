@@ -16,11 +16,11 @@ export function whenLabel(date) {
 
 // One line describing the game a chat is about, in the court's own time zone.
 export function useGameLine() {
-  const { courtById, cityById } = useData()
+  const { courtById, placeOf } = useData()
   return (game) => {
     if (!game) return 'Game no longer listed'
     const court = courtById(game.court_id)
-    const zone = court ? cityById(court.city)?.timezone || 'UTC' : 'UTC'
+    const zone = court ? placeOf(court).timezone : 'UTC'
     const start = new Date(game.starts_at)
     const bits = [`${game.format}`, `${dayLabel(start, zone)} ${timeLabel(start, zone)}`]
     if (court) bits.push(court.name)

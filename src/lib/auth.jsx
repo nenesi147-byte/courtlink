@@ -81,7 +81,7 @@ export function AuthProvider({ children }) {
     }
     const [pub, priv] = await Promise.all([
       supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle(),
-      supabase.from('private_profiles').select('date_of_birth, home_city, home_area, parent_contact').eq('id', userId).maybeSingle(),
+      supabase.from('private_profiles').select('date_of_birth, home_region, home_city, home_area, parent_contact').eq('id', userId).maybeSingle(),
     ])
     setProfile(pub.data ?? null)
     setPrivateProfile(priv.data ?? null)
@@ -104,7 +104,7 @@ export function AuthProvider({ children }) {
       isTeen: profile?.account_type === 'teen',
       isLocked: profile?.account_status === 'pending_parent' || profile?.account_status === 'suspended',
 
-      async signUp({ email, password, displayName, dateOfBirth, parentContact, homeCity, homeArea }) {
+      async signUp({ email, password, displayName, dateOfBirth, parentContact, homeRegion, homeCity, homeArea }) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -113,6 +113,7 @@ export function AuthProvider({ children }) {
               display_name: displayName,
               date_of_birth: dateOfBirth,
               parent_contact: parentContact || '',
+              home_region: homeRegion || '',
               home_city: homeCity || '',
               home_area: homeArea || '',
               terms_accepted: 'true',

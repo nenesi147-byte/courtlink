@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { friendlyAuthError, useAuth } from '../lib/auth.jsx'
-import { useData } from '../lib/data.jsx'
+import HomePlaceFields from '../components/HomePlaceFields.jsx'
 import { ageFrom } from '../lib/dates.js'
 import { Field, FormError } from '../components/Form.jsx'
 import { safeNext } from './Login.jsx'
@@ -12,12 +12,11 @@ const todayISO = () => new Date().toISOString().slice(0, 10)
 export default function Signup() {
   useTitle('Create an account')
   const auth = useAuth()
-  const { realCities: cities } = useData()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params)
 
-  const [form, setForm] = useState({ name: '', email: '', password: '', dob: '', parent: '', homeCity: '', homeArea: '', terms: false })
+  const [form, setForm] = useState({ name: '', email: '', password: '', dob: '', parent: '', home: { country: '', region: '', city: '', area: '' }, terms: false })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +30,6 @@ export default function Signup() {
   const age = form.dob ? ageFrom(form.dob) : null
   const tooYoung = age !== null && age < 13
   const isTeen = age !== null && age >= 13 && age < 18
-  const homeCity = cities.find((c) => c.id === form.homeCity)
 
   function validate() {
     const e = {}
@@ -59,8 +57,9 @@ export default function Signup() {
         displayName: form.name.trim(),
         dateOfBirth: form.dob,
         parentContact: isTeen ? form.parent.trim() : '',
-        homeCity: form.homeCity,
-        homeArea: form.homeArea,
+        homeRegion: form.home.region,
+        homeCity: form.home.city,
+        homeArea: form.home.area.trim(),
       })
       // Stay "busy" on success so the logged in redirect above doesn't race this one.
       if (data.session) navigate('/profile/edit?welcome=1', { replace: true })
@@ -117,36 +116,7 @@ export default function Signup() {
           </>
         )}
 
-        <fieldset className="field-group">
-          <legend>Home area (optional, private)</legend>
-          <p className="field-help">Only you see this. CourtLink opens on this area when you search.</p>
-          <div className="field-row">
-            <Field label="City">
-              {(p) => (
-                <select {...p} value={form.homeCity} onChange={(e) => setForm((f) => ({ ...f, homeCity: e.target.value, homeArea: '' }))}>
-                  <option value="">Choose later</option>
-                  {cities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Area">
-              {(p) => (
-                <select {...p} value={form.homeArea} onChange={set('homeArea')} disabled={!homeCity}>
-                  <option value="">Any area</option>
-                  {(homeCity?.areas || []).map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
-        </fieldset>
+        <HomePlaceFields value={form.home} onChange={(home) => setForm((f) => ({ ...f, home }))} />
 
         <label className="check">
           <input type="checkbox" checked={form.terms} onChange={set('terms')} />

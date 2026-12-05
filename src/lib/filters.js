@@ -27,8 +27,15 @@ export function sortGames(games) {
   return games.slice().sort((a, b) => a.startsAt - b.startsAt)
 }
 
-export function inSearchArea(court, city, areas) {
-  return court.city === city && (areas.length === 0 || areas.includes(court.area))
+// A place is { country, region, city, areas }. Only the country is required.
+export function inPlace(court, place) {
+  if (place.city) return court.city === place.city
+  if (place.region) return court.region === place.region
+  return court.country === place.country
+}
+
+export function inSearchArea(court, place) {
+  return inPlace(court, place) && (place.areas.length === 0 || place.areas.includes(court.area))
 }
 
 function dayMatches(filter, game, now) {
@@ -39,11 +46,11 @@ function dayMatches(filter, game, now) {
   return true
 }
 
-export function filterGames(games, courtById, { city, areas, filters }, now = new Date()) {
+export function filterGames(games, courtById, { place, filters }, now = new Date()) {
   return sortGames(
     games.filter((game) => {
       const court = courtById(game.court)
-      if (!court || !inSearchArea(court, city, areas)) return false
+      if (!court || !inSearchArea(court, place)) return false
       if (game.startsAt <= now) return false
       if (!dayMatches(filters.date, game, now)) return false
       if (filters.time !== 'Any' && game.slot !== filters.time) return false
@@ -58,9 +65,9 @@ export function filterGames(games, courtById, { city, areas, filters }, now = ne
   )
 }
 
-export function filterCourts(courts, upcomingCount, { city, areas, filters }) {
+export function filterCourts(courts, upcomingCount, { place, filters }) {
   return courts.filter((court) => {
-    if (!inSearchArea(court, city, areas)) return false
+    if (!inSearchArea(court, place)) return false
     if (filters.type !== 'Any' && court.type !== filters.type) return false
     if (filters.cost === 'Free' && !court.isFree) return false
     if (filters.cost === 'Paid' && court.isFree !== false) return false

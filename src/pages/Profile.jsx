@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { useAuth } from '../lib/auth.jsx'
-import { useData } from '../lib/data.jsx'
+import { useData, usePlace } from '../lib/data.jsx'
 import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
@@ -14,7 +14,8 @@ const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in
 export default function Profile() {
   useTitle('Your profile')
   const auth = useAuth()
-  const { cities, games, courts, ready, gameById, upcomingGamesAt } = useData()
+  const { games, courts, ready, gameById, upcomingGamesAt } = useData()
+  const home = usePlace(auth.privateProfile?.home_region, auth.privateProfile?.home_city)
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [asked, setAsked] = useState(null)
@@ -55,7 +56,6 @@ export default function Profile() {
 
   const priv = auth.privateProfile
   const age = priv?.date_of_birth ? ageFrom(priv.date_of_birth) : null
-  const homeCity = cities.find((c) => c.id === priv?.home_city)
   const myGames = games.filter((g) => g.organizer?.id === auth.user.id && g.startsAt > new Date())
   const canOrganize = !auth.isTeen && !auth.isLocked
   const myCourts = courts.filter((c) => c.addedBy === auth.user.id)
@@ -92,7 +92,10 @@ export default function Profile() {
           <strong>Age group:</strong> {age === null ? 'Unknown' : age < 18 ? 'Under 18 (teen account)' : '18 and over'}
         </p>
         <p>
-          <strong>Home area:</strong> {homeCity ? `${priv.home_area ? priv.home_area + ', ' : ''}${homeCity.name}` : 'Not set'}
+          <strong>Home area:</strong>{' '}
+          {priv?.home_region
+            ? [priv.home_area, home.city?.name, home.region?.name, home.country?.name].filter(Boolean).join(', ') || 'Loading…'
+            : 'Not set'}
         </p>
       </div>
 
@@ -132,7 +135,7 @@ export default function Profile() {
           </h2>
           {ready &&
             myCourts.map((c) => (
-              <CourtCard key={c.id} court={c} cityName={cities.find((x) => x.id === c.city)?.name} upcoming={upcomingGamesAt(c.id).length} />
+              <CourtCard key={c.id} court={c} upcoming={upcomingGamesAt(c.id).length} />
             ))}
           {ready && myCourts.length === 0 && <p className="muted">None yet.</p>}
           <Link className="btn btn-secondary" to="/courts/new">

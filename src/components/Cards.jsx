@@ -31,7 +31,8 @@ export function GameCard({ game, showCourt = true }) {
   )
 }
 
-export function CourtCard({ court, cityName, upcoming }) {
+export function CourtCard({ court, upcoming }) {
+  const { placeOf } = useData()
   return (
     <Link className="card" to={`/courts/${court.id}`}>
       <span className="card-top">
@@ -39,7 +40,7 @@ export function CourtCard({ court, cityName, upcoming }) {
         <span className="pill pill-ink">{court.typeLabel}</span>
       </span>
       <span className="card-sub">
-        {court.area}, {cityName}
+        {court.area}, {placeOf(court).name}
         {court.isFree === null ? '' : ` · ${court.cost}`}
       </span>
       {court.facilities.length > 0 && <span className="card-meta">{court.facilities.join(', ')}</span>}

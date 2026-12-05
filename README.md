@@ -4,17 +4,23 @@ CourtLink helps basketball players find courts and open games in their city, ask
 
 Live site: https://courtlink-e49.pages.dev
 
-## Cities
+## Places
 
-**Abuja** and **Lagos**. Their courts are real places, with locations from OpenStreetMap contributors (ODbL), public listings and players. Cost, hours and surface are marked "not confirmed" until someone checks in person.
+89 countries, with their states (or provinces, regions and so on) and main cities: 1,779 states and 3,041 cities. Players pick a country, then a state, then optionally a city and a neighbourhood. On a computer the choices sit in three columns side by side; on a phone they come one list at a time.
+
+- Country, state and city names, outlines and locations come from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain. `scripts/places/build.py` rebuilds the list.
+- A first visit opens on the country that the device's time zone belongs to. No location is asked for.
+- A court always has a state; the city is optional. Without a city, its spot must be inside the state.
+- Abuja and Lagos also have neighbourhood lists. Elsewhere, players type the neighbourhood, and Explore offers the ones that courts are listed in.
+- Courts in Abuja and Lagos come from OpenStreetMap contributors (ODbL), public listings and players. Cost, hours and surface are marked "not confirmed" until someone checks in person.
 
 ## What works now
 
 - Accounts: sign up, log in, log out, your profile and edit profile
 - Age rules enforced by the database: 13 and over only; under 18s get a teen account that stays locked until a parent approves, see only games open to 13 and over, and show a first name and positions only
-- A private home area that sets your default search
-- Explore: choose a city and one or more areas, then filter games or courts
-- A map for each city
+- A private home place (country, state, and optionally city and neighbourhood) that sets your default search
+- Explore: choose a country, state or city and any neighbourhoods, then filter games or courts
+- A map for the chosen place
 - Create a game and cancel your own games
 - Request to join a game with an optional note. Organizers accept or decline, and accepting fills a spot
 - Players can cancel a request, or give up their spot so someone else can play
@@ -60,7 +66,7 @@ The code lives on GitHub. Cloudflare Pages watches this repository and rebuilds 
 
 ## The database
 
-Supabase project `courtlink` (London region). Tables: `cities`, `courts`, `games`, `profiles` (public) and `private_profiles` (owner only). Row level security is on for every table. Sign up rules live in the `private.handle_new_user` trigger. The `keep-awake` job makes a small request every 6 hours so the free project isn't paused for inactivity.
+Supabase project `courtlink` (London region). Tables: `countries`, `regions` (states), `cities`, `courts`, `games`, `profiles` (public) and `private_profiles` (owner only). Row level security is on for every table. Sign up rules live in the `private.handle_new_user` trigger. The `keep-awake` job makes a small request every 6 hours so the free project isn't paused for inactivity.
 
 ## For a developer
 

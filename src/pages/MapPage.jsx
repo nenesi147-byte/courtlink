@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
 import DataGate from '../components/DataGate.jsx'
-import { inSearchArea } from '../lib/filters.js'
+import { inPlace, inSearchArea } from '../lib/filters.js'
+import { addCourtLink, placeView } from '../lib/placeView.js'
 import { useSearch } from '../lib/search.jsx'
 import SearchArea from '../components/SearchArea.jsx'
 import SafeMap from '../components/SafeMap.jsx'
@@ -18,15 +19,17 @@ export default function MapPage() {
 }
 
 function MapReady() {
-  const { courts, cityById, courtById, upcomingGamesAt } = useData()
+  const data = useData()
+  const { courts, courtById, upcomingGamesAt } = data
   const search = useSearch()
-  const city = cityById(search.city)
+  const view = placeView(data, search.place)
   const [pick, setPick] = useState(null)
+  const placeKey = `${search.country}/${search.region}/${search.city}`
 
-  useEffect(() => setPick(null), [search.city])
+  useEffect(() => setPick(null), [placeKey])
 
-  const cityCourts = useMemo(() => courts.filter((c) => c.city === search.city), [courts, search.city])
-  const faded = useCallback((court) => !inSearchArea(court, search.city, search.areas), [search.city, search.areas])
+  const placeCourts = useMemo(() => courts.filter((c) => inPlace(c, search.place)), [courts, search.place])
+  const faded = useCallback((court) => !inSearchArea(court, search.place), [search.place])
   const picked = pick ? courtById(pick) : null
   const upcoming = picked ? upcomingGamesAt(picked.id).length : 0
 
@@ -35,13 +38,13 @@ function MapReady() {
       <h1 className="visually-hidden">Map of courts</h1>
       <SearchArea />
       <div className="map-box">
-        <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
+        <SafeMap courts={placeCourts} {...view.map} selectedId={pick} onSelect={setPick} faded={faded} />
       </div>
       {picked ? (
         <div className="card">
           <span className="card-title">{picked.name}</span>
           <span className="card-sub">
-            {picked.area}, {city.name} · {picked.typeLabel}
+            {picked.area}, {data.placeOf(picked).name} · {picked.typeLabel}
           </span>
           <span className="card-when">{upcoming ? `${upcoming} upcoming ${upcoming === 1 ? 'game' : 'games'}` : 'No games scheduled yet'}</span>
           <Link className="btn btn-primary" to={`/courts/${picked.id}`}>
@@ -49,9 +52,13 @@ function MapReady() {
           </Link>
         </div>
       ) : (
-        <p className="muted">Tap a pin to see a court. Courts outside your chosen areas are faded. No live location is needed: the map opens on the area you choose.</p>
+        <p className="muted">
+          {placeCourts.length
+            ? 'Tap a pin to see a court. Courts outside your chosen areas are faded. No live location is needed: the map opens on the place you choose.'
+            : `No courts listed in ${view.name} yet.`}
+        </p>
       )}
-      <Link className="btn btn-secondary" to={`/courts/new?city=${city.id}`}>
+      <Link className="btn btn-secondary" to={addCourtLink(search.place)}>
         Add a court
       </Link>
     </div>

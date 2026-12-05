@@ -5,6 +5,7 @@ import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
 import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
+import PlacePicker from '../components/PlacePicker.jsx'
 import { findShortMapLink, formatLocation, looksLikeLink, metresBetween, parseLocation, readShortMapLink } from '../lib/location.js'
 import { PHOTO_ERRORS, deletePhoto, photoUrl, shrinkPhoto, uploadPhoto } from '../lib/photos.js'
 import { Chip } from '../components/Controls.jsx'
@@ -37,6 +38,13 @@ const COSTS = [
 ]
 const FACILITIES = ['Lights', 'Restrooms', 'Drinking water', 'Parking', 'Seating', 'Changing rooms']
 const MAX_FROM_CITY = 80000
+
+// True when a [lng, lat] spot is inside a [west, south, east, north] box, with a little room for edges.
+function inBox([lng, lat], [w, s, e, n]) {
+  const pad = 0.3
+  const lngOk = (lng >= w - pad && lng <= e + pad) || (lng + 360 >= w - pad && lng + 360 <= e + pad)
+  return lngOk && lat >= s - pad && lat <= n + pad
+}
 const SAME_SPOT = 30
 const NEARBY = 150
 
@@ -133,7 +141,7 @@ function EditCourtLoader({ id }) {
 function formFromCourt(court, email) {
   const amount = court.isFree === false ? String(court.cost).replace(/[^0-9]/g, '') : ''
   return {
-    cityId: court.city,
+    place: { country: court.country, region: court.region, city: court.city || '' },
     area: court.area,
     name: court.name,
     note: court.locationNote || '',
@@ -158,9 +166,12 @@ function CourtForm({ court = null, initialEmail = '' }) {
   const search = useSearch()
   const fileInput = useRef(null)
 
-  const startCity = data.realCities.find((c) => c.id === params.get('city')) || data.realCities.find((c) => c.id === search.city) || data.realCities[0]
+  // Start in the place from the link, or the place being searched.
+  const startPlace = params.get('country')
+    ? { country: params.get('country'), region: params.get('region') || '', city: params.get('city') || '' }
+    : { country: search.country, region: search.region, city: search.city }
   const [form, setForm] = useState(() => (editing ? formFromCourt(court, initialEmail) : {
-    cityId: startCity?.id,
+    place: startPlace,
     area: '',
     name: '',
     note: '',
@@ -186,8 +197,26 @@ function CourtForm({ court = null, initialEmail = '' }) {
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState('')
 
-  const city = data.cityById(form.cityId)
-  const cityCourts = useMemo(() => data.courts.filter((c) => c.city === form.cityId && c.id !== court?.id), [data.courts, form.cityId, court?.id])
+  // The search place may still be settling when this page opens; follow it until a country is set.
+  useEffect(() => {
+    if (!editing && !form.place.country && search.country) {
+      setForm((f) => ({ ...f, place: { country: search.country, region: search.region, city: search.city } }))
+    }
+  }, [editing, form.place.country, search.country, search.region, search.city])
+  const city = form.place.city ? data.cityById(form.place.city) : null
+  const region = form.place.region ? data.regionById(form.place.region) : null
+  const country = data.countryByCode(form.place.country)
+  const presetAreas = city?.areas || []
+  const cityCourts = useMemo(
+    () => data.courts.filter((c) => c.region === form.place.region && c.id !== court?.id),
+    [data.courts, form.place.region, court?.id]
+  )
+  const knownAreas = useMemo(() => [...new Set(cityCourts.map((c) => c.area))].sort(), [cityCourts])
+  const mapView = city
+    ? { center: city.center, zoom: city.zoom }
+    : region
+      ? { center: region.center, zoom: 8 }
+      : { center: country?.center || [7.49, 9.06], zoom: 5 }
   const nearest = useMemo(() => {
     if (!spot) return null
     let best = null
@@ -265,9 +294,13 @@ function CourtForm({ court = null, initialEmail = '' }) {
   function validate() {
     const e = {}
     const name = form.name.trim()
-    if (!form.area) e.area = 'Pick the area the court is in.'
+    if (!region) e.place = `Pick the ${(country?.regionLabel || 'state').toLowerCase()} the court is in.`
+    if (presetAreas.length && !presetAreas.includes(form.area)) e.area = 'Pick the area the court is in.'
+    else if (!presetAreas.length && (form.area.trim().length < 2 || form.area.trim().length > 60)) e.area = 'Add the neighbourhood or area the court is in.'
+    else if (looksLikeLink(form.area)) e.area = "Use the neighbourhood's name here, not a link."
     if (!spot) e.spot = 'Tap the map where the court is, or paste its location.'
-    else if (metresBetween(spot, city.center) > MAX_FROM_CITY) e.spot = `That spot is far from ${city.name}. Check the pin.`
+    else if (city && metresBetween(spot, city.center) > MAX_FROM_CITY) e.spot = `That spot is far from ${city.name}. Check the pin.`
+    else if (!city && region && !inBox(spot, region.bbox)) e.spot = `That spot is outside ${region.name}. Check the pin.`
     else if (nearest && nearest.d < SAME_SPOT) e.spot = `This spot is already listed as "${nearest.court.name}".`
     if (name.length < 2 || name.length > 80) e.name = 'Give the court a name between 2 and 80 characters.'
     else if (looksLikeLink(name)) e.name = "Use the court's name here, not a link. Paste map links in the location box above."
@@ -301,7 +334,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
 
     setBusy(editing ? 'Saving…' : 'Adding court…')
     const fields = {
-      p_area: form.area,
+      p_area: form.area.trim(),
       p_name: form.name.trim(),
       p_lat: spot[1],
       p_lng: spot[0],
@@ -318,7 +351,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
     }
     const { data: result, error } = editing
       ? await supabase.rpc('update_court', { ...fields, p_court_id: court.id, p_remove_photo: !keepPhoto && !photoPath })
-      : await supabase.rpc('add_court', { ...fields, p_city_id: form.cityId })
+      : await supabase.rpc('add_court', { ...fields, p_city_id: form.place.city || null, p_region_id: form.place.region })
     if (error) {
       await deletePhoto(photoPath)
       setBusy('')
@@ -349,32 +382,41 @@ function CourtForm({ court = null, initialEmail = '' }) {
 
       <form className="card form" onSubmit={submit} noValidate>
         <h2 className="form-section">Where is it?</h2>
-        <div className="field-row stack-phone">
-          <Field label="City" help={editing ? "A court can't move to another city." : undefined}>
-            {(p) => (
-              <select
-                {...p}
-                disabled={editing}
-                value={form.cityId}
-                onChange={(e) => {
-                  set('cityId', e.target.value)
-                  set('area', '')
-                  setSpot(null)
-                }}
-              >
-                {data.realCities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+        <div className="field">
+          <span className="label" id="court-place-label">
+            Country, {(country?.regionLabel || 'state').toLowerCase()} and city
+          </span>
+          {editing ? (
+            <p style={{ margin: 0 }}>
+              {[city?.name, region?.name, country?.name].filter(Boolean).join(', ')}
+              <span className="field-help" style={{ display: 'block' }}>
+                A court can't move to another place.
+              </span>
+            </p>
+          ) : (
+            <PlacePicker
+              label="Where the court is"
+              mode="form"
+              invalid={Boolean(errors.place)}
+              value={form.place}
+              onChange={(next) => {
+                set('place', next)
+                set('area', '')
+                setSpot(null)
+                setErrors((e) => ({ ...e, place: undefined }))
+              }}
+            />
+          )}
+          {!editing && <span className="field-help">The city is optional. If yours isn't listed, pick the {(country?.regionLabel || 'state').toLowerCase()} only.</span>}
+          {err('place')}
+        </div>
+
+        {presetAreas.length ? (
           <Field label="Area" error={errors.area}>
             {(p) => (
               <select {...p} value={form.area} onChange={(e) => set('area', e.target.value)}>
                 <option value="">Choose an area</option>
-                {city.areas.map((a) => (
+                {presetAreas.map((a) => (
                   <option key={a} value={a}>
                     {a}
                   </option>
@@ -382,7 +424,20 @@ function CourtForm({ court = null, initialEmail = '' }) {
               </select>
             )}
           </Field>
-        </div>
+        ) : (
+          <Field label="Neighbourhood or area" help="The part of town players know it by, like Midtown or Wuse II." error={errors.area}>
+            {(p) => (
+              <>
+                <input {...p} list="known-areas" maxLength={60} value={form.area} onChange={(e) => set('area', e.target.value)} />
+                <datalist id="known-areas">
+                  {knownAreas.map((a) => (
+                    <option key={a} value={a} />
+                  ))}
+                </datalist>
+              </>
+            )}
+          </Field>
+        )}
 
         <div className="filter-group" role="group" aria-labelledby="spot-label">
           <span className="label" id="spot-label">
@@ -393,7 +448,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
           </p>
           <div className="map-box picker-box">
             <MapBoundary hint="Paste the court's location below instead.">
-              <LocationPicker center={city.center} zoom={city.zoom} value={spot} onChange={pickSpot} otherCourts={cityCourts} />
+              <LocationPicker center={mapView.center} zoom={mapView.zoom} value={spot} onChange={pickSpot} otherCourts={cityCourts} />
             </MapBoundary>
           </div>
           {spot ? (
@@ -461,7 +516,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
         <ChipChoice label="Surface" options={SURFACES} value={form.surface} onPick={(v) => set('surface', v)} />
         <ChipChoice label="Cost to play" options={COSTS} value={form.cost} onPick={(v) => set('cost', v)} />
         {form.cost === 'paid' && (
-          <Field label={`Entry cost (${city.currency})`} error={errors.amount}>
+          <Field label={`Entry cost (${country?.currency || ''})`} error={errors.amount}>
             {(p) => <input {...p} type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />}
           </Field>
         )}

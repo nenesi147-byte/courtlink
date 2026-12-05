@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
 import DataGate from '../components/DataGate.jsx'
-import { countCourtFilters, countGameFilters, filterCourts, filterGames, inSearchArea } from '../lib/filters.js'
+import { countCourtFilters, countGameFilters, filterCourts, filterGames, inPlace, inSearchArea } from '../lib/filters.js'
+import { addCourtLink, placeView } from '../lib/placeView.js'
 import { useSearch } from '../lib/search.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
@@ -25,38 +26,42 @@ export default function Explore() {
 
 function ExploreReady() {
   const data = useData()
-  const { cityById, courtById } = data
+  const { courtById } = data
   const upcomingCount = useCallback((courtId) => data.upcomingGamesAt(courtId).length, [data])
   const search = useSearch()
   const blocks = useBlocks()
   const isDesktop = useMediaQuery(DESKTOP)
   const [showFilters, setShowFilters] = useState(false)
   const [pick, setPick] = useState(null)
-  const city = cityById(search.city)
+  const view = placeView(data, search.place)
+  const placeKey = `${search.country}/${search.region}/${search.city}`
 
-  useEffect(() => setPick(null), [search.city])
+  useEffect(() => setPick(null), [placeKey])
 
   const games = useMemo(
     () =>
       filterGames(
         data.games.filter((g) => !blocks.isBlocked(g.organizer?.id)),
         courtById,
-        { city: search.city, areas: search.areas, filters: search.gameFilters }
+        { place: search.place, filters: search.gameFilters }
       ),
-    [data.games, courtById, search.city, search.areas, search.gameFilters, blocks]
+    [data.games, courtById, search.place, search.gameFilters, blocks]
   )
   const courts = useMemo(
-    () => filterCourts(data.courts, upcomingCount, { city: search.city, areas: search.areas, filters: search.courtFilters }),
-    [data.courts, upcomingCount, search.city, search.areas, search.courtFilters]
+    () => filterCourts(data.courts, upcomingCount, { place: search.place, filters: search.courtFilters }),
+    [data.courts, upcomingCount, search.place, search.courtFilters]
   )
-  const cityCourts = useMemo(() => data.courts.filter((c) => c.city === search.city), [data.courts, search.city])
-  const cityHasGames = data.games.some((g) => courtById(g.court)?.city === search.city && data.isUpcoming(g))
-  const faded = useCallback((court) => !inSearchArea(court, search.city, search.areas), [search.city, search.areas])
+  const placeCourts = useMemo(() => data.courts.filter((c) => inPlace(c, search.place)), [data.courts, search.place])
+  const placeHasGames = data.games.some((g) => {
+    const court = courtById(g.court)
+    return court && inPlace(court, search.place) && data.isUpcoming(g)
+  })
+  const faded = useCallback((court) => !inSearchArea(court, search.place), [search.place])
 
   const onGames = search.tab === 'games'
   const shown = onGames ? games.length : courts.length
   const filterCount = onGames ? countGameFilters(search.gameFilters) : countCourtFilters(search.courtFilters)
-  const areaText = search.areas.length ? search.areas.join(', ') : `all of ${city.name}`
+  const areaText = search.areas.length ? search.areas.join(', ') : view.whole
   const resultLine = `${shown} ${onGames ? (shown === 1 ? 'game' : 'games') : shown === 1 ? 'court' : 'courts'} in ${areaText}`
   const pickedCourt = pick ? courtById(pick) : null
 
@@ -90,20 +95,22 @@ function ExploreReady() {
         {onGames && games.map((game) => <GameCard key={game.id} game={game} />)}
         {onGames && games.length === 0 && (
           <div className="empty">
-            {cityHasGames ? (
+            {placeHasGames ? (
               'No games match. Try another area or fewer filters.'
             ) : (
               <>
-                No games in {city.name} yet. <Link to="/create">Post the first one</Link>
+                No games in {view.name} yet. <Link to="/create">Post the first one</Link>
               </>
             )}
           </div>
         )}
 
-        {!onGames && courts.map((court) => <CourtCard key={court.id} court={court} cityName={city.name} upcoming={upcomingCount(court.id)} />)}
-        {!onGames && courts.length === 0 && <p className="empty">No courts match. Try another area or fewer filters.</p>}
+        {!onGames && courts.map((court) => <CourtCard key={court.id} court={court} upcoming={upcomingCount(court.id)} />)}
+        {!onGames && courts.length === 0 && (
+          <p className="empty">{placeCourts.length ? 'No courts match. Try another area or fewer filters.' : `No courts listed in ${view.name} yet.`}</p>
+        )}
         {!onGames && (
-          <Link className="btn btn-secondary add-court-link" to={`/courts/new?city=${search.city}`}>
+          <Link className="btn btn-secondary add-court-link" to={addCourtLink(search.place)}>
             Know a court that's missing? Add it
           </Link>
         )}
@@ -112,9 +119,10 @@ function ExploreReady() {
       {isDesktop && (
         <div className="explore-map">
           <div className="map-box">
-            <SafeMap courts={cityCourts} center={city.center} zoom={city.zoom} selectedId={pick} onSelect={setPick} faded={faded} />
+            <SafeMap courts={placeCourts} {...view.map} selectedId={pick} onSelect={setPick} faded={faded} />
             <span className="map-label">
-              {city.name} · {search.areas.length ? search.areas.join(', ') : 'all areas'}
+              {view.name}
+              {search.areas.length ? ` · ${search.areas.join(', ')}` : ''}
             </span>
             {pickedCourt && (
               <div className="card map-pick">

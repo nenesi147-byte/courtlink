@@ -29,7 +29,7 @@ function GameReady() {
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { gameById, courtById, cityById, isUpcoming, reload } = useData()
+  const { gameById, courtById, placeOf, isUpcoming, reload } = useData()
   const auth = useAuth()
   const inbox = useInbox()
   const blocks = useBlocks()
@@ -86,7 +86,7 @@ function GameReady() {
   useTitle(game && court ? `${game.format} at ${court.name}` : 'Game not found')
   if (!game || !court) return <NotFound what="game" />
 
-  const city = cityById(court.city)
+  const city = placeOf(court)
   const full = game.open <= 0
   const started = !isUpcoming(game)
   // A game whose organizer has left CourtLink can't take requests.

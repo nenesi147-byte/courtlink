@@ -5,7 +5,8 @@
 
 const SUPABASE_URL = 'https://udgaplnomqetrbbrseht.supabase.co'
 const PUBLIC_KEY = 'sb_publishable_JVkHTFVR4E1E1VGx6Tc5MQ_8Lfekf1H'
-const FIELDS = 'format,skill,starts_at,cost_label,spots_total,spots_filled,age_rule,status,is_sample,court:courts(name,area,city:cities(name,timezone,is_sample))'
+const FIELDS =
+  'format,skill,starts_at,cost_label,spots_total,spots_filled,age_rule,status,court:courts(name,area,city:cities(name,timezone),region:regions(name,timezone))'
 
 async function loadGame(base, id) {
   const controller = new AbortController()
@@ -25,10 +26,11 @@ async function loadGame(base, id) {
 
 export function describeGame(game, now = new Date()) {
   const court = game.court
-  const city = court?.city
+  // A court is in a state, and maybe a city.
+  const place = court?.city || court?.region
   const start = new Date(game.starts_at)
-  if (!court || !city || game.status !== 'open' || game.is_sample || city.is_sample || !(start > now)) return null
-  const zone = city.timezone || 'UTC'
+  if (!court || !place || game.status !== 'open' || !(start > now)) return null
+  const zone = place.timezone || 'UTC'
   const day = start.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone })
   const time = start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone })
   const open = game.spots_total - game.spots_filled
@@ -36,7 +38,7 @@ export function describeGame(game, now = new Date()) {
   const ages = game.age_rule === '13plus' ? 'Open to 13 and over' : 'Adults only'
   return {
     title: `${game.format} basketball, ${day}, ${time}`,
-    description: `${court.name}, ${court.area}, ${city.name}. ${game.skill}. ${game.cost_label}. ${spots}. ${ages}. Ask to join on CourtLink.`,
+    description: `${court.name}, ${court.area}, ${place.name}. ${game.skill}. ${game.cost_label}. ${spots}. ${ages}. Ask to join on CourtLink.`,
   }
 }
 

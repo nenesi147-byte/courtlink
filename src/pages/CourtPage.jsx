@@ -30,7 +30,7 @@ function CourtReady() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { cityById, courtById, upcomingGamesAt, games: allGames, reload } = useData()
+  const { placeOf, courtById, upcomingGamesAt, games: allGames, reload } = useData()
   const auth = useAuth()
   const court = courtById(id)
   const [adder, setAdder] = useState(null)
@@ -86,7 +86,7 @@ function CourtReady() {
     navigate('/profile?courtRemoved=1', { replace: true })
   }
 
-  const city = cityById(court.city)
+  const city = placeOf(court)
   const manager = court.managerName
   const games = sortGames(upcomingGamesAt(court.id))
 
