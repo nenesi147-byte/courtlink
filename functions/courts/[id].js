@@ -62,7 +62,7 @@ export async function onRequestGet({ request, params, env }) {
   const pageUrl = `${url.origin}/courts/${id}`
   const set = (selector, value) => ({ element: (el) => el.setAttribute('content', value) })
   const out = new HTMLRewriter()
-    .on('title', { element: (el) => el.setInnerContent(`${tags.title} · CourtLink`) })
+    .on('title', { element: (el) => el.setInnerContent(tags.title) })
     .on('meta[name="description"]', set('', tags.description))
     .on('meta[property="og:title"]', set('', tags.title))
     .on('meta[property="og:description"]', set('', tags.description))
