@@ -39,7 +39,8 @@ export default function Signup() {
     if (form.password.length < 8) e.password = 'Use at least 8 characters.'
     if (!form.dob || age === null || age > 110 || form.dob > todayISO()) e.dob = 'Enter your date of birth.'
     else if (tooYoung) e.dob = 'CourtLink is for players aged 13 and over.'
-    if (isTeen && !form.parent.trim()) e.parent = "Enter a parent or guardian's email or phone number."
+    if (isTeen && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(form.parent.trim())) e.parent = "Enter your parent or guardian's email address."
+    else if (isTeen && form.parent.trim().toLowerCase() === form.email.trim().toLowerCase()) e.parent = "Use your parent or guardian's email, not your own."
     if (!form.terms) e.terms = 'You need to agree to the community rules to join.'
     return e
   }
@@ -134,8 +135,12 @@ export default function Signup() {
             <p className="note-warm">
               Because you're under 18, a parent or guardian must approve your account before you can join games. Until then you can browse.
             </p>
-            <Field label="Parent or guardian's email or phone" help="Only used to ask them to approve your account." error={errors.parent}>
-              {(p) => <input {...p} maxLength={120} value={form.parent} onChange={set('parent')} />}
+            <Field
+              label="Parent or guardian's email"
+              help="Once you confirm your own email, we email them a link to approve your account. It's only used for that."
+              error={errors.parent}
+            >
+              {(p) => <input {...p} type="email" autoComplete="off" maxLength={120} value={form.parent} onChange={set('parent')} />}
             </Field>
           </>
         )}

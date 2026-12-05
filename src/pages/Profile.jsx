@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { CourtCard, GameCard } from '../components/Cards.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useData, usePlace } from '../lib/data.jsx'
+import ParentApprovalStatus from '../components/ParentApprovalStatus.jsx'
 import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
@@ -75,11 +76,7 @@ export default function Profile() {
         </p>
       )}
 
-      {auth.profile.account_status === 'pending_parent' && (
-        <p className="note-warm">
-          Your account is waiting for a parent or guardian to approve it. Until then you can browse games and courts. Parent approval is being built next.
-        </p>
-      )}
+      {auth.profile.account_status === 'pending_parent' && <ParentApprovalStatus />}
 
       <ProfileCard profile={auth.profile} />
 

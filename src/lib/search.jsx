@@ -67,7 +67,8 @@ export function SearchProvider({ children }) {
     if (place.country && data.countryByCode(place.country)) return
     const guess = guessCountry()
     const country = data.countryByCode(guess) ? guess : data.countryByCode('NG') ? 'NG' : data.countries[0].code
-    setPlace((p) => ({ ...EMPTY, country, saved: p.saved }))
+    // The home place may have been set in the same moment; it wins.
+    setPlace((p) => (p.country && data.countryByCode(p.country) ? p : { ...EMPTY, country, saved: p.saved }))
   }, [data, place.country])
 
   // Load the names of the chosen state and city, and drop them if they no longer exist.

@@ -18,6 +18,7 @@ Live site: https://courtlink-e49.pages.dev
 
 - Accounts: sign up, log in, log out, your profile and edit profile
 - Age rules enforced by the database: 13 and over only; under 18s get a teen account that stays locked until a parent approves, see only games open to 13 and over, and show a first name and positions only
+- Parent approval for teens: a teen gives a parent's email (not their own) at sign up. Once the teen confirms their own email, CourtLink emails the parent a link to `/parent-approval`, which explains what CourtLink is and what it keeps. The parent approves, which unlocks the account, or declines, which deletes it. The link works once and expires after 7 days. The teen can send it again (at most 5 times a day, 2 minutes apart) or change the parent's email from their profile. Only a scrambled copy of the link's code is stored. The `send-email` Edge Function sends it through the Brevo API and needs the secrets `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`
 - A private home place (country, state, and optionally city and neighbourhood) that sets your default search
 - Explore: choose a country, state or city and any neighbourhoods, then filter games or courts
 - A map for the chosen place
@@ -43,7 +44,7 @@ Live site: https://courtlink-e49.pages.dev
 
 | Milestone | What it adds |
 | --- | --- |
-| 6 | Report, the admin review screen, parent approval for teens |
+| 6 | Report, the admin review screen |
 | 7 | Let court managers claim their court |
 
 ## How the database protects people

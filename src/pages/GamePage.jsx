@@ -256,7 +256,10 @@ function GameReady() {
   } else if (auth.isLocked) {
     action =
       auth.profile?.account_status === 'pending_parent' ? (
-        <p className="note-warm">Your account is waiting for a parent or guardian to approve it. Until then you can browse games, but not join them.</p>
+        <p className="note-warm">
+          Your account is waiting for a parent or guardian to approve it. Until then you can browse games, but not join them.{' '}
+          <Link to="/profile">See who we asked</Link>
+        </p>
       ) : (
         <p className="note-warm">Your account is suspended, so you can browse games but not join them.</p>
       )
