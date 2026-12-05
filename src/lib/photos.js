@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js'
 
 // Court photos live in a public Supabase storage folder. Each person can only add files to their own folder.
+// A court can have several photos, added by any adult player.
 export const PHOTO_BUCKET = 'court-photos'
 const MAX_SIDE = 1600
 const MAX_INPUT_BYTES = 15 * 1024 * 1024
@@ -63,6 +64,38 @@ export async function uploadPhoto(userId, blob) {
   return path
 }
 
-export async function deletePhoto(path) {
-  if (path) await supabase.storage.from(PHOTO_BUCKET).remove([path])
+// Deletes files that were uploaded but never added to a court, for example when adding them failed.
+// Files of photos removed from a court are deleted by the server.
+export async function deletePhotos(paths) {
+  const list = (paths || []).filter(Boolean)
+  if (list.length) await supabase.storage.from(PHOTO_BUCKET).remove(list)
+}
+
+// Uploads shrunk photos one by one. If one fails, the ones already uploaded are deleted again.
+export async function uploadPhotos(userId, blobs) {
+  const paths = []
+  try {
+    for (const blob of blobs) paths.push(await uploadPhoto(userId, blob))
+  } catch (e) {
+    await deletePhotos(paths)
+    throw e
+  }
+  return paths
+}
+
+// Shrinks picked files one at a time, which keeps phones from running out of memory.
+export async function shrinkPhotos(files) {
+  const blobs = []
+  for (const file of files) blobs.push(await shrinkPhoto(file))
+  return blobs
+}
+
+export const MAX_PHOTOS_AT_ONCE = 5
+export const MAX_PHOTOS_PER_COURT = 12
+
+// A court's photos, in the order they were added: [{ id, path, mine, can_remove }].
+export async function loadCourtPhotos(courtId) {
+  const { data, error } = await supabase.rpc('list_court_photos', { p_court: courtId })
+  if (error) throw error
+  return data || []
 }

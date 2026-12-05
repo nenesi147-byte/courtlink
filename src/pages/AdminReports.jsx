@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
-import { deletePhoto, photoUrl } from '../lib/photos.js'
+import { photoUrl } from '../lib/photos.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
 import { Chip } from '../components/Controls.jsx'
 import BackButton from '../components/BackButton.jsx'
@@ -131,7 +131,6 @@ function ReportCard({ report: r, onChange }) {
     setBusy(action)
     setError('')
     try {
-      if (action === 'remove_photo' && t?.photo_path) await deletePhoto(t.photo_path)
       const { error: err } = await supabase.rpc('admin_act', {
         p_report: r.id,
         p_action: action,
@@ -218,30 +217,24 @@ function ReportCard({ report: r, onChange }) {
         </p>
       )}
       {t && r.target_kind === 'court' && (
-        <div
-          style={{
-            display: 'flex',
-            gap: 12,
-            alignItems: 'center',
-            flexWrap: 'wrap',
-          }}
-        >
-          {t.photo_path && (
-            <img
-              src={photoUrl(t.photo_path)}
-              alt="The reported court's photo"
-              style={{
-                width: 120,
-                height: 80,
-                objectFit: 'cover',
-                borderRadius: 10,
-              }}
-            />
-          )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <p style={{ margin: 0 }}>
             <Link to={`/courts/${r.target_id}`}>{t.name}</Link>
             {t.area && ` · ${t.area}`}
+            {` · ${(t.photos || []).length === 1 ? '1 photo' : `${(t.photos || []).length} photos`}`}
           </p>
+          {(t.photos || []).length > 0 && (
+            <div className="admin-photos">
+              {t.photos.map((p, i) => (
+                <figure key={p.id} className="admin-photo">
+                  <a href={photoUrl(p.path)} target="_blank" rel="noreferrer">
+                    <img src={photoUrl(p.path)} alt={`Photo ${i + 1} of the reported court`} loading="lazy" />
+                  </a>
+                  {open && <Danger id={`remove_photo:${p.id}`} value={p.id} label={`Remove photo ${i + 1}`} confirmLabel="Yes, remove it" />}
+                </figure>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {t && r.target_kind === 'chat' && (
@@ -295,7 +288,6 @@ function ReportCard({ report: r, onChange }) {
             {t && r.target_kind === 'game' && t.organizer_id && t.organizer_status !== 'suspended' && (
               <Danger id="suspend" label="Suspend organizer" confirmLabel="Yes, suspend organizer" />
             )}
-            {t && r.target_kind === 'court' && t.photo_path && <Danger id="remove_photo" label="Remove photo" confirmLabel="Yes, remove photo" />}
             {t &&
               r.target_kind === 'chat' &&
               [t.organizer_id, t.player_id]

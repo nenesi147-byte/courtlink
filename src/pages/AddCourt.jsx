@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
 import { findShortMapLink, formatLocation, looksLikeLink, metresBetween, parseLocation, readShortMapLink } from '../lib/location.js'
-import { PHOTO_ERRORS, deletePhoto, photoUrl, shrinkPhoto, uploadPhoto } from '../lib/photos.js'
+import { MAX_PHOTOS_AT_ONCE, PHOTO_ERRORS, deletePhotos, shrinkPhoto, uploadPhotos } from '../lib/photos.js'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { MapBoundary } from '../components/SafeMap.jsx'
@@ -190,9 +190,9 @@ function CourtForm({ court = null, initialEmail = '' }) {
   const [pasteError, setPasteError] = useState('')
   const [locating, setLocating] = useState(false)
   const [reading, setReading] = useState(false)
-  const [photo, setPhoto] = useState(null)
-  const [keepPhoto, setKeepPhoto] = useState(Boolean(court?.photoPath))
+  const [photos, setPhotos] = useState([])
   const [photoError, setPhotoError] = useState('')
+  const [readingPhotos, setReadingPhotos] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState('')
@@ -227,8 +227,10 @@ function CourtForm({ court = null, initialEmail = '' }) {
     return best
   }, [spot, cityCourts])
 
-  // Free the photo preview when it's replaced or the page closes.
-  useEffect(() => () => photo && URL.revokeObjectURL(photo.preview), [photo])
+  // Free the photo previews when the page closes.
+  const previews = useRef([])
+  previews.current = photos
+  useEffect(() => () => previews.current.forEach((p) => URL.revokeObjectURL(p.preview)), [])
 
   const set = (key, value) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -280,15 +282,39 @@ function CourtForm({ court = null, initialEmail = '' }) {
     )
   }
 
-  async function pickPhoto(file) {
+  async function pickPhotos(files) {
     setPhotoError('')
-    if (!file) return
-    try {
-      const blob = await shrinkPhoto(file)
-      setPhoto({ blob, preview: URL.createObjectURL(blob) })
-    } catch (e) {
-      setPhotoError(PHOTO_ERRORS[e.message] || PHOTO_ERRORS.unreadable)
+    const picked = [...(files || [])]
+    if (fileInput.current) fileInput.current.value = ''
+    if (!picked.length) return
+    const room = MAX_PHOTOS_AT_ONCE - photos.length
+    if (picked.length > room) {
+      setPhotoError(`You can add ${MAX_PHOTOS_AT_ONCE} photos here. Once the court is listed, other players can add more on its page.`)
+      return
     }
+    setReadingPhotos(true)
+    const added = []
+    try {
+      for (const file of picked) {
+        const blob = await shrinkPhoto(file)
+        added.push({ key: crypto.randomUUID(), blob, preview: URL.createObjectURL(blob) })
+      }
+    } catch (e) {
+      added.forEach((p) => URL.revokeObjectURL(p.preview))
+      setPhotoError(PHOTO_ERRORS[e.message] || PHOTO_ERRORS.unreadable)
+      setReadingPhotos(false)
+      return
+    }
+    setPhotos((list) => [...list, ...added])
+    setReadingPhotos(false)
+  }
+
+  function dropPhoto(key) {
+    setPhotos((list) => {
+      const gone = list.find((p) => p.key === key)
+      if (gone) URL.revokeObjectURL(gone.preview)
+      return list.filter((p) => p.key !== key)
+    })
   }
 
   function validate() {
@@ -312,6 +338,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
 
   async function submit(ev) {
     ev.preventDefault()
+    if (readingPhotos) return
     setFormError('')
     const e = validate()
     setErrors(e)
@@ -320,14 +347,14 @@ function CourtForm({ court = null, initialEmail = '' }) {
       return
     }
 
-    let photoPath = null
-    if (photo) {
-      setBusy('Uploading photo…')
+    let photoPaths = []
+    if (!editing && photos.length) {
+      setBusy(photos.length === 1 ? 'Uploading photo…' : `Uploading ${photos.length} photos…`)
       try {
-        photoPath = await uploadPhoto(auth.user.id, photo.blob)
+        photoPaths = await uploadPhotos(auth.user.id, photos.map((p) => p.blob))
       } catch {
         setBusy('')
-        setFormError("The photo didn't upload. Try again, or remove the photo and add the court without it.")
+        setFormError("The photos didn't upload. Try again, or remove them and add the court without photos.")
         return
       }
     }
@@ -346,20 +373,19 @@ function CourtForm({ court = null, initialEmail = '' }) {
       p_surface: form.surface,
       p_hours: form.hours.trim() || null,
       p_facilities: form.facilities,
-      p_photo_path: photoPath,
+      p_photo_path: null,
       p_contact_email: form.email.trim() || null,
     }
     const { data: result, error } = editing
-      ? await supabase.rpc('update_court', { ...fields, p_court_id: court.id, p_remove_photo: !keepPhoto && !photoPath })
-      : await supabase.rpc('add_court', { ...fields, p_city_id: form.place.city || null, p_region_id: form.place.region })
+      ? await supabase.rpc('update_court', { ...fields, p_court_id: court.id, p_remove_photo: false })
+      : await supabase.rpc('add_court', { ...fields, p_city_id: form.place.city || null, p_region_id: form.place.region, p_photo_paths: photoPaths })
     if (error) {
-      await deletePhoto(photoPath)
+      await deletePhotos(photoPaths)
       setBusy('')
       setFormError(friendlyDbError(error, editing ? "Your changes weren't saved. Try again." : "The court wasn't added. Try again."))
       return
     }
     if (editing) {
-      await deletePhoto(result)
       await data.reload()
       navigate(`/courts/${court.id}?edited=1`, { replace: true })
       return
@@ -536,43 +562,46 @@ function CourtForm({ court = null, initialEmail = '' }) {
           </div>
         </div>
 
-        <h2 className="form-section">Photo (optional)</h2>
-        <p className="field-help" style={{ margin: 0 }}>
-          A clear photo of the court, without people's faces. It's made smaller before upload, and hidden details like where it was taken are removed.
-        </p>
-        {!photo && keepPhoto ? (
-          <div className="photo-preview">
-            <img src={photoUrl(court.photoPath)} alt="Current court photo" />
-            <div className="chip-row">
-              <label className="btn btn-secondary btn-small file-button" htmlFor="court-photo">
-                Replace photo
-              </label>
-              <button type="button" className="btn btn-secondary btn-small" onClick={() => setKeepPhoto(false)}>
-                Remove photo
-              </button>
-            </div>
-            <input id="court-photo" ref={fileInput} type="file" accept="image/*" className="visually-hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
-          </div>
-        ) : photo ? (
-          <div className="photo-preview">
-            <img src={photo.preview} alt="Your court photo" />
-            <button
-              type="button"
-              className="btn btn-secondary btn-small"
-              onClick={() => {
-                setPhoto(null)
-                if (fileInput.current) fileInput.current.value = ''
-              }}
-            >
-              Remove photo
-            </button>
-          </div>
+        <h2 className="form-section">{editing ? 'Photos' : 'Photos (optional)'}</h2>
+        {editing ? (
+          <p className="field-help" style={{ margin: 0 }}>
+            Add or remove photos on the court page.
+          </p>
         ) : (
           <>
-            <input id="court-photo" ref={fileInput} type="file" accept="image/*" className="visually-hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
-            <label className="btn btn-secondary file-button" htmlFor="court-photo">
-              Add a photo
-            </label>
+            <p className="field-help" style={{ margin: 0 }}>
+              Up to {MAX_PHOTOS_AT_ONCE} clear photos of the court, without people's faces. They're made smaller before upload, and hidden details like where
+              they were taken are removed.
+            </p>
+            {photos.length > 0 && (
+              <div className="photo-grid">
+                {photos.map((p, i) => (
+                  <div key={p.key} className="photo-grid-item">
+                    <img src={p.preview} alt={`Court photo ${i + 1}`} />
+                    <button type="button" className="btn btn-secondary btn-small" onClick={() => dropPhoto(p.key)} aria-label={`Remove photo ${i + 1}`}>
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {photos.length < MAX_PHOTOS_AT_ONCE && (
+              <>
+                <input
+                  id="court-photo"
+                  ref={fileInput}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="visually-hidden"
+                  disabled={readingPhotos}
+                  onChange={(e) => pickPhotos(e.target.files)}
+                />
+                <label className="btn btn-secondary file-button" htmlFor="court-photo">
+                  {readingPhotos ? 'Getting photos ready…' : photos.length ? 'Add more photos' : 'Add photos'}
+                </label>
+              </>
+            )}
           </>
         )}
         {photoError && <span className="field-error">{photoError}</span>}

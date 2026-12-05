@@ -14,7 +14,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **For players under 18:** a parent or guardian's email address, and whether they approved the account.
 - **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
-- **What you do on CourtLink:** games you post, requests to join games, chats and messages, courts you add (their location, details, an optional photo and an optional contact email), players you block, and your notification settings.
+- **What you do on CourtLink:** games you post, requests to join games, chats and messages, courts you add (their location, details and an optional contact email), photos you add to courts, players you block, and your notification settings.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
 - **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
 - **Reports:** reports you send, reports about you, and what was reported.
@@ -78,7 +78,7 @@ Your information stays while you have an account. When you delete your account i
 
 - your profile, private details, join requests, chats and messages are deleted straight away;
 - upcoming games you organize are cancelled, and past games show "Former player" instead of your name;
-- courts you added stay listed without your name, because other players rely on them. Email us if you want one removed;
+- courts you added, and photos you added to courts, stay without your name, because other players rely on them. You can remove your own photos before you delete your account, or email us if you want a court removed;
 - reports you sent stay with CourtLink's reviewers, without your name.
 
 ## Your choices

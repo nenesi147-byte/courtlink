@@ -4,7 +4,7 @@ import { useData } from '../lib/data.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
-import { deletePhoto, photoUrl } from '../lib/photos.js'
+import CourtPhotos from '../components/CourtPhotos.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { sortGames } from '../lib/filters.js'
 import { GameCard } from '../components/Cards.jsx'
@@ -37,7 +37,6 @@ function CourtReady() {
   const court = courtById(id)
   const [adder, setAdder] = useState(null)
   const [contact, setContact] = useState(null)
-  const [photoFailed, setPhotoFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState('')
@@ -72,18 +71,16 @@ function CourtReady() {
 
   const mine = Boolean(me && court.addedBy === me)
   const hasGames = allGames.some((g) => g.court === court.id)
-  const picture = court.photoPath && !photoFailed ? photoUrl(court.photoPath) : null
 
   async function removeCourt() {
     setRemoving(true)
     setRemoveError('')
-    const { data: path, error } = await supabase.rpc('remove_court', { p_court_id: court.id })
+    const { error } = await supabase.rpc('remove_court', { p_court_id: court.id })
     if (error) {
       setRemoving(false)
       setRemoveError(friendlyDbError(error, "The court wasn't removed. Try again."))
       return
     }
-    await deletePhoto(path)
     await reload()
     navigate('/profile?courtRemoved=1', { replace: true })
   }
@@ -114,21 +111,7 @@ function CourtReady() {
           Your court is listed. Players in {city?.name} can find it on Explore and post games here.
         </p>
       )}
-      {picture ? (
-        <div className="court-photo has-photo">
-          <img src={picture} alt={`Photo of ${court.name}`} onError={() => setPhotoFailed(true)} />
-          <span>Photo added by a player</span>
-        </div>
-      ) : (
-        <div className="court-photo" role="img" aria-label={`No photo of ${court.name} yet`}>
-          <svg width="100%" height="100%" viewBox="0 0 342 150" preserveAspectRatio="none" aria-hidden="true">
-            <rect x="16" y="16" width="310" height="118" rx="4" fill="none" stroke="#FF6B00" strokeWidth="2.5" />
-            <path d="M171 16 V134 M16 45 H66 V105 H16 M326 45 H276 V105 H326" fill="none" stroke="#FF6B00" strokeWidth="2.5" />
-            <circle cx="171" cy="75" r="22" fill="none" stroke="#FF6B00" strokeWidth="2.5" />
-          </svg>
-          <span>No photo yet</span>
-        </div>
-      )}
+      <CourtPhotos court={court} />
 
       <div>
         <h1 className="page-title" style={{ fontSize: 26 }}>
@@ -214,7 +197,7 @@ function CourtReady() {
             </button>
           ) : (
             <div className="confirm-row" role="group" aria-label="Confirm removing">
-              <p>Remove this court from CourtLink? Its photo and contact email are deleted too. This can't be undone.</p>
+              <p>Remove this court from CourtLink? Its photos and contact email are deleted too. This can't be undone.</p>
               <button type="button" className="btn btn-danger" onClick={removeCourt} disabled={removing}>
                 {removing ? 'Removing…' : 'Yes, remove it'}
               </button>
