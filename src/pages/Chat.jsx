@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { CHAT_FIELDS, friendlyDbError, toChat, useInbox } from '../lib/inbox.jsx'
 import { useKeys } from '../lib/keys.jsx'
+import { useCleanText } from '../lib/useCleanText.js'
 import { useGameLine } from './Inbox.jsx'
 import { dayKey, dividerLabel, fullStamp, shortTime } from '../lib/chatTime.js'
 import { useLongPress } from '../lib/useLongPress.js'
@@ -63,7 +64,7 @@ function eventText(kind, mine, name, game) {
 }
 
 // A short line about a message, for replies and screen reader labels.
-function snippet(m) {
+function snippet(m, clean = (t) => t) {
   if (!m) return 'Earlier message'
   if (m.kind === 'removed') return 'Removed by CourtLink'
   if (m.deleted_at) return 'Deleted message'
@@ -71,7 +72,8 @@ function snippet(m) {
   const photos = m.photo_paths?.length || 0
   if (!m.body && photos) return photos > 1 ? `${photos} photos` : 'Photo'
   if (!m.body && m.game_id) return 'Shared a game'
-  return m.body.length > 100 ? `${m.body.slice(0, 100)}…` : m.body
+  const text = clean(m.body)
+  return text.length > 100 ? `${text.slice(0, 100)}…` : text
 }
 
 // What Copy puts on the clipboard: the words, plus the game's link for a shared game.
@@ -83,10 +85,10 @@ function copyable(m) {
 // Web addresses in a message become links. CourtLink links open inside CourtLink; others open
 // in a new tab and aren't vouched for.
 const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g
-function Linkified({ text }) {
+function Linkified({ text, clean = (t) => t }) {
   const stop = (e) => e.stopPropagation()
   return text.split(URL_RE).map((part, i) => {
-    if (i % 2 === 0) return part
+    if (i % 2 === 0) return clean(part)
     let own = null
     try {
       const u = new URL(part)
@@ -96,11 +98,11 @@ function Linkified({ text }) {
     }
     return own ? (
       <Link key={i} to={own} onClick={stop}>
-        {part}
+        {clean(part)}
       </Link>
     ) : (
       <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={stop}>
-        {part}
+        {clean(part)}
       </a>
     )
   })
@@ -127,7 +129,7 @@ async function copyText(text) {
 
 // One text message. Tap shows the full date (or selects it while selecting). Press and hold,
 // right click, or the ⋯ button opens its actions.
-function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, game, you, now, links, onPhoto, onBrokenPhoto, onTap, onMenu, onJump }) {
+function Message({ m, mine, name, replied, repliedName, selecting, selected, expanded, flash, menuOpen, game, you, now, links, clean, onPhoto, onBrokenPhoto, onTap, onMenu, onJump }) {
   const more = useRef(null)
   const press = useLongPress((target) => onMenu(m, target))
   const deleted = Boolean(m.deleted_at)
@@ -138,7 +140,7 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
   return (
     <li id={`msg-${m.id}`} className={`msg-row${mine ? ' mine' : ''}${selected ? ' selected' : ''}${flash ? ' flash' : ''}`}>
       {selecting && (
-        <input type="checkbox" className="msg-check" checked={selected} onChange={() => onTap(m)} aria-label={`Select message from ${who}: ${snippet(m)}`} />
+        <input type="checkbox" className="msg-check" checked={selected} onChange={() => onTap(m)} aria-label={`Select message from ${who}: ${snippet(m, clean)}`} />
       )}
       <div
         className={`bubble${mine ? ' mine' : ''}${deleted ? ' deleted' : ''}`}
@@ -167,7 +169,7 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
           >
             <span className="visually-hidden">Reply to </span>
             <strong>{repliedName}</strong>
-            <span>{snippet(replied)}</span>
+            <span>{snippet(replied, clean)}</span>
           </button>
         )}
         {!deleted && m.photo_paths?.length > 0 && (
@@ -196,7 +198,7 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
         ) : (
           m.body && (
             <span className="bubble-body">
-              <Linkified text={m.body} />
+              <Linkified text={m.body} clean={clean} />
             </span>
           )
         )}
@@ -237,6 +239,7 @@ function Chat({ id }) {
   const gameLine = useGameLine()
   const blocks = useBlocks()
   const keys = useKeys()
+  const clean = useCleanText()
   const me = auth.user?.id
   const markRead = inbox?.markRead
 
@@ -940,6 +943,7 @@ function Chat({ id }) {
                 flash={flash === m.id}
                 menuOpen={menu?.m.id === m.id}
                 links={links}
+                clean={clean}
                 onPhoto={(x, i) => setViewer({ m: x, index: i })}
                 onBrokenPhoto={brokenPhoto}
                 game={m.game_id ? games[m.game_id] : null}
@@ -962,13 +966,13 @@ function Chat({ id }) {
           return [
             divider,
             <li key={m.id} className="chat-event">
-              <span>{custom ? m.body : eventText(m.kind, mine, chat.otherName, m.game_id)}</span>
+              <span>{custom ? clean(m.body) : eventText(m.kind, mine, chat.otherName, m.game_id)}</span>
               {showGame && (
                 <Link className="chat-game-link" to={`/games/${m.game_id}`}>
                   {game ? gameLine(game) : 'See the game'}
                 </Link>
               )}
-              {m.kind === 'request' && m.body && <span className={mine ? 'bubble mine' : 'bubble'}>{m.body}</span>}
+              {m.kind === 'request' && m.body && <span className={mine ? 'bubble mine' : 'bubble'}>{clean(m.body)}</span>}
             </li>,
           ]
         })}
@@ -1061,7 +1065,7 @@ function Chat({ id }) {
             <div className="composer-context">
               <span className="composer-context-text">
                 <strong>{editing ? 'Editing message' : `Replying to ${replyTo.sender_id === me ? 'yourself' : chat.otherName}`}</strong>
-                <span>{snippet(editing || replyTo)}</span>
+                <span>{snippet(editing || replyTo, clean)}</span>
               </span>
               <button type="button" className="icon-btn" aria-label={editing ? 'Stop editing' : 'Stop replying'} onClick={() => (editing ? stopEditing() : setReplyTo(null))}>
                 <CloseIcon />

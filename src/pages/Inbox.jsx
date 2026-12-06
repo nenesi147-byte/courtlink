@@ -7,6 +7,7 @@ import { KeysGate, RecoveryBanner } from '../components/ChatKeys.jsx'
 import { dayLabel, timeLabel } from '../lib/dates.js'
 import { initialsOf } from '../components/ProfileCard.jsx'
 import { useTitle } from '../lib/useTitle.js'
+import { useCleanText } from '../lib/useCleanText.js'
 
 export const MY_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
@@ -31,6 +32,7 @@ export function useGameLine() {
 }
 
 function ChatRow({ chat, current }) {
+  const clean = useCleanText()
   return (
     <li>
       <Link to={`/inbox/${chat.id}`} className={`chat-row${chat.unread ? ' unread' : ''}${current ? ' current' : ''}`} aria-current={current ? 'page' : undefined}>
@@ -45,7 +47,7 @@ function ChatRow({ chat, current }) {
           {chat.otherCourtName && <span className="chat-court">{chat.otherCourtName}</span>}
           <span className="chat-preview">
             {chat.waiting ? 'Request sent: ' : chat.lastFromMe ? 'You: ' : ''}
-            {chat.preview}
+            {clean(chat.preview)}
           </span>
         </span>
         {chat.unread && (

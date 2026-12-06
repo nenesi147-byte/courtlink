@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useKeys } from '../lib/keys.jsx'
+import { useAuth } from '../lib/auth.jsx'
 import { formatLinkCode } from '../lib/e2ee.js'
-import { Sheet } from './Controls.jsx'
+import { Sheet, Switch } from './Controls.jsx'
 
 // Screens for the chat key: opening chats on a new device, saving the recovery key, and the
 // Private chats part of Settings.
@@ -249,7 +250,46 @@ export function KeysGate({ children }) {
   return children
 }
 
-// Settings: link another device, make a new recovery key, or remove the key from this browser.
+// A switch that hides swear words and slurs in your own chats. It's saved on your account, so it
+// follows you to every device, and it only changes what you see.
+function HideStrongLanguage() {
+  const auth = useAuth()
+  const saved = Boolean(auth.privateProfile?.hide_strong_language)
+  const [on, setOn] = useState(saved)
+  const [error, setError] = useState('')
+  useEffect(() => setOn(saved), [saved])
+
+  async function change(next) {
+    setOn(next)
+    setError('')
+    try {
+      await auth.savePrivate({ hide_strong_language: next })
+      await auth.reloadProfile()
+    } catch {
+      setOn(!next)
+      setError("That didn't save. Try again.")
+    }
+  }
+
+  return (
+    <div className="setting-switch">
+      <Switch
+        on={on}
+        onChange={change}
+        label="Hide strong language"
+        description="Swear words and slurs in your chats show as ****. Only you see the change, and it doesn't change what anyone sent."
+      />
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Settings: hide strong language, link another device, make a new recovery key, or remove the key
+// from this browser.
 export function PrivateChatSettings() {
   const keys = useKeys()
   const [panel, setPanel] = useState(null)
@@ -284,6 +324,7 @@ export function PrivateChatSettings() {
       <h2 id="private-chats" className="settings-title">
         Private chats
       </h2>
+      <HideStrongLanguage />
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         Your messages and photos are end to end encrypted. Only you and the person you're chatting with can read them. If you report a chat, the last 5 messages
         the other person sent, and your replies between them, go to CourtLink with your report.

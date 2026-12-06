@@ -90,7 +90,7 @@ export function AuthProvider({ children }) {
     }
     const [pub, priv, admin] = await Promise.all([
       supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle(),
-      supabase.from('private_profiles').select('date_of_birth, home_region, home_city, home_area, parent_contact, terms_version').eq('id', userId).maybeSingle(),
+      supabase.from('private_profiles').select('date_of_birth, home_region, home_city, home_area, parent_contact, terms_version, hide_strong_language').eq('id', userId).maybeSingle(),
       supabase.rpc('is_admin'),
     ])
     setProfile(pub.data ?? null)

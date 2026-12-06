@@ -3748,3 +3748,9 @@ button.menu-row {
   padding-left: 8px;
   border-left: 3px solid var(--orange);
 }
+
+.setting-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
