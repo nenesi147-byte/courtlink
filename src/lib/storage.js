@@ -1,10 +1,11 @@
 // What CourtLink may remember in this browser beyond what's needed to stay logged in.
-// 'all': also remember light or dark mode, the last place searched, and whether the home screen tip was closed.
+// 'all': also remember light or dark mode, the last place searched, and whether the welcome message or the
+// home screen tip was closed.
 // 'essential': only the login. Nothing else is saved, and anything saved before is removed.
 // Not answered yet: nothing extra is saved until the person chooses.
 
 const CHOICE_KEY = 'courtlink-storage-choice'
-const OPTIONAL_KEYS = ['courtlink-theme', 'courtlink-search-place', 'courtlink-install-tip']
+const OPTIONAL_KEYS = ['courtlink-theme', 'courtlink-search-place', 'courtlink-install-tip', 'courtlink-welcome']
 const listeners = new Set()
 
 export function storageChoice() {

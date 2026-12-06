@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useInbox } from '../lib/inbox.jsx'
 import AccountMenu from './AccountMenu.jsx'
 import StorageNotice from './StorageNotice.jsx'
+import Welcome from './Welcome.jsx'
 import TermsGate from './TermsGate.jsx'
 import FinishGuard from './FinishGuard.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -77,6 +78,7 @@ export default function Layout() {
         </ErrorBoundary>
       </main>
 
+      <Welcome />
       <StorageNotice />
       <TermsGate />
 

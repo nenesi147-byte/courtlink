@@ -3754,3 +3754,20 @@ button.menu-row {
   flex-direction: column;
   gap: 4px;
 }
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.welcome .btn-text {
+  align-self: center;
+}
+
+/* A sheet takes focus when it opens so screen readers start there. It isn't something to click,
+   so it needs no focus ring; the buttons inside keep theirs. */
+.sheet:focus {
+  outline: none;
+}
