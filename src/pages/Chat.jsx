@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { CHAT_FIELDS, friendlyDbError, toChat, useInbox } from '../lib/inbox.jsx'
+import { useKeys } from '../lib/keys.jsx'
 import { useGameLine } from './Inbox.jsx'
 import { dayKey, dividerLabel, fullStamp, shortTime } from '../lib/chatTime.js'
 import { useLongPress } from '../lib/useLongPress.js'
@@ -16,7 +17,7 @@ import MessageMenu from '../components/MessageMenu.jsx'
 import { DeleteSheet, ForwardSheet, PickGameSheet } from '../components/MessageSheets.jsx'
 import GameShareCard from '../components/GameShareCard.jsx'
 import { gameLink, linkedGameId } from '../lib/share.js'
-import { MAX_CHAT_PHOTOS, cachedPhotoLink, forgetPhotoLink, photoLinks, photosLeftToday, removeUnsentPhotos, uploadChatPhotos } from '../lib/chatPhotos.js'
+import { MAX_CHAT_PHOTOS, cachedPhotoLink, forgetPhotoLink, photoLinks, photosLeftToday, rememberOpenedPhoto, removeUnsentPhotos, uploadChatPhotos } from '../lib/chatPhotos.js'
 import { PHOTO_ERRORS, shrinkPhoto } from '../lib/photos.js'
 import PhotoViewer from '../components/PhotoViewer.jsx'
 import { BackIcon, BallIcon, PhotoIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
@@ -33,7 +34,10 @@ const GAME_FIELDS = 'id, starts_at, format, skill, status, court_id, organizer_i
 // Live updates for shared games cover up to this many games per chat.
 const LIVE_GAMES = 100
 const MESSAGE_FIELDS =
-  'id, sender_id, kind, body, created_at, game_id, conversation_id, reply_to, edited_at, deleted_at, forwarded, photo_paths, photos_expired_at'
+  'id, sender_id, kind, body, enc, created_at, game_id, conversation_id, reply_to, edited_at, deleted_at, forwarded, photo_paths, photos_expired_at'
+// A report shares the last 5 messages the other person sent, and your replies between them.
+const REPORT_THEIRS = 5
+const REPORT_MAX = 10
 
 // What the little grey lines in a chat say, from your point of view.
 function eventText(kind, mine, name, game) {
@@ -63,6 +67,7 @@ function snippet(m) {
   if (!m) return 'Earlier message'
   if (m.kind === 'removed') return 'Removed by CourtLink'
   if (m.deleted_at) return 'Deleted message'
+  if (m.sealed) return "Message that can't be opened here"
   const photos = m.photo_paths?.length || 0
   if (!m.body && photos) return photos > 1 ? `${photos} photos` : 'Photo'
   if (!m.body && m.game_id) return 'Shared a game'
@@ -186,6 +191,8 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
         {!deleted && m.photos_expired_at && <span className="bubble-expired">Photo no longer available. Chat photos are kept for 90 days.</span>}
         {deleted ? (
           <span className="bubble-body">{mine ? 'You deleted this message' : 'This message was deleted'}</span>
+        ) : m.sealed ? (
+          <span className="bubble-body sealed">This message was sent to an older chat key, so it can't be opened on this device.</span>
         ) : (
           m.body && (
             <span className="bubble-body">
@@ -229,6 +236,7 @@ function Chat({ id }) {
   const data = useData()
   const gameLine = useGameLine()
   const blocks = useBlocks()
+  const keys = useKeys()
   const me = auth.user?.id
   const markRead = inbox?.markRead
 
@@ -279,12 +287,19 @@ function Chat({ id }) {
   const toastTimer = useRef(null)
 
   const lastId = useRef(0)
+  // Messages you deleted just for yourself. A check that was already on its way can't bring them back.
+  const hiddenIds = useRef(new Set())
   const asked = useRef(new Set())
   const lastCheck = useRef(Date.now())
   const listRef = useRef(null)
   // True while you're at the bottom of the chat, so new messages keep it there.
   const atBottom = useRef(true)
   const otherId = chat?.otherId
+  // The two people in the chat, in the order the database keeps them. Encryption is tied to it.
+  const pairKey = chat ? `${chat.userA}:${chat.userB}` : ''
+  const pair = useRef(null)
+  pair.current = chat ? { userA: chat.userA, userB: chat.userB } : null
+  const openRows = keys.openRows
   useTitle(chat ? `Chat with ${chat.otherName}` : 'Chat')
 
   useEffect(() => {
@@ -354,7 +369,8 @@ function Chat({ id }) {
 
   // Adds messages to the screen, skipping any already there.
   const addMessages = useCallback(
-    (rows, { first = false } = {}) => {
+    (found, { first = false } = {}) => {
+      const rows = found.filter((r) => !hiddenIds.current.has(r.id))
       if (!rows.length) return
       lastId.current = Math.max(lastId.current, ...rows.map((r) => r.id))
       // Rows already on screen are updated: the database's copy wins over the one shown while sending.
@@ -387,22 +403,23 @@ function Chat({ id }) {
     async ({ all = false } = {}) => {
       lastCheck.current = Date.now()
       const query = supabase.from('messages').select(MESSAGE_FIELDS).eq('conversation_id', id).order('id').limit(500)
-      const { data: rows, error } = await (lastId.current && !all ? query.gt('id', lastId.current) : query)
-      if (error) {
+      const { data: found, error } = await (lastId.current && !all ? query.gt('id', lastId.current) : query)
+      if (error || !pair.current) {
         setMessagesStatus((s) => (s === 'loading' ? 'error' : s))
         return
       }
+      const rows = await openRows(found, pair.current)
       setMessagesStatus('ready')
       if (all && lastId.current) {
         // A full reload after the live connection came back: take the database's copy of everything.
         if (rows.length) lastId.current = rows[rows.length - 1].id
-        setMessages(rows)
+        setMessages(rows.filter((r) => !hiddenIds.current.has(r.id)))
         needGames(rows.map((r) => r.game_id))
         return
       }
       addMessages(rows, { first: lastId.current === 0 })
     },
-    [id, addMessages, needGames],
+    [id, addMessages, needGames, openRows],
   )
 
   // Timers and the live connection always call the newest versions of these.
@@ -416,13 +433,14 @@ function Chat({ id }) {
   liveRef.current = Boolean(inbox?.live)
 
   useEffect(() => {
-    if (!me) return
+    if (!me || !pairKey) return
     loadRef.current()
     markRead?.(id)
-    const stop = inbox?.onMessage((row, type) => {
-      if (row.conversation_id !== id) return
-      if (type === 'UPDATE') changeRef.current([row])
-      else addRef.current([row])
+    const stop = inbox?.onMessage(async (row, type) => {
+      if (row.conversation_id !== id || !pair.current) return
+      const shown = await openRows([row], pair.current)
+      if (type === 'UPDATE') changeRef.current(shown)
+      else addRef.current(shown)
     })
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return
@@ -434,7 +452,7 @@ function Chat({ id }) {
       clearInterval(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, me])
+  }, [id, me, pairKey])
 
   // After the live connection comes back, reload everything: new messages, and any edits or
   // deletions that happened while it was down.
@@ -474,13 +492,15 @@ function Chat({ id }) {
   // Links for the photos in the chat, fetched in batches. A link that stops working (after an
   // hour) is renewed once.
   const photoKey = messages
-    .flatMap((m) => (m.deleted_at ? [] : m.photo_paths || []))
+    .flatMap((m) => (m.deleted_at || m.sealed ? [] : m.photo_paths || []))
     .filter((p) => !links[p])
     .join(',')
+  const photoKeys = useRef({})
+  photoKeys.current = Object.assign({}, ...messages.map((m) => m.photo_keys || {}))
   useEffect(() => {
     if (!photoKey) return
     let stop = false
-    photoLinks(photoKey.split(',')).then((found) => {
+    photoLinks(photoKey.split(','), photoKeys.current).then((found) => {
       if (stop) return
       setLinks((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(found).filter(([, url]) => url)) }))
     })
@@ -492,7 +512,7 @@ function Chat({ id }) {
     if (broken.current.has(path)) return
     broken.current.add(path)
     forgetPhotoLink(path)
-    photoLinks([path]).then((found) => found[path] && setLinks((prev) => ({ ...prev, [path]: found[path] })))
+    photoLinks([path], photoKeys.current).then((found) => found[path] && setLinks((prev) => ({ ...prev, [path]: found[path] })))
   }, [])
   // Previews of photos you picked are freed when the chat closes.
   useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), [])
@@ -569,20 +589,26 @@ function Chat({ id }) {
     setSending(true)
     setSendError('')
     if (editing) {
-      const { error } = await supabase.rpc('edit_message', { p_message_id: editing.id, p_body: body })
+      // The new words are locked again. The game and any photos stay as they were.
+      const gameId = linkedGameId(body) || editing.game_id || null
+      const payload = { t: body, ...(gameId ? { g: gameId } : {}), ...(editing.photo_keys ? { p: Object.entries(editing.photo_keys).map(([path, k]) => ({ path, ...k })) } : {}) }
+      const { error } = await keys.sealAndSend(chat, payload, (sealed) =>
+        supabase.rpc('edit_message', { p_message_id: editing.id, p_body: sealed.body, p_enc: sealed.enc }),
+      )
       setSending(false)
       if (error) {
         setSendError(friendlyDbError(error, "Your change didn't save. Try again."))
         return
       }
-      changeMessages([{ id: editing.id, body, edited_at: new Date().toISOString() }])
+      changeMessages([{ id: editing.id, body, game_id: gameId, edited_at: new Date().toISOString() }])
+      needGames([gameId])
       stopEditing()
       inbox?.reload()
       return
     }
     const reply = replyTo?.id ?? null
-    const shared = attach?.id ?? null
-    let paths = []
+    const gameId = attach?.id || linkedGameId(body) || null
+    let photos = []
     if (picked.length) {
       const left = await photosLeftToday()
       if (left !== null && left < picked.length) {
@@ -591,19 +617,25 @@ function Chat({ id }) {
         return
       }
       try {
-        paths = await uploadChatPhotos(id, me, picked.map((x) => x.blob))
+        photos = await uploadChatPhotos(id, me, picked.map((x) => x.blob))
       } catch {
         setSending(false)
         setSendError("Your photos didn't upload. Check your connection and try again.")
         return
       }
     }
-    const { data: newId, error } = await supabase.rpc('send_message', {
-      p_conversation_id: id,
-      p_body: body,
-      p_reply_to: reply,
-      p_game_id: shared,
-      p_photo_paths: paths.length ? paths : null,
+    const paths = photos.map((x) => x.path)
+    const payload = { t: body, ...(gameId ? { g: gameId } : {}), ...(photos.length ? { p: photos } : {}) }
+    let sent = null
+    const { data: newId, error } = await keys.sealAndSend(chat, payload, (sealed) => {
+      sent = sealed
+      return supabase.rpc('send_message', {
+        p_conversation_id: id,
+        p_body: sealed.body,
+        p_enc: sealed.enc,
+        p_reply_to: reply,
+        p_photo_paths: paths.length ? paths : null,
+      })
     })
     setSending(false)
     if (error) {
@@ -612,7 +644,10 @@ function Chat({ id }) {
       return
     }
     // Your own photos show straight away from the copies already in the browser.
-    if (paths.length) setLinks((prev) => ({ ...prev, ...Object.fromEntries(paths.map((path, i) => [path, picked[i].preview])) }))
+    if (paths.length) {
+      paths.forEach((path, i) => rememberOpenedPhoto(path, picked[i].preview))
+      setLinks((prev) => ({ ...prev, ...Object.fromEntries(paths.map((path, i) => [path, picked[i].preview])) }))
+    }
     setPicked([])
     setDraft('')
     setReplyTo(null)
@@ -626,19 +661,46 @@ function Chat({ id }) {
           sender_id: me,
           kind: 'text',
           body,
+          enc: sent?.enc || null,
           created_at: new Date().toISOString(),
-          game_id: shared || linkedGameId(body),
+          game_id: gameId,
           reply_to: reply,
           edited_at: null,
           deleted_at: null,
           forwarded: false,
           photo_paths: paths,
+          photo_keys: photos.length ? Object.fromEntries(photos.map((x) => [x.path, { k: x.k, iv: x.iv }])) : null,
           photos_expired_at: null,
+          sealed: false,
         },
       ])
     }
     loadMessages()
     inbox?.reload()
+  }
+
+  // What a report shares: the other person's last 5 messages and your replies between them.
+  async function reportEvidence() {
+    const { data: rows } = await supabase
+      .from('messages')
+      .select('id, sender_id, kind, enc, deleted_at')
+      .eq('conversation_id', id)
+      .eq('kind', 'text')
+      .is('deleted_at', null)
+      .not('enc', 'is', null)
+      .order('id', { ascending: false })
+      .limit(60)
+    const list = rows || []
+    // Start from their newest message: your own messages after it aren't what you're reporting.
+    const first = list.findIndex((r) => r.sender_id !== me)
+    const chosen = []
+    let theirs = 0
+    for (const row of first < 0 ? [] : list.slice(first)) {
+      if (theirs >= REPORT_THEIRS || chosen.length >= REPORT_MAX) break
+      chosen.push(row)
+      if (row.sender_id !== me) theirs += 1
+    }
+    return keys.reportKeys(chosen, chat)
   }
 
   async function act(action, fallback) {
@@ -696,12 +758,12 @@ function Chat({ id }) {
   }
 
   function startForward(list) {
-    const texts = list.filter((m) => !m.deleted_at && !m.photo_paths?.length)
+    const texts = list.filter((m) => !m.deleted_at && !m.sealed && !m.photo_paths?.length)
     if (!texts.length) {
       say("Photos can't be forwarded. They stay in the chat they were sent in.")
       return
     }
-    if (texts.length < list.filter((m) => !m.deleted_at).length) say('Photos stay behind. The other messages are ready to forward.')
+    if (texts.length < list.filter((m) => !m.deleted_at && !m.sealed).length) say('Photos stay behind. The other messages are ready to forward.')
     if (texts.length > MAX_FORWARD) {
       say(`Forward up to ${MAX_FORWARD} messages at a time.`)
       return
@@ -758,7 +820,7 @@ function Chat({ id }) {
       })
     }
     if (!deleted && (m.body || m.game_id)) items.push({ label: 'Copy', icon: <CopyIcon />, onSelect: () => copyMessages([m]) })
-    if (!deleted && mine && canWrite && Date.now() - new Date(m.created_at).getTime() < EDIT_MS) {
+    if (!deleted && mine && canWrite && m.enc && !m.sealed && Date.now() - new Date(m.created_at).getTime() < EDIT_MS) {
       items.push({
         label: 'Edit',
         icon: <EditIcon width={20} height={20} />,
@@ -771,7 +833,7 @@ function Chat({ id }) {
         },
       })
     }
-    if (!deleted && !m.photo_paths?.length) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
+    if (!deleted && !m.sealed && !m.photo_paths?.length) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
     items.push({
       label: 'Select',
       icon: <SelectIcon />,
@@ -786,6 +848,8 @@ function Chat({ id }) {
 
   let lastDay = null
   let lastEvent = null
+  const firstSealedId = messages.find((m) => m.enc)?.id
+  const hadPlain = messages.some((m) => m.kind === 'text' && !m.enc && !m.deleted_at && m.id < firstSealedId)
 
   return (
     <div className="chat-page">
@@ -837,6 +901,7 @@ function Chat({ id }) {
         }}
       >
         <li className="chat-safety">Meet at the court. Don't share your home address, and never send money before the game.</li>
+        <li className="chat-e2ee">Messages and photos here are end to end encrypted. Only you and {chat.otherName} can read them.</li>
         {messagesStatus === 'loading' && <li className="muted">Loading messages…</li>}
         {messagesStatus === 'error' && <li className="form-error">We couldn't load messages. They'll appear when the connection is back.</li>}
         {messages.map((m) => {
@@ -850,10 +915,18 @@ function Chat({ id }) {
               </li>
             ) : null
           lastDay = day
+          // Where a chat that started before encryption switches over.
+          const switched =
+            m.id === firstSealedId && hadPlain ? (
+              <li key="e2ee-start" className="day-divider e2ee-divider" role="separator">
+                <span>Messages from here on are end to end encrypted</span>
+              </li>
+            ) : null
           if (m.kind === 'text') {
             const replied = m.reply_to ? byId.get(m.reply_to) : null
             return [
               divider,
+              switched,
               <Message
                 key={m.id}
                 m={m}
@@ -943,7 +1016,7 @@ function Chat({ id }) {
           </div>
           <div className="request-actions">
             <BlockButton playerId={chat.otherId} name={chat.otherName} compact />
-            <ReportButton kind="chat" targetId={chat.id} compact />
+            <ReportButton kind="chat" targetId={chat.id} compact evidence={reportEvidence} otherName={chat.otherName} />
           </div>
         </div>
       ) : chat.waiting ? (
@@ -1056,7 +1129,7 @@ function Chat({ id }) {
         <details className="chat-more">
           <summary>Safety options</summary>
           {!iBlocked && <BlockButton playerId={chat.otherId} name={chat.otherName} compact />}
-          <ReportButton kind="chat" targetId={chat.id} compact />
+          <ReportButton kind="chat" targetId={chat.id} compact evidence={reportEvidence} otherName={chat.otherName} />
         </details>
       )}
 
@@ -1078,7 +1151,10 @@ function Chat({ id }) {
           onDone={(forEveryone) => {
             const ids = toDelete.map((m) => m.id)
             if (forEveryone) changeMessages(ids.map((x) => ({ id: x, body: '', deleted_at: new Date().toISOString() })))
-            else setMessages((prev) => prev.filter((m) => !ids.includes(m.id)))
+            else {
+              ids.forEach((x) => hiddenIds.current.add(x))
+              setMessages((prev) => prev.filter((m) => !ids.includes(m.id)))
+            }
             if (editing && ids.includes(editing.id)) stopEditing()
             if (replyTo && ids.includes(replyTo.id)) setReplyTo(null)
             setToDelete(null)

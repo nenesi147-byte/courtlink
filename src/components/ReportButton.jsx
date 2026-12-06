@@ -9,7 +9,9 @@ import { Field } from './Form.jsx'
 const WHAT = { player: 'this player', game: 'this game', court: 'this court', chat: 'this chat' }
 
 // Lets a signed in player report a player, game, court or chat to CourtLink's reviewers.
-export default function ReportButton({ kind, targetId, compact = false }) {
+// Chats are end to end encrypted, so a chat report carries the keys to a few recent messages
+// (evidence() works them out in this browser). Reviewers can open those and nothing else.
+export default function ReportButton({ kind, targetId, compact = false, evidence = null, otherName = '' }) {
   const auth = useAuth()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -33,7 +35,21 @@ export default function ReportButton({ kind, targetId, compact = false }) {
     }
     setBusy(true)
     setError('')
-    const { error: err } = await supabase.rpc('file_report', { p_kind: kind, p_target: String(targetId), p_reason: reason, p_details: details.trim() || null })
+    let shared = null
+    if (evidence) {
+      try {
+        shared = await evidence()
+      } catch {
+        shared = null
+      }
+    }
+    const { error: err } = await supabase.rpc('file_report', {
+      p_kind: kind,
+      p_target: String(targetId),
+      p_reason: reason,
+      p_details: details.trim() || null,
+      p_evidence: shared?.length ? shared : null,
+    })
     setBusy(false)
     if (err) {
       setError(friendlyDbError(err, "Your report didn't send. Try again."))
@@ -72,8 +88,10 @@ export default function ReportButton({ kind, targetId, compact = false }) {
               {(p) => <textarea {...p} rows={3} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} />}
             </Field>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              CourtLink's reviewers see your report and, for a chat, that chat's messages. The person you report isn't told who sent it. If someone is in
-              danger right now, contact local emergency services first.
+              {kind === 'chat'
+                ? `Your report includes the last ${otherName ? `5 messages ${otherName} sent` : '5 messages they sent'} in this chat, and your replies between them, so CourtLink's reviewers can read them. Nothing else in the chat is shared. `
+                : "CourtLink's reviewers see your report. "}
+              The person you report isn't told who sent it. If someone is in danger right now, contact local emergency services first.
             </p>
             {error && (
               <p className="form-error" role="alert">

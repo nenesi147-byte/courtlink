@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Chip } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import NotificationSettings from '../components/NotificationSettings.jsx'
+import { PrivateChatSettings } from '../components/ChatKeys.jsx'
 import BackButton from '../components/BackButton.jsx'
 import { useTheme } from '../lib/theme.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -61,6 +62,7 @@ export default function Settings() {
       {auth.user && <NotificationSettings />}
       <Appearance />
       <BrowserStorage />
+      {auth.user && !auth.isTeen && <PrivateChatSettings />}
       {auth.user && <BlockedPlayers />}
       {auth.user && <DeleteAccount />}
 
@@ -121,8 +123,8 @@ function BrowserStorage() {
       </div>
       <p className="muted" style={{ fontSize: 13, margin: 0 }}>
         {choice === 'all'
-          ? 'CourtLink remembers your login, light or dark mode, the last place you searched, and whether you closed the home screen tip.'
-          : 'CourtLink remembers only your login. Light or dark mode and your last search reset on each visit, and the home screen tip stays hidden.'}
+          ? 'CourtLink remembers your login and chat key, light or dark mode, the last place you searched, and whether you closed the home screen tip.'
+          : 'CourtLink remembers only your login and chat key. Light or dark mode and your last search reset on each visit, and the home screen tip stays hidden.'}
       </p>
     </section>
   )

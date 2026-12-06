@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { friendlyDbError, useInbox } from '../lib/inbox.jsx'
+import { useKeys } from '../lib/keys.jsx'
+import { linkedGameId } from '../lib/share.js'
 import { useTitle } from '../lib/useTitle.js'
 import { BackIcon } from '../components/Icons.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
@@ -12,6 +14,8 @@ const MAX_LENGTH = 1000
 
 // Start a chat with any adult player by their username. If you haven't chatted before, your
 // first message arrives as a message request. Opened from a profile, the player is already picked.
+// The message is end to end encrypted, so the player needs a chat key first. Everyone gets one the
+// first time they open CourtLink after private chats became encrypted.
 export default function NewChat() {
   useTitle('New message')
   const [params] = useSearchParams()
@@ -20,7 +24,10 @@ export default function NewChat() {
   const auth = useAuth()
   const inbox = useInbox()
   const blocks = useBlocks()
+  const keys = useKeys()
   const [query, setQuery] = useState('')
+  // Whether the picked player can get encrypted messages yet: 'checking', 'yes' or 'no'.
+  const [reachable, setReachable] = useState('checking')
   const [results, setResults] = useState({ status: 'idle', list: [] })
   const [person, setPerson] = useState(null)
   const [lookup, setLookup] = useState(to ? 'loading' : 'idle')
@@ -45,6 +52,20 @@ export default function NewChat() {
       stop = true
     }
   }, [to])
+
+  const personId = person?.id
+  const activeKeys = keys?.activeKeys
+  useEffect(() => {
+    if (!personId || !activeKeys) return
+    let stop = false
+    setReachable('checking')
+    activeKeys([personId], true)
+      .then((found) => !stop && setReachable(found[personId] ? 'yes' : 'no'))
+      .catch(() => !stop && setReachable('yes'))
+    return () => {
+      stop = true
+    }
+  }, [personId, activeKeys])
 
   // Already chatting with them: open that chat instead.
   const existing = person ? inbox?.chatWith(person.id) : null
@@ -76,7 +97,12 @@ export default function NewChat() {
     if (!body || sending) return
     setSending(true)
     setError('')
-    const { data: chatId, error: e2 } = await supabase.rpc('send_first_message', { p_user: person.id, p_body: body })
+    const me = auth.user.id
+    const pair = { userA: me < person.id ? me : person.id, userB: me < person.id ? person.id : me, otherName: name }
+    const gameId = linkedGameId(body)
+    const { data: chatId, error: e2 } = await keys.sealAndSend(pair, { t: body, ...(gameId ? { g: gameId } : {}) }, (sealed) =>
+      supabase.rpc('send_first_message', { p_user: person.id, p_body: sealed.body, p_enc: sealed.enc }),
+    )
     setSending(false)
     if (e2) {
       setError(friendlyDbError(e2, "Your message didn't send. Try again."))
@@ -162,6 +188,10 @@ export default function NewChat() {
           ) : blocked ? (
             <p className="note-dashed">
               You blocked {name}. <Link to={`/players/${person.id}`}>Unblock them</Link> to send a message.
+            </p>
+          ) : reachable === 'no' ? (
+            <p className="note-dashed">
+              {name} hasn't opened CourtLink since chats became end to end encrypted, so they can't get messages yet. Try again once they've been back.
             </p>
           ) : (
             <>

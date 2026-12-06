@@ -2,6 +2,8 @@ import { Link, Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useInbox } from '../lib/inbox.jsx'
+import { useKeys } from '../lib/keys.jsx'
+import { KeysGate, RecoveryBanner } from '../components/ChatKeys.jsx'
 import { dayLabel, timeLabel } from '../lib/dates.js'
 import { initialsOf } from '../components/ProfileCard.jsx'
 import { useTitle } from '../lib/useTitle.js'
@@ -60,6 +62,7 @@ function ChatRow({ chat, current }) {
 export default function Inbox() {
   const auth = useAuth()
   const inbox = useInbox()
+  const keys = useKeys()
   const open = useMatch('/inbox/:id')
   const openId = open?.params.id
   // An open chat sets its own title.
@@ -88,6 +91,16 @@ export default function Inbox() {
     )
   }
 
+  // Chats are end to end encrypted: until this device has the chat key, it shows how to get it.
+  if (!keys.ready) {
+    return (
+      <div className="page page-narrow">
+        <h1 className="page-title">Inbox</h1>
+        <KeysGate />
+      </div>
+    )
+  }
+
   const showingRequests = inbox.view === 'requests' && inbox.requests.length > 0
   const list = showingRequests ? inbox.requests : inbox.chats
   const newRequests = inbox.requests.filter((c) => c.unread).length
@@ -101,6 +114,7 @@ export default function Inbox() {
             New message
           </Link>
         </div>
+        <RecoveryBanner />
 
         {inbox.requests.length > 0 && (
           <div className="segmented" role="group" aria-label="Show">

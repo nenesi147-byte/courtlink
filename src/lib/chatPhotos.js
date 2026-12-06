@@ -1,8 +1,13 @@
 import { supabase } from './supabase.js'
+import { openPhoto, sealPhoto } from './e2ee.js'
 
 // Where chat photos are kept. They live in a private Supabase storage folder,
-// chat-photos/<chat>/<sender>/<photo>.jpg, that only the two people in the chat (and CourtLink's
-// reviewers) can open, through links that stop working after an hour.
+// chat-photos/<chat>/<sender>/<photo>.bin, that only the two people in the chat (and CourtLink's
+// reviewers) can download, through links that stop working after an hour.
+//
+// Photos are end to end encrypted: each one is locked in the browser with its own key before it's
+// uploaded, and that key travels inside the encrypted message. CourtLink only ever stores the
+// locked file. Photos sent before encryption started are plain .jpg files and still open as before.
 //
 // To move chat photos to Cloudflare R2 later, this file and the remove-photos function are the
 // two places that change. Nothing else in the site knows where photos are stored.
@@ -12,22 +17,23 @@ export const MAX_CHAT_PHOTOS = 4
 const LINK_SECONDS = 60 * 60
 const RENEW_BEFORE_MS = 5 * 60 * 1000
 
-// Uploads shrunk photos one by one into your folder in this chat. If one fails, the ones
-// already uploaded are deleted again.
+// Locks and uploads shrunk photos one by one into your folder in this chat. Returns each photo's
+// path and key. If one fails, the ones already uploaded are deleted again.
 export async function uploadChatPhotos(chatId, userId, blobs) {
-  const paths = []
+  const done = []
   try {
     for (const blob of blobs) {
-      const path = `${chatId}/${userId}/${crypto.randomUUID()}.jpg`
-      const { error } = await supabase.storage.from(CHAT_PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+      const locked = await sealPhoto(blob)
+      const path = `${chatId}/${userId}/${crypto.randomUUID()}.bin`
+      const { error } = await supabase.storage.from(CHAT_PHOTO_BUCKET).upload(path, locked.blob, { contentType: 'application/octet-stream', upsert: false })
       if (error) throw error
-      paths.push(path)
+      done.push({ path, k: locked.k, iv: locked.iv })
     }
   } catch (e) {
-    await removeUnsentPhotos(paths)
+    await removeUnsentPhotos(done.map((x) => x.path))
     throw e
   }
-  return paths
+  return done
 }
 
 // Deletes photos you uploaded that didn't end up in a message. Anything left over is cleared by
@@ -37,10 +43,14 @@ export async function removeUnsentPhotos(paths) {
   if (list.length) await supabase.storage.from(CHAT_PHOTO_BUCKET).remove(list)
 }
 
-// Links that let this browser show photos for the next hour, made in batches and reused.
+// Links that let this browser download photos for the next hour, made in batches and reused.
 const links = new Map()
 
 export function cachedPhotoLink(path) {
+  const opened = unlocked.get(path)
+  if (opened) return opened
+  // A download link to an encrypted photo would only show scrambled bytes.
+  if (path.endsWith('.bin')) return null
   const hit = links.get(path)
   return hit && hit.until - Date.now() > RENEW_BEFORE_MS ? hit.url : null
 }
@@ -49,8 +59,13 @@ export function forgetPhotoLink(path) {
   links.delete(path)
 }
 
-export async function photoLinks(paths) {
-  const wanted = [...new Set((paths || []).filter((p) => p && !cachedPhotoLink(p)))]
+async function signedLinks(paths) {
+  const now = Date.now()
+  for (const p of paths) {
+    const hit = links.get(p)
+    if (hit && hit.until - now <= RENEW_BEFORE_MS) links.delete(p)
+  }
+  const wanted = [...new Set((paths || []).filter((p) => p && !links.has(p)))]
   for (let i = 0; i < wanted.length; i += 100) {
     const batch = wanted.slice(i, i + 100)
     const { data, error } = await supabase.storage.from(CHAT_PHOTO_BUCKET).createSignedUrls(batch, LINK_SECONDS)
@@ -60,7 +75,55 @@ export async function photoLinks(paths) {
       if (row.signedUrl && !row.error) links.set(row.path, { url: row.signedUrl, until })
     }
   }
-  return Object.fromEntries((paths || []).map((p) => [p, cachedPhotoLink(p)]))
+}
+
+// Opened photos, kept in memory for this visit as links the browser made itself.
+const unlocked = new Map()
+const opening = new Map()
+
+// Shows your own photo straight away from the copy already in the browser.
+export function rememberOpenedPhoto(path, url) {
+  unlocked.set(path, url)
+}
+
+async function openOne(path, key) {
+  if (unlocked.has(path)) return unlocked.get(path)
+  if (!opening.has(path)) {
+    const job = (async () => {
+      const link = links.get(path)?.url
+      if (!link) return null
+      const res = await fetch(link)
+      if (!res.ok) {
+        links.delete(path)
+        return null
+      }
+      const blob = await openPhoto(await res.arrayBuffer(), key.k, key.iv)
+      const url = URL.createObjectURL(blob)
+      unlocked.set(path, url)
+      return url
+    })()
+      .catch(() => null)
+      .finally(() => opening.delete(path))
+    opening.set(path, job)
+  }
+  return opening.get(path)
+}
+
+// What to show for each photo: an opened copy for encrypted photos (keys: { path: { k, iv } }),
+// or a download link for older plain ones. A photo that can't be shown is left out.
+export async function photoLinks(paths, keys = {}) {
+  const list = [...new Set((paths || []).filter(Boolean))]
+  const need = list.filter((p) => !unlocked.has(p) && (keys[p] || (!p.endsWith('.bin') && !cachedPhotoLink(p))))
+  await signedLinks(need)
+  const out = {}
+  await Promise.all(
+    list.map(async (p) => {
+      if (keys[p]) out[p] = await openOne(p, keys[p])
+      else if (p.endsWith('.bin')) out[p] = unlocked.get(p) || null
+      else out[p] = cachedPhotoLink(p)
+    }),
+  )
+  return out
 }
 
 // How many more photos you can send today (30, or 5 in an account's first day).

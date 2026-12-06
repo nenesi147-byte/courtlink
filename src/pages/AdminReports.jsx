@@ -6,6 +6,7 @@ import { useData } from '../lib/data.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { photoUrl } from '../lib/photos.js'
 import { photoLinks } from '../lib/chatPhotos.js'
+import { fromB64, openMessage } from '../lib/e2ee.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
 import { Chip } from '../components/Controls.jsx'
 import BackButton from '../components/BackButton.jsx'
@@ -35,14 +36,16 @@ function when(at) {
 }
 
 // Where CourtLink's reviewers see reports and act on them. Only admins can open it.
-// Photos in a reported chat, as small pictures that open full size in a new tab.
-function ChatPhotoThumbs({ paths, label }) {
+// Photos in a reported chat, as small pictures that open full size in a new tab. Encrypted photos
+// come with their keys from the report's evidence.
+function ChatPhotoThumbs({ paths, label, keys = null }) {
   const [links, setLinks] = useState({})
   const key = (paths || []).join(',')
+  const photoKeys = keys
   useEffect(() => {
     if (!key) return
     let stop = false
-    photoLinks(key.split(',')).then((found) => !stop && setLinks(found))
+    photoLinks(key.split(','), photoKeys || {}).then((found) => !stop && setLinks(found))
     return () => {
       stop = true
     }
@@ -61,6 +64,48 @@ function ChatPhotoThumbs({ paths, label }) {
       )}
     </span>
   )
+}
+
+// Chats are end to end encrypted. A chat report carries the keys of the messages the reporter
+// shared, and this browser opens those messages with them. Nothing else in the chat can be read.
+function useEvidence(t) {
+  const [opened, setOpened] = useState(null)
+  const evidence = t?.evidence
+  useEffect(() => {
+    if (!evidence?.length) {
+      setOpened([])
+      return
+    }
+    let stop = false
+    Promise.all(
+      evidence.map(async (e) => {
+        try {
+          const payload = await openMessage(fromB64(e.key), { userA: t.user_a, userB: t.user_b, sender: e.sender_id, body: e.body, iv: e.enc.iv })
+          return {
+            ...e,
+            kind: 'text',
+            shared: true,
+            body: payload.t,
+            game_id: payload.g,
+            photo_keys: Object.fromEntries(payload.p.map((x) => [x.path, { k: x.k, iv: x.iv }])),
+          }
+        } catch {
+          return { ...e, kind: 'text', shared: true, body: '', failed: true }
+        }
+      }),
+    ).then((rows) => !stop && setOpened(rows))
+    return () => {
+      stop = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [evidence])
+  return opened
+}
+
+const LATER = {
+  deleted: 'The sender deleted it after the report.',
+  removed: 'Removed by CourtLink.',
+  edited: 'Edited after the report. This is how it read when reported.',
 }
 
 export default function AdminReports() {
@@ -158,6 +203,11 @@ function ReportCard({ report: r, onChange }) {
   const [newName, setNewName] = useState('')
   const t = r.target
   const open = r.status === 'open'
+  const shared = useEvidence(r.target_kind === 'chat' ? t : null)
+  const chatLines =
+    r.target_kind === 'chat' && t
+      ? [...(t.messages || []), ...(shared || [])].sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.id - b.id)
+      : []
 
   async function act(action, value) {
     setBusy(action)
@@ -286,13 +336,21 @@ function ReportCard({ report: r, onChange }) {
             Between {people.map((x) => x.name || 'Former player').join(' and ')}
             {t.chat_status !== 'accepted' && ` · message request from ${nameOf(t.requested_by)}, not accepted`}
           </p>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+            {(t.evidence || []).length
+              ? `The reporter shared ${t.evidence.length === 1 ? '1 message' : `${t.evidence.length} messages`}. The rest of the chat is end to end encrypted and can't be read.`
+              : 'The reporter shared no encrypted messages. Only messages from before encryption and game updates show here.'}
+          </p>
+          {shared === null && <p className="muted">Opening the shared messages…</p>}
           <ol className="admin-messages" aria-label="Chat messages">
-            {(t.messages || []).map((m) => (
-              <li key={m.id}>
+            {chatLines.map((m) => (
+              <li key={`${m.shared ? 's' : 'm'}${m.id}`} className={m.shared ? 'admin-shared' : undefined}>
                 <span>
                   <strong>{nameOf(m.sender_id)}:</strong>{' '}
                   {m.forwarded && <em>Forwarded: </em>}
-                  {m.kind === 'text' ? (
+                  {m.failed ? (
+                    <em>Couldn't be opened. The key sent with the report doesn't fit this message.</em>
+                  ) : m.kind === 'text' ? (
                     m.deleted_at ? <em>Deleted by the sender</em> : m.body
                   ) : m.kind === 'removed' ? (
                     <em>Removed by CourtLink</em>
@@ -301,7 +359,14 @@ function ReportCard({ report: r, onChange }) {
                   )}
                   {m.kind !== 'text' && m.kind !== 'removed' && m.body ? `: ${m.body}` : ''}
                   {m.edited_at && !m.deleted_at && <em> (edited)</em>}
-                  {m.photo_paths?.length > 0 && <ChatPhotoThumbs paths={m.photo_paths} label="Photos in this message" />}
+                  {m.game_id && m.shared && (
+                    <>
+                      {' '}
+                      <Link to={`/games/${m.game_id}`}>Shared game</Link>
+                    </>
+                  )}
+                  {m.photo_paths?.length > 0 && <ChatPhotoThumbs paths={m.photo_paths} keys={m.photo_keys} label="Photos in this message" />}
+                  {m.now && <span className="admin-history">{LATER[m.now]}</span>}
                   {m.photos_expired_at && <em> (photos expired)</em>}
                   {(m.history || []).map((h, i) => (
                     <span key={i} className="admin-history">
@@ -311,7 +376,7 @@ function ReportCard({ report: r, onChange }) {
                     </span>
                   ))}
                 </span>
-                {m.kind !== 'removed' && (m.body || m.photo_paths?.length > 0) && (
+                {m.kind !== 'removed' && !['removed', 'deleted'].includes(m.now) && !m.deleted_at && (m.body || m.photo_paths?.length > 0) && (
                   <button
                     type="button"
                     className="btn-text"

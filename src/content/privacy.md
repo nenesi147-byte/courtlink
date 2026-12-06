@@ -14,7 +14,8 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **For players under 18:** a parent or guardian's email address, and whether they approved the account.
 - **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
-- **What you do on CourtLink:** games you post, requests to join games, chats, messages and photos you send in them, courts you add (their location, details and an optional contact email), photos you add to courts, players you block, and your notification settings.
+- **What you do on CourtLink:** games you post, requests to join games, chats, messages and photos you send in them, courts you add (their location, details and an optional contact email), photos you add to courts, players you block, and your notification settings. Chat messages and photos are end to end encrypted, so CourtLink stores them but can't read them.
+- **Your chat key:** the public half of the key that encrypts your chats, so others can write to you, and a copy of the private half that's locked with your recovery key. CourtLink doesn't have your recovery key, so it can't open that copy.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
 - **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
 - **Reports:** reports you send, reports about you, and what was reported.
@@ -31,12 +32,13 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 
 ## Saved in your browser
 
-CourtLink saves your login in your browser so you stay signed in. This is needed for the site to work. When you first visit, a notice asks whether CourtLink may also remember light or dark mode, the last place you searched, and whether you closed the tip about adding CourtLink to your home screen. Choose "Login only" and nothing else is saved. CourtLink also keeps a small "You're offline" page in your browser, so it can show it when there's no connection; it holds nothing about you. You can change this in Settings under "Saved in this browser". CourtLink uses no advertising or tracking cookies.
+CourtLink saves your login in your browser so you stay signed in, and your chat key so this browser can read your encrypted chats. Both are needed for the site to work. The chat key stays when you log out, so you don't lose access to your chats; you can remove it in Settings under "Private chats". When you first visit, a notice asks whether CourtLink may also remember light or dark mode, the last place you searched, and whether you closed the tip about adding CourtLink to your home screen. Choose "Login only" and nothing else is saved. CourtLink also keeps a small "You're offline" page in your browser, so it can show it when there's no connection; it holds nothing about you. You can change this in Settings under "Saved in this browser". CourtLink uses no advertising or tracking cookies.
 
 ## What CourtLink doesn't do
 
 - CourtLink never needs your live location and never tracks where you are. If you tap "use my location" while standing at a court you're adding, it's used only to place that court on the map.
 - Photos you upload have their hidden details, such as where they were taken, removed before they leave your device.
+- CourtLink can't read your private chats. They're locked on your device before they're sent, and only you and the person you're chatting with hold the keys. Notifications about a new message say "New message", not what it says.
 - CourtLink has no ads, doesn't track you for advertising, and doesn't sell your information.
 
 ## Who can see what
@@ -46,8 +48,8 @@ CourtLink saves your login in your browser so you stay signed in. This is needed
 - **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
-- **The two people in a chat:** that chat's messages and photos. Chat photos are kept privately: they open only for the two of you, through links that stop working after an hour.
-- **CourtLink's reviewers:** reports and what they point to. If a chat is reported, the reviewers can read that chat's messages and see its photos, and what an edited or deleted message said or showed before, while CourtLink still keeps that copy. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
+- **The two people in a chat:** that chat's messages and photos, end to end encrypted so only the two of you can read them. The encrypted photo files can only be downloaded by the two of you, through links that stop working after an hour. A note you add when asking to join a game isn't encrypted, because the organizer also sees it on the game.
+- **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
@@ -80,7 +82,11 @@ Your information stays while you have an account.
 
 Photos sent in chats are deleted after 90 days.
 
-When you edit or delete a message for everyone, or CourtLink removes one, a private copy of what it said, and any photos in it, is kept for 30 days so reviewers can act on reports, then deleted. If the chat has a report that's still open, the copy and the chat's photos stay until the report is closed. A message you delete only for yourself is hidden from you and stays for the other person.
+When you edit a message, the new version replaces the old one. When you delete a message for everyone, it's replaced by "This message was deleted" and its photos are deleted straight away. No copy is kept. A message you delete only for yourself is hidden from you and stays for the other person.
+
+Messages shared in a report are kept until 30 days after the report is closed, then deleted. Messages from before chats were encrypted keep a private copy for 30 days when they're edited, deleted or removed by CourtLink, or until an open report on the chat is closed.
+
+If you lose every device that has your chat key and don't have your recovery key, nobody can open your earlier messages, including CourtLink. You can start fresh with a new key and keep chatting.
 
 When you delete your account in Settings:
 

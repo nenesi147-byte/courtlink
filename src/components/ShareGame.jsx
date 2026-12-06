@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { gameLink, shareText } from '../lib/share.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useInbox } from '../lib/inbox.jsx'
+import { useKeys } from '../lib/keys.jsx'
 import { SendGameSheet } from './MessageSheets.jsx'
 
 // Share a game with friends: one of your CourtLink chats, the phone's own share sheet,
@@ -15,7 +16,9 @@ export default function ShareGame({ game, court, city, prominent = false }) {
   const [sentTo, setSentTo] = useState(0)
   const auth = useAuth()
   const inbox = useInbox()
-  const canChat = Boolean(auth.user) && !auth.isTeen && (inbox?.chats || []).some((c) => !c.waiting)
+  const keys = useKeys()
+  // Chats are end to end encrypted, so this device needs its chat key to send in one.
+  const canChat = Boolean(auth.user) && !auth.isTeen && Boolean(keys?.ready) && (inbox?.chats || []).some((c) => !c.waiting)
   const url = gameLink(game.id)
   const text = shareText(game, court, city)
   const canShareSheet = typeof navigator !== 'undefined' && typeof navigator.share === 'function'

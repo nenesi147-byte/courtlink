@@ -28,6 +28,7 @@ import NewChat from './pages/NewChat.jsx'
 import Chat from './pages/Chat.jsx'
 import AddCourt, { EditCourt } from './pages/AddCourt.jsx'
 import { InboxProvider } from './lib/inbox.jsx'
+import { KeysProvider } from './lib/keys.jsx'
 import { BlocksProvider } from './lib/blocks.jsx'
 import './lib/push.js'
 
@@ -36,6 +37,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
       <DataProvider>
+      <KeysProvider>
       <InboxProvider>
       <BlocksProvider>
       <SearchProvider>
@@ -73,6 +75,7 @@ export default function App() {
       </SearchProvider>
       </BlocksProvider>
       </InboxProvider>
+      </KeysProvider>
       </DataProvider>
       </AuthProvider>
     </ThemeProvider>

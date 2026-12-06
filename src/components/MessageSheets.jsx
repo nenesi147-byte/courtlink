@@ -5,9 +5,38 @@ import { friendlyDbError, useInbox } from '../lib/inbox.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import { useData } from '../lib/data.jsx'
 import { useAuth } from '../lib/auth.jsx'
+import { KEYS_CHANGED, useKeys } from '../lib/keys.jsx'
 import { initialsOf } from './ProfileCard.jsx'
 
 const MAX_CHATS = 5
+// The most messages one forward or share can send in total, across all the chats picked.
+const MAX_SENT = 30
+
+// Locks each message for its chat and sends them all at once. If someone's key changed since it
+// was looked up, looks again and tries once more.
+async function sendSealed(keys, entries) {
+  const build = (fresh) =>
+    Promise.all(
+      entries.map(async ({ chat, payload, forwarded }) => {
+        const sealed = await keys.seal(chat, payload, fresh)
+        return { conversation_id: chat.id, body: sealed.body, enc: sealed.enc, forwarded: Boolean(forwarded) }
+      }),
+    )
+  for (const fresh of [false, true]) {
+    let items
+    try {
+      items = await build(fresh)
+    } catch (e) {
+      return { error: { message: e.message } }
+    }
+    const res = await supabase.rpc('send_encrypted_many', { p_items: items })
+    if (!res.error || fresh || !KEYS_CHANGED.test(res.error.message || '')) return res
+  }
+  return { error: { message: '' } }
+}
+
+// The game a message shares, and its words, as they go into a new encrypted message.
+const payloadOf = (m) => ({ t: m.body || '', ...(m.game_id ? { g: m.game_id } : {}) })
 
 // Asks how to delete one or more messages. Deleting for everyone is offered only when every
 // message is yours and was sent in the last 24 hours.
@@ -36,7 +65,8 @@ export function DeleteSheet({ messages, me, onClose, onDone }) {
     <Sheet title={many ? `Delete ${messages.length} messages?` : 'Delete message?'} onClose={onClose}>
       {canEveryone ? (
         <p className="muted" style={{ margin: 0 }}>
-          Deleting for everyone shows “This message was deleted” in its place. CourtLink keeps a private copy for 30 days in case the chat is reported.
+          Deleting for everyone shows “This message was deleted” in its place, for both of you.
+          {live.some((m) => !m.enc) && ' Messages from before chats were encrypted keep a private copy for 30 days in case the chat is reported.'}
         </p>
       ) : (
         allMine &&
@@ -69,7 +99,7 @@ export function DeleteSheet({ messages, me, onClose, onDone }) {
 }
 
 // Your chats as tick boxes, up to 5. Used for forwarding and for sending a game.
-function ChatChoices({ chosen, setChosen }) {
+function ChatChoices({ chosen, setChosen, max = MAX_CHATS }) {
   const inbox = useInbox()
   const blocks = useBlocks()
   const [query, setQuery] = useState('')
@@ -78,7 +108,7 @@ function ChatChoices({ chosen, setChosen }) {
   const shown = q ? chats.filter((c) => c.otherName.toLowerCase().includes(q)) : chats
 
   function toggle(id) {
-    setChosen((list) => (list.includes(id) ? list.filter((x) => x !== id) : list.length < MAX_CHATS ? [...list, id] : list))
+    setChosen((list) => (list.includes(id) ? list.filter((x) => x !== id) : list.length < max ? [...list, id] : list))
   }
 
   if (chats.length === 0) {
@@ -97,7 +127,7 @@ function ChatChoices({ chosen, setChosen }) {
         </div>
       )}
       <p className="field-help" style={{ margin: 0 }}>
-        Pick up to {MAX_CHATS} chats.
+        Pick up to {max === 1 ? '1 chat' : `${max} chats`}.
       </p>
       <ul className="forward-list" aria-label="Your chats">
         {shown.map((c) => {
@@ -105,7 +135,7 @@ function ChatChoices({ chosen, setChosen }) {
           return (
             <li key={c.id}>
               <label className={on ? 'forward-row on' : 'forward-row'}>
-                <input type="checkbox" checked={on} disabled={!on && chosen.length >= MAX_CHATS} onChange={() => toggle(c.id)} />
+                <input type="checkbox" checked={on} disabled={!on && chosen.length >= max} onChange={() => toggle(c.id)} />
                 <span className="avatar" aria-hidden="true">
                   {initialsOf(c.otherName)}
                 </span>
@@ -125,14 +155,20 @@ function ChatChoices({ chosen, setChosen }) {
 // Pick up to 5 of your chats to forward messages to.
 export function ForwardSheet({ messages, onClose, onDone }) {
   const inbox = useInbox()
+  const keys = useKeys()
   const [chosen, setChosen] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const max = Math.max(1, Math.min(MAX_CHATS, Math.floor(MAX_SENT / messages.length)))
 
   async function send() {
     setBusy(true)
     setError('')
-    const { error: e } = await supabase.rpc('forward_messages', { p_message_ids: messages.map((m) => m.id), p_conversation_ids: chosen })
+    const entries = chosen.flatMap((cid) => {
+      const chat = inbox.chatById(cid)
+      return chat ? messages.map((m) => ({ chat, payload: payloadOf(m), forwarded: true })) : []
+    })
+    const { error: e } = await sendSealed(keys, entries)
     setBusy(false)
     if (e) {
       setError(friendlyDbError(e, "That didn't send. Try again."))
@@ -144,7 +180,7 @@ export function ForwardSheet({ messages, onClose, onDone }) {
 
   return (
     <Sheet title={messages.length > 1 ? `Forward ${messages.length} messages` : 'Forward message'} onClose={onClose}>
-      <ChatChoices chosen={chosen} setChosen={setChosen} />
+      <ChatChoices chosen={chosen} setChosen={setChosen} max={max} />
       <button type="button" className="btn btn-primary" onClick={send} disabled={busy || chosen.length === 0}>
         {busy ? 'Forwarding…' : chosen.length > 1 ? `Forward to ${chosen.length} chats` : 'Forward'}
       </button>
@@ -160,6 +196,7 @@ export function ForwardSheet({ messages, onClose, onDone }) {
 // From a game's page: send the game to up to 5 chats, with an optional note.
 export function SendGameSheet({ game, onClose, onDone }) {
   const inbox = useInbox()
+  const keys = useKeys()
   const [chosen, setChosen] = useState([])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -168,7 +205,8 @@ export function SendGameSheet({ game, onClose, onDone }) {
   async function send() {
     setBusy(true)
     setError('')
-    const { error: e } = await supabase.rpc('share_game', { p_game_id: game.id, p_conversation_ids: chosen, p_body: note.trim() || null })
+    const entries = chosen.map((cid) => inbox.chatById(cid)).filter(Boolean).map((chat) => ({ chat, payload: { t: note.trim(), g: game.id } }))
+    const { error: e } = await sendSealed(keys, entries)
     setBusy(false)
     if (e) {
       setError(friendlyDbError(e, "That didn't send. Try again."))

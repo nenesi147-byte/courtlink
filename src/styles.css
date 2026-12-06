@@ -3678,3 +3678,73 @@ button.menu-row {
 [data-theme='dark'] .field-ok {
   color: #7fd39b;
 }
+
+/* End to end encrypted chats */
+.messages .chat-e2ee {
+  align-self: center;
+  max-width: 420px;
+  margin: -4px 0 4px;
+  padding: 0 8px;
+  color: var(--mu);
+  font-size: 12px;
+  text-align: center;
+}
+
+.bubble-body.sealed {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.recovery-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recovery-card,
+.unlock-step {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.recovery-card > .btn-small {
+  align-self: flex-start;
+}
+
+.recovery-key,
+.link-code {
+  display: block;
+  padding: 12px 14px;
+  border: 1px dashed var(--ln2);
+  border-radius: 12px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.link-code {
+  font-size: 26px;
+  letter-spacing: 0.18em;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-messages li.admin-shared {
+  padding-left: 8px;
+  border-left: 3px solid var(--orange);
+}

@@ -1,25 +1,43 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { useAuth } from './auth.jsx'
+import { useKeys } from './keys.jsx'
 
 // Your private chats. Each chat is between two people, and every game they talk about shows up
 // inside it. A first message to someone new arrives as a message request.
 // New messages come in straight away through Supabase Realtime (a live connection that the
 // database uses to say "something changed"). The list also refreshes every minute in case that
 // connection drops. Teens have no private chats, so nothing loads for them.
+// Messages are end to end encrypted, so the server has no preview of the last message. This
+// browser opens each chat's last message itself to show one.
 
 const InboxContext = createContext(null)
 const REFRESH_MS = 60000
 
 const PERSON = 'id, display_name, username, home_court_id, home_court_name'
 export const CHAT_FIELDS =
-  'id, user_a, user_b, status, requested_by, last_message_at, last_sender_id, last_message_preview, a_read_at, b_read_at, ' +
-  `a:profiles!conversations_user_a_fkey(${PERSON}), b:profiles!conversations_user_b_fkey(${PERSON})`
+  'id, user_a, user_b, status, requested_by, last_message_at, last_sender_id, last_message_preview, last_message_id, a_read_at, b_read_at, ' +
+  `a:profiles!conversations_user_a_fkey(${PERSON}), b:profiles!conversations_user_b_fkey(${PERSON}), ` +
+  'last:messages!conversations_last_message_id_fkey(id, sender_id, kind, body, enc, deleted_at, photo_paths, game_id)'
 
 // The database writes "-infinity" for "never read".
 const readTime = (value) => (value && value !== '-infinity' ? new Date(value) : new Date(0))
 
-export function toChat(row, me) {
+// The line under a chat's name, from its last message once this browser has opened it.
+export function previewOf(m) {
+  if (!m) return ''
+  if (m.kind === 'removed') return 'Message removed by CourtLink'
+  if (m.deleted_at) return 'Message deleted'
+  if (m.sealed) return 'Message'
+  const text = (m.body || '').trim()
+  if (text) return text.length > 120 ? `${text.slice(0, 120)}…` : text
+  const photos = m.photo_paths?.length || 0
+  if (photos) return photos > 1 ? `${photos} photos` : 'Photo'
+  if (m.game_id) return 'Shared a game'
+  return ''
+}
+
+export function toChat(row, me, opened = null) {
   const iAmA = row.user_a === me
   const other = iAmA ? row.b : row.a
   const lastAt = new Date(row.last_message_at)
@@ -27,12 +45,14 @@ export function toChat(row, me) {
   const iAsked = row.requested_by === me
   return {
     id: row.id,
+    userA: row.user_a,
+    userB: row.user_b,
     otherId: iAmA ? row.user_b : row.user_a,
     otherName: other?.display_name || 'Player',
     otherCourtId: other?.home_court_id || null,
     otherCourtName: other?.home_court_name || null,
     lastAt,
-    preview: row.last_message_preview,
+    preview: row.last_message_preview ?? (opened ? previewOf(opened) : row.last?.enc ? '…' : ''),
     lastFromMe: row.last_sender_id === me,
     // Someone new wrote to you and you haven't accepted.
     isRequest: pending && !iAsked,
@@ -44,6 +64,9 @@ export function toChat(row, me) {
 
 export function InboxProvider({ children }) {
   const { user, isTeen } = useAuth()
+  const keys = useKeys()
+  const keysReady = Boolean(keys?.ready)
+  const openRows = keys?.openRows
   const me = user?.id ?? null
   const [state, setState] = useState({ status: 'idle', chats: [], error: null })
   // Which list the Inbox shows: 'chats' or 'requests'. Kept here so it survives opening a chat.
@@ -64,14 +87,23 @@ export function InboxProvider({ children }) {
     }
     loading.current = true
     const { data, error } = await supabase.from('conversations').select(CHAT_FIELDS).order('last_message_at', { ascending: false }).limit(200)
-    loading.current = false
     if (error) setState((s) => ({ ...s, status: s.chats.length ? 'ready' : 'error', error }))
-    else setState({ status: 'ready', chats: data.map((row) => toChat(row, me)), error: null })
+    else {
+      const chats = await Promise.all(
+        data.map(async (row) => {
+          if (!row.last?.enc || !keysReady) return toChat(row, me)
+          const [opened] = await openRows([row.last], { userA: row.user_a, userB: row.user_b })
+          return toChat(row, me, opened)
+        }),
+      )
+      setState({ status: 'ready', chats, error: null })
+    }
+    loading.current = false
     if (again.current) {
       again.current = false
       load()
     }
-  }, [me, isTeen])
+  }, [me, isTeen, keysReady, openRows])
 
   // Several changes often arrive together (a message and its chat's new preview), so wait a beat.
   const loadSoon = useCallback(() => {
@@ -82,6 +114,10 @@ export function InboxProvider({ children }) {
   useEffect(() => {
     setState({ status: me && !isTeen ? 'loading' : 'idle', chats: [], error: null })
     setView('chats')
+  }, [me, isTeen])
+
+  // Loads again once this device's chat key is ready, so previews can be opened.
+  useEffect(() => {
     if (!me || isTeen) return
     load()
     const tick = () => {
