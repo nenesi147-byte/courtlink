@@ -98,12 +98,15 @@ Supabase project `courtlink` (London region). Tables: `countries`, `regions` (st
 
 ## Backups
 
-Supabase's free plan keeps no backups, so a GitHub Actions job (`.github/workflows/backup.yml`) copies the database every night at 02:23 UTC and keeps the last 30 copies under the repository's Actions tab, in the run for each night. It can also be started by hand there ("Nightly database backup", Run workflow).
+Supabase's free plan keeps no backups, so a GitHub Actions job (`.github/workflows/backup.yml`) copies the database every night and keeps the last 30 copies under the repository's Actions tab, in the run for each night. It can also be started by hand there ("Nightly database backup", Run workflow).
 
-- Each copy holds four files: the structure of the `public` and `private` schemas, all their data, the accounts (`auth.users` and `auth.identities`), and a list of scheduled jobs.
+- What starts it: the database's own scheduler (pg_cron job `nightly-backup`, 02:23 UTC, before the 03:17 chat cleanup) calls GitHub with a token kept in Supabase Vault as `github_backup_token`. GitHub's own schedule is best effort and can skip nights, so it's only a fallback at 04:41 UTC that runs a backup if none succeeded in the last 20 hours.
+- The token: a fine-grained GitHub token with access to this repository only and the Actions permission set to Read and write. When it expires, make a new one and replace the Vault secret.
+- The check: every morning (pg_cron `backup-check` at 09:17 UTC, `backup-check-result` at 09:22) the database asks GitHub when the last backup finished, and emails courtlink.support@gmail.com if none did in the last 26 hours, or if the token is missing or refused.
+- Each copy holds four files: the structure of the `public` and `private` schemas, all their data, the accounts (`auth.users` and `auth.identities`), and a list of scheduled jobs. Private chats are end to end encrypted, so the copies hold them only in encrypted form.
 - This repository is public, so each copy is locked with the `BACKUP_PASSPHRASE` secret before upload. Without it the file can't be opened, and if it's lost, so are the backups. Keep it in a password manager.
-- Not included: court photos (Supabase Storage) and the vault secrets (push notification keys and the webhook secret). After a restore into a new project these are made again.
-- GitHub pauses scheduled jobs in a public repository after 60 days without any commits, and emails the owner. Re-enable it from the Actions tab.
+- Not included: photos (Supabase Storage) and the vault secrets (push notification keys, the webhook secret and the GitHub token). After a restore into a new project these are made again.
+- GitHub turns off a public repository's scheduled workflows after 60 days without commits, and that stops the nightly runs too. The morning check emails if that happens. Re-enable it from the Actions tab.
 
 To open a copy: download it from the run, then `gpg -d courtlink-backup-DATE.tar.gz.gpg | tar -xz` and type the passphrase. To restore into an empty Supabase project, run the files in order with `psql`: `1-structure.sql`, then `3-accounts.sql`, then `2-data.sql`.
 

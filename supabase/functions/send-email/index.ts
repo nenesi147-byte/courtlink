@@ -1,5 +1,5 @@
 // Sends CourtLink's own emails through Brevo: asking a parent to approve a teen's account, and telling
-// the support inbox that a report or a pioneer claim came in.
+// the support inbox that a report or a pioneer claim came in, or that the nightly backup didn't run.
 //
 // Only the database can call this: each request carries a secret that only the database knows.
 // Brevo's key and the sender address are Edge Function secrets (BREVO_API_KEY, BREVO_SENDER_EMAIL),
@@ -113,6 +113,31 @@ function claimAlert(open: number) {
   return { subject, text, html }
 }
 
+// Tells the support inbox that the nightly backup needs attention, and what to do about it.
+const BACKUP_PROBLEMS: Record<string, string> = {
+  no_token:
+    'The database has no GitHub token to start backups with. Add one named github_backup_token in Supabase Vault (the README says how).',
+  github_refused:
+    'GitHub refused the backup check. The GitHub token in Supabase Vault (github_backup_token) has probably expired or lost its access. Make a new one and replace it.',
+  no_recent_backup:
+    'No backup has finished in the last day. Open the Nightly database backup runs on GitHub to see what went wrong, then run it by hand.',
+}
+
+function backupAlert(problem: string, lastSuccess: string, status: number) {
+  const runs = 'https://github.com/nenesi147-byte/courtlink/actions/workflows/backup.yml'
+  const last = lastSuccess ? `The last backup that finished was on ${lastSuccess}.` : 'No finished backup was found.'
+  const extra = status ? ` (GitHub answered ${status}.)` : ''
+  const subject = 'CourtLink backup needs attention'
+  const text = [BACKUP_PROBLEMS[problem] + extra, last, '', `Backup runs: ${runs}`].join('\n')
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f4f0;font-family:Arial,Helvetica,sans-serif;color:#111111">
+<div style="max-width:520px;margin:0 auto;padding:24px"><div style="background:#ffffff;border-radius:16px;padding:24px">
+<p style="margin:0 0 12px">${esc(BACKUP_PROBLEMS[problem] + extra)}</p>
+<p style="margin:0 0 12px">${esc(last)}</p>
+<p style="margin:20px 0 0"><a href="${runs}" style="background:#ee6730;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Open backup runs</a></p>
+</div></div></body></html>`
+  return { subject, text, html }
+}
+
 async function send(apiKey: string, sender: string, to: string, mail: { subject: string; text: string; html: string }, tag: string, replyTo?: string) {
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -199,6 +224,14 @@ Deno.serve(async (req) => {
   if (body.kind === 'claim_alert') {
     const open = Math.max(0, Math.min(100000, Number(body.open_claims) || 0))
     return send(apiKey, sender, CONTACT_EMAIL, claimAlert(open), 'claim-alert')
+  }
+
+  if (body.kind === 'backup_alert') {
+    const problem = String(body.problem ?? '')
+    if (!BACKUP_PROBLEMS[problem]) return reply({ error: 'Bad problem' }, 400)
+    const lastSuccess = /^\d{4}-\d{2}-\d{2}$/.test(String(body.last_success ?? '')) ? String(body.last_success) : ''
+    const status = Math.max(0, Math.min(999, Number(body.status) || 0))
+    return send(apiKey, sender, CONTACT_EMAIL, backupAlert(problem, lastSuccess, status), 'backup-alert')
   }
 
   if (body.kind !== 'parent_approval') return reply({ error: 'Unknown email' }, 400)

@@ -5,6 +5,10 @@
 # copy is locked with a passphrase (AES256) before upload; without the passphrase the files are
 # unreadable. Restoring is described in the README under "Backups".
 #
+# What starts it: the database's own scheduler (the nightly-backup job in pg_cron) at 02:23 UTC,
+# because GitHub's schedule is best effort and can skip nights. GitHub's schedule below is only a
+# fallback: it runs a backup if none has succeeded in the last 20 hours.
+#
 # Needs two repository secrets (Settings, Secrets and variables, Actions):
 #   SUPABASE_DB_URL     the Session pooler connection string from Supabase, with the database password in it
 #   BACKUP_PASSPHRASE   a long passphrase that only the owner keeps
@@ -13,18 +17,42 @@ name: Nightly database backup
 
 on:
   schedule:
-    - cron: '23 2 * * *' # 02:23 UTC, 03:23 in Lagos
+    - cron: '41 4 * * *' # fallback, 04:41 UTC (05:41 in Lagos)
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: backup
   cancel-in-progress: false
 
 jobs:
+  # The fallback run skips itself when tonight's backup already happened.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.recent.outputs.skip }}
+    steps:
+      - id: recent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml --status success --limit 10 \
+            --json createdAt --jq "[.[] | select(.createdAt > \"$since\")] | length")
+          echo "Successful backups since $since: $recent"
+          if [ "$recent" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+
   backup:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
