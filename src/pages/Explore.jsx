@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { countCourtFilters, countGameFilters, filterCourts, filterGames, findCourtsByName, inPlace, inSearchArea } from '../lib/filters.js'
@@ -33,8 +33,10 @@ function ExploreReady() {
   const blocks = useBlocks()
   const isDesktop = useMediaQuery(DESKTOP)
   const [showFilters, setShowFilters] = useState(false)
-  const [pick, setPick] = useState(null)
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  // Tapping a pin on the map opens that court straight away.
+  const openCourt = useCallback((id) => navigate(`/courts/${id}`), [navigate])
   const query = params.get('name') || ''
   const setQuery = (value) =>
     setParams(
@@ -53,9 +55,6 @@ function ExploreReady() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const view = placeView(data, search.place)
-  const placeKey = `${search.country}/${search.region}/${search.city}`
-
-  useEffect(() => setPick(null), [placeKey])
 
   const games = useMemo(
     () =>
@@ -86,7 +85,6 @@ function ExploreReady() {
   const resultLine = searching
     ? `${shown} ${shown === 1 ? 'court matches' : 'courts match'} “${query.trim()}” in all places`
     : `${shown} ${onGames ? (shown === 1 ? 'game' : 'games') : shown === 1 ? 'court' : 'courts'} in ${areaText}`
-  const pickedCourt = pick ? courtById(pick) : null
 
   return (
     <div className="explore">
@@ -171,22 +169,11 @@ function ExploreReady() {
       {isDesktop && (
         <div className="explore-map">
           <div className="map-box">
-            <SafeMap courts={placeCourts} {...view.map} selectedId={pick} onSelect={setPick} faded={faded} />
+            <SafeMap courts={placeCourts} {...view.map} onSelect={openCourt} faded={faded} />
             <span className="map-label">
               {view.name}
               {search.areas.length ? ` · ${search.areas.join(', ')}` : ''}
             </span>
-            {pickedCourt && (
-              <div className="card map-pick">
-                <span className="card-title">{pickedCourt.name}</span>
-                <span className="card-sub">
-                  {pickedCourt.area} · {pickedCourt.type} · {pickedCourt.cost}
-                </span>
-                <Link className="btn btn-primary" to={`/courts/${pickedCourt.id}`}>
-                  View court
-                </Link>
-              </div>
-            )}
           </div>
         </div>
       )}

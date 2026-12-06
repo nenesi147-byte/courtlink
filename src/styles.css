@@ -687,15 +687,6 @@ button.card:hover {
   font-weight: 600;
 }
 
-.map-pick {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 14px;
-  z-index: 2;
-  max-width: 360px;
-}
-
 .pin {
   width: 44px;
   height: 52px;

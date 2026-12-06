@@ -11,6 +11,10 @@ setWorkerUrl(workerUrl)
 
 const FRAME_PADDING = { top: 70, bottom: 70, left: 50, right: 50 }
 
+// Where the map was last looking, so coming back from a court (with Back) lands on the same view
+// instead of zooming out to every court again. Kept for this visit only.
+let lastCamera = null
+
 function PinGraphic() {
   return (
     <svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
@@ -20,22 +24,29 @@ function PinGraphic() {
   )
 }
 
-// Shows courts as pins and frames them all. `faded(court)` dims courts outside the chosen areas.
-// With no courts, the map shows `bounds` ([west, south, east, north]) if given, or `center` and `zoom`.
-export default function CourtMap({ courts, center, zoom, bounds = null, selectedId, onSelect, faded }) {
+// Shows courts as pins and frames them all. Tapping a pin calls onSelect with the court's id.
+// `faded(court)` dims courts outside the chosen areas. With no courts, the map shows `bounds`
+// ([west, south, east, north]) if given, or `center` and `zoom`.
+export default function CourtMap({ courts, center, zoom, bounds = null, selectedId = null, onSelect, faded }) {
   const box = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
   const { theme } = useTheme()
+  const placeKey = courts.map((c) => c.id).join(',') + '@' + center.join(',') + '@' + (bounds || []).join(',')
+  const keyRef = useRef(placeKey)
+  keyRef.current = placeKey
 
-  // Create the map once, already framed on the place's courts. Starting wide and then zooming in
-  // would download the map twice, which is slow on mobile data.
+  // Create the map once, already framed on the place's courts (or where it was left, for the same
+  // place). Starting wide and then zooming in would download the map twice, which is slow on mobile data.
   useEffect(() => {
-    const start = courts.length
-      ? { bounds: courts.reduce((frame, c) => frame.extend(c.coords), new LngLatBounds()), fitBoundsOptions: { padding: FRAME_PADDING, maxZoom: 14 } }
-      : bounds
-        ? { bounds: [[bounds[0], bounds[1]], [bounds[2], bounds[3]]], fitBoundsOptions: { padding: 30, maxZoom: 12 } }
-        : { center, zoom }
+    const start =
+      lastCamera?.key === placeKey
+        ? { center: lastCamera.center, zoom: lastCamera.zoom }
+        : courts.length
+          ? { bounds: courts.reduce((frame, c) => frame.extend(c.coords), new LngLatBounds()), fitBoundsOptions: { padding: FRAME_PADDING, maxZoom: 14 } }
+          : bounds
+            ? { bounds: [[bounds[0], bounds[1]], [bounds[2], bounds[3]]], fitBoundsOptions: { padding: 30, maxZoom: 12 } }
+            : { center, zoom }
     const map = new Map({
       container: box.current,
       style: STYLES[theme] || STYLES.light,
@@ -43,6 +54,10 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
       attributionControl: { compact: true },
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    map.on('moveend', () => {
+      const c = map.getCenter()
+      lastCamera = { key: keyRef.current, center: [c.lng, c.lat], zoom: map.getZoom() }
+    })
     mapRef.current = map
     return () => {
       markersRef.current.forEach((m) => m.marker.remove())
@@ -65,7 +80,6 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
 
   // Frame all the place's courts whenever the place changes. A place with no courts shows its whole area.
   // The first framing happens when the map is made.
-  const placeKey = courts.map((c) => c.id).join(',') + '@' + center.join(',') + '@' + (bounds || []).join(',')
   const framedKey = useRef(placeKey)
   useEffect(() => {
     const map = mapRef.current
@@ -96,7 +110,8 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
       const el = document.createElement('button')
       el.type = 'button'
       el.className = ['pin', court.id === selectedId ? 'selected' : '', faded && faded(court) ? 'faded' : ''].join(' ')
-      el.setAttribute('aria-label', `${court.name}, ${court.area}`)
+      el.setAttribute('aria-label', `Open ${court.name}, ${court.area}`)
+      el.title = court.name
       el.addEventListener('click', (e) => {
         e.stopPropagation()
         onSelect(court.id)
