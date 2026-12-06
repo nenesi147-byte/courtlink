@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Chip } from '../components/Controls.jsx'
+import { SlideChoice } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import NotificationSettings from '../components/NotificationSettings.jsx'
 import { PrivateChatSettings } from '../components/ChatKeys.jsx'
@@ -89,13 +89,7 @@ function Appearance() {
       <h2 id="appearance" className="settings-title">
         Appearance
       </h2>
-      <div className="chip-row" role="group" aria-label="Light or dark">
-        {APPEARANCE.map(([key, label]) => (
-          <Chip key={key} on={choice === key} onClick={() => setChoice(key)}>
-            {label}
-          </Chip>
-        ))}
-      </div>
+      <SlideChoice label="Light or dark" options={APPEARANCE.map(([key, label]) => ({ value: key, label }))} value={choice} onPick={setChoice} />
       {choice === 'system' && (
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
           Light or dark follows your phone or computer, and changes when it does.
@@ -113,14 +107,15 @@ function BrowserStorage() {
       <h2 id="browser-storage" className="settings-title">
         Saved in this browser
       </h2>
-      <div className="chip-row">
-        <Chip on={choice === 'all'} onClick={() => setStorageChoice('all')}>
-          Login and settings
-        </Chip>
-        <Chip on={choice === 'essential'} onClick={() => setStorageChoice('essential')}>
-          Login only
-        </Chip>
-      </div>
+      <SlideChoice
+        label="Saved in this browser"
+        options={[
+          { value: 'all', label: 'Login and settings' },
+          { value: 'essential', label: 'Login only' },
+        ]}
+        value={choice}
+        onPick={setStorageChoice}
+      />
       <p className="muted" style={{ fontSize: 13, margin: 0 }}>
         {choice === 'all'
           ? 'CourtLink remembers your login and chat key, light or dark mode, the last place you searched, and whether you closed the welcome message or the home screen tip.'

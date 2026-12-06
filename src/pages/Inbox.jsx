@@ -4,6 +4,7 @@ import { useData } from '../lib/data.jsx'
 import { useInbox } from '../lib/inbox.jsx'
 import { useKeys } from '../lib/keys.jsx'
 import { KeysGate, RecoveryBanner } from '../components/ChatKeys.jsx'
+import { SlideChoice } from '../components/Controls.jsx'
 import { dayLabel, timeLabel } from '../lib/dates.js'
 import { initialsOf } from '../components/ProfileCard.jsx'
 import { useTitle } from '../lib/useTitle.js'
@@ -119,15 +120,24 @@ export default function Inbox() {
         <RecoveryBanner />
 
         {inbox.requests.length > 0 && (
-          <div className="segmented" role="group" aria-label="Show">
-            <button type="button" aria-pressed={!showingRequests} onClick={() => inbox.setView('chats')}>
-              Chats
-            </button>
-            <button type="button" aria-pressed={showingRequests} onClick={() => inbox.setView('requests')}>
-              Requests ({inbox.requests.length})
-              {newRequests > 0 && <span className="visually-hidden">, {newRequests} new</span>}
-            </button>
-          </div>
+          <SlideChoice
+            look="segmented"
+            label="Show"
+            options={[
+              { value: 'chats', label: 'Chats' },
+              {
+                value: 'requests',
+                label: (
+                  <>
+                    Requests ({inbox.requests.length})
+                    {newRequests > 0 && <span className="visually-hidden">, {newRequests} new</span>}
+                  </>
+                ),
+              },
+            ]}
+            value={showingRequests ? 'requests' : 'chats'}
+            onPick={inbox.setView}
+          />
         )}
         {showingRequests && (
           <p className="muted inbox-hint">People you haven't chatted with yet. They can't send more until you accept, and they aren't told if you delete.</p>

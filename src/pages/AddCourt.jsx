@@ -8,7 +8,7 @@ import { friendlyDbError } from '../lib/inbox.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
 import { findShortMapLink, formatLocation, looksLikeLink, metresBetween, parseLocation, readShortMapLink } from '../lib/location.js'
 import { MAX_PHOTOS_AT_ONCE, PHOTO_ERRORS, deletePhotos, shrinkPhoto, uploadPhotos } from '../lib/photos.js'
-import { Chip } from '../components/Controls.jsx'
+import { Chip, SlideChoice } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { MapBoundary } from '../components/SafeMap.jsx'
 import DataGate from '../components/DataGate.jsx'
@@ -636,13 +636,7 @@ function ChipChoice({ label, options, value, onPick }) {
   return (
     <div className="filter-group" role="group" aria-label={label}>
       <span className="label">{label}</span>
-      <div className="chip-row">
-        {options.map(([v, text]) => (
-          <Chip key={v} on={value === v} onClick={() => onPick(v)}>
-            {text}
-          </Chip>
-        ))}
-      </div>
+      <SlideChoice options={options.map(([v, text]) => ({ value: v, label: text }))} value={value} onPick={onPick} />
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { friendlyAuthError, useAuth } from '../lib/auth.jsx'
 import HomePlaceFields from '../components/HomePlaceFields.jsx'
-import { Chip } from '../components/Controls.jsx'
+import { Chip, SlideChoice } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import { takeInvite } from '../lib/invite.js'
@@ -129,13 +129,11 @@ export default function EditProfile() {
           <>
             <div className="filter-group" role="group" aria-label="Skill level">
               <span className="label">Skill level</span>
-              <div className="chip-row">
-                {SKILLS.map((s) => (
-                  <Chip key={s} on={form.skill === s} onClick={() => setForm((f) => ({ ...f, skill: f.skill === s ? '' : s }))}>
-                    {s}
-                  </Chip>
-                ))}
-              </div>
+              <SlideChoice
+                options={SKILLS.map((s) => ({ value: s, label: s }))}
+                value={form.skill}
+                onPick={(s) => setForm((f) => ({ ...f, skill: f.skill === s ? '' : s }))}
+              />
             </div>
 
             <div className="filter-group" role="group" aria-label="Playing style, up to 3">

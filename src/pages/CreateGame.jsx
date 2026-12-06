@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
 import { supabase } from '../lib/supabase.js'
-import { Chip } from '../components/Controls.jsx'
+import { SlideChoice } from '../components/Controls.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
 import { inPlace } from '../lib/filters.js'
 import { addCourtLink } from '../lib/placeView.js'
@@ -241,24 +241,12 @@ function CreateForm() {
           <h2 className="form-section">The game</h2>
           <div className="filter-group" role="group" aria-label="Format">
             <span className="label">Format</span>
-            <div className="chip-row">
-              {Object.keys(FORMATS).map((f) => (
-                <Chip key={f} on={form.format === f} onClick={() => pickFormat(f)}>
-                  {f}
-                </Chip>
-              ))}
-            </div>
+            <SlideChoice options={Object.keys(FORMATS).map((f) => ({ value: f, label: f }))} value={form.format} onPick={pickFormat} />
           </div>
 
           <div className="filter-group" role="group" aria-label="Skill level">
             <span className="label">Skill level</span>
-            <div className="chip-row">
-              {SKILLS.map((s) => (
-                <Chip key={s} on={form.skill === s} onClick={() => set('skill', s)}>
-                  {s}
-                </Chip>
-              ))}
-            </div>
+            <SlideChoice options={SKILLS.map((s) => ({ value: s, label: s }))} value={form.skill} onPick={(s) => set('skill', s)} />
           </div>
 
           <div className="field-row stack-phone">
@@ -278,14 +266,14 @@ function CreateForm() {
           <h2 className="form-section">Cost and who can join</h2>
           <div className="filter-group" role="group" aria-label="Cost">
             <span className="label">Cost</span>
-            <div className="chip-row">
-              <Chip on={!form.paid} onClick={() => set('paid', false)}>
-                Free
-              </Chip>
-              <Chip on={form.paid} onClick={() => set('paid', true)}>
-                Paid
-              </Chip>
-            </div>
+            <SlideChoice
+              options={[
+                { value: false, label: 'Free' },
+                { value: true, label: 'Paid' },
+              ]}
+              value={Boolean(form.paid)}
+              onPick={(paid) => set('paid', paid)}
+            />
           </div>
           {form.paid && (
             <>
@@ -298,14 +286,14 @@ function CreateForm() {
 
           <div className="filter-group" role="group" aria-label="Who can join">
             <span className="label">Who can join</span>
-            <div className="chip-row">
-              <Chip on={form.age === 'adults'} onClick={() => set('age', 'adults')}>
-                Adults only
-              </Chip>
-              <Chip on={form.age === '13plus'} onClick={() => set('age', '13plus')}>
-                Open to 13 and over
-              </Chip>
-            </div>
+            <SlideChoice
+              options={[
+                { value: 'adults', label: 'Adults only' },
+                { value: '13plus', label: 'Open to 13 and over' },
+              ]}
+              value={form.age}
+              onPick={(age) => set('age', age)}
+            />
             {form.age === '13plus' && (
               <p className="field-help">Players aged 13 to 17 can see this game and ask to join. Private chats with teen players are turned off, so you only see their name and note.</p>
             )}

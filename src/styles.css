@@ -3762,3 +3762,78 @@ button.menu-row {
 .sheet:focus {
   outline: none;
 }
+
+/* One choice out of a few, with a highlight that slides to the chosen option (SlideChoice). */
+.slide-choice {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.slide-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.slide-choice.sliding .slide-mark {
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* While a finger drags it, the highlight follows a little faster. */
+.slide-choice.sliding.dragging .slide-mark {
+  transition-duration: 0.16s;
+}
+
+.slide-choice > button {
+  position: relative;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.slide-choice.pills > .chip,
+.slide-choice.pills > .chip[aria-pressed='true'] {
+  border-color: var(--ln2);
+  background: transparent;
+  color: var(--tx);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.slide-choice.pills > .chip[data-on='true'] {
+  border-color: var(--ink);
+  color: var(--on);
+}
+
+.segmented.slide-choice .slide-mark {
+  border-radius: 9px;
+  background: var(--sf);
+}
+
+.segmented.slide-choice > button,
+.segmented.slide-choice > button[aria-pressed='true'] {
+  background: transparent;
+  font-weight: 500;
+  transition: font-weight 0.2s;
+}
+
+.segmented.slide-choice > button[data-on='true'] {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-choice.sliding .slide-mark,
+  .slide-choice > button {
+    transition: none;
+  }
+}

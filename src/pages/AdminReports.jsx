@@ -8,7 +8,7 @@ import { photoUrl } from '../lib/photos.js'
 import { photoLinks } from '../lib/chatPhotos.js'
 import { fromB64, openMessage } from '../lib/e2ee.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
-import { Chip } from '../components/Controls.jsx'
+import { SlideChoice } from '../components/Controls.jsx'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
 import { ClaimsTab, PioneersTab } from '../components/AdminPioneers.jsx'
@@ -172,14 +172,15 @@ export default function AdminReports() {
       {tab === 'errors' && <ErrorsTab />}
       {tab === 'reports' && (
         <>
-          <div className="chip-row">
-            <Chip on={status === 'open'} onClick={() => setStatus('open')}>
-              Open
-            </Chip>
-            <Chip on={status === 'all'} onClick={() => setStatus('all')}>
-              All
-            </Chip>
-          </div>
+          <SlideChoice
+            label="Which requests"
+            options={[
+              { value: 'open', label: 'Open' },
+              { value: 'all', label: 'All' },
+            ]}
+            value={status}
+            onPick={setStatus}
+          />
           {state.error && <p className="form-error">{state.error}</p>}
           {state.loading ? (
             <div className="skeleton" />

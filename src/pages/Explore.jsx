@@ -11,7 +11,7 @@ import SearchArea from '../components/SearchArea.jsx'
 import { InstallTip } from '../components/Install.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
 import { CourtCard, GameCard } from '../components/Cards.jsx'
-import { Sheet } from '../components/Controls.jsx'
+import { Sheet, SlideChoice } from '../components/Controls.jsx'
 import { FilterIcon, SearchIcon } from '../components/Icons.jsx'
 import SafeMap from '../components/SafeMap.jsx'
 import { useTitle } from '../lib/useTitle.js'
@@ -96,14 +96,16 @@ function ExploreReady() {
       <section className="explore-list" aria-label="Results">
         <InstallTip />
         <SearchArea />
-        <div className="segmented" role="group" aria-label="Show">
-          <button type="button" aria-pressed={onGames} onClick={() => search.setTab('games')}>
-            Games
-          </button>
-          <button type="button" aria-pressed={!onGames} onClick={() => search.setTab('courts')}>
-            Courts
-          </button>
-        </div>
+        <SlideChoice
+          look="segmented"
+          label="Show"
+          options={[
+            { value: 'games', label: 'Games' },
+            { value: 'courts', label: 'Courts' },
+          ]}
+          value={onGames ? 'games' : 'courts'}
+          onPick={search.setTab}
+        />
         {!onGames && (
           <div className="court-search" role="search">
             <SearchIcon />

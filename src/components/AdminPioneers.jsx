@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { friendlyDbError } from '../lib/inbox.jsx'
-import { Chip } from './Controls.jsx'
+import { SlideChoice } from './Controls.jsx'
 
 const ROLE_LABEL = { started: 'Started the regular run', coach: 'Coach', owner: 'Owner', staff: 'Works there', other: 'Something else' }
 
@@ -26,14 +26,15 @@ export function ClaimsTab() {
 
   return (
     <>
-      <div className="chip-row">
-        <Chip on={status === 'open'} onClick={() => setStatus('open')}>
-          Waiting
-        </Chip>
-        <Chip on={status === 'all'} onClick={() => setStatus('all')}>
-          All
-        </Chip>
-      </div>
+      <SlideChoice
+        label="Which claims"
+        options={[
+          { value: 'open', label: 'Waiting' },
+          { value: 'all', label: 'All' },
+        ]}
+        value={status}
+        onPick={setStatus}
+      />
       {state.error && <p className="form-error">{state.error}</p>}
       {state.loading ? (
         <div className="skeleton" />
