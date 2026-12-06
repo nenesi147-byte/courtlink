@@ -1,5 +1,6 @@
 // Sends CourtLink's own emails through Brevo: asking a parent to approve a teen's account, and telling
-// the support inbox that a report or a pioneer claim came in, or that the nightly backup didn't run.
+// the support inbox that a report or a pioneer claim came in, or that the nightly backup didn't run, and
+// sending a report that an admin has reviewed to a constituted authority (with a copy to the support inbox).
 //
 // Only the database can call this: each request carries a secret that only the database knows.
 // Brevo's key and the sender address are Edge Function secrets (BREVO_API_KEY, BREVO_SENDER_EMAIL),
@@ -138,7 +139,16 @@ function backupAlert(problem: string, lastSuccess: string, status: number) {
   return { subject, text, html }
 }
 
-async function send(apiKey: string, sender: string, to: string, mail: { subject: string; text: string; html: string }, tag: string, replyTo?: string) {
+// A report to a constituted authority, exactly as the admin reviewed it. Plain words only: the letter is
+// shown as written, and nothing is attached.
+function authorityReport(reference: string, letter: string) {
+  const subject = `Report of suspected illegal content on CourtLink (${reference})`
+  const html = `<!doctype html><html><body style="margin:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#111111">
+<div style="max-width:640px;margin:0 auto;padding:24px"><div style="white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(letter)}</div></div></body></html>`
+  return { subject, text: letter, html }
+}
+
+async function send(apiKey: string, sender: string, to: string, mail: { subject: string; text: string; html: string }, tag: string, replyTo?: string, cc?: string) {
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': apiKey.trim(), 'content-type': 'application/json', accept: 'application/json' },
@@ -146,6 +156,7 @@ async function send(apiKey: string, sender: string, to: string, mail: { subject:
       sender: { name: 'CourtLink', email: sender.trim() },
       ...(replyTo ? { replyTo: { name: 'CourtLink', email: replyTo } } : {}),
       to: [{ email: to }],
+      ...(cc && cc.toLowerCase() !== to.toLowerCase() ? { cc: [{ email: cc }] } : {}),
       subject: mail.subject,
       textContent: mail.text,
       htmlContent: mail.html,
@@ -232,6 +243,16 @@ Deno.serve(async (req) => {
     const lastSuccess = /^\d{4}-\d{2}-\d{2}$/.test(String(body.last_success ?? '')) ? String(body.last_success) : ''
     const status = Math.max(0, Math.min(999, Number(body.status) || 0))
     return send(apiKey, sender, CONTACT_EMAIL, backupAlert(problem, lastSuccess, status), 'backup-alert')
+  }
+
+  if (body.kind === 'authority_report') {
+    const to = String(body.to ?? '')
+    const reference = String(body.reference ?? '')
+    const letter = String(body.letter ?? '')
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || to.length > 120) return reply({ error: 'Bad address' }, 400)
+    if (!/^CL-[0-9A-F]{8}$/.test(reference)) return reply({ error: 'Bad reference' }, 400)
+    if (letter.length < 200 || letter.length > 8000) return reply({ error: 'Bad letter' }, 400)
+    return send(apiKey, sender, to, authorityReport(reference, letter), 'authority-report', CONTACT_EMAIL, CONTACT_EMAIL)
   }
 
   if (body.kind !== 'parent_approval') return reply({ error: 'Unknown email' }, 400)

@@ -29,6 +29,7 @@ We are responsible for running CourtLink safely, and we take these steps:
 - You can block any player. Blocked players can't message you or ask to join your games.
 - You can report a player, game, court or chat with the Report button on it, or by emailing {{email}}. We review every report and act on it.
 - We remove content, and suspend or close accounts, that break these terms or the community rules or that put other people at risk.
+- If something reported to us looks against the law, we suspend the account, keep what was reported, and report it to the police or another constituted authority, as the [privacy notice](/privacy) explains.
 
 ## Court pioneers and home courts
 

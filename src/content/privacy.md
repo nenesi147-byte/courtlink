@@ -50,6 +50,7 @@ CourtLink saves your login in your browser so you stay signed in, and your chat 
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
 - **The two people in a chat:** that chat's messages and photos, end to end encrypted so only the two of you can read them. The encrypted photo files can only be downloaded by the two of you, through links that stop working after an hour. A note you add when asking to join a game isn't encrypted, because the organizer also sees it on the game.
 - **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
+- **Constituted authorities:** if a report shows something we believe is against the law, such as an illegal image, a reviewer suspends the account, keeps what was reported, and reports it to the police or another constituted authority in the country involved. In Nigeria we write to the Economic and Financial Crimes Commission (EFCC). The report says what was reported and when, and gives the username and account number of the account concerned. A reviewer reads every report before it's sent. We hand over the reported material and that account's records, including its email address, only when a constituted authority asks for them.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
@@ -58,7 +59,7 @@ These services handle information so CourtLink can work:
 
 - **Supabase** stores the database and accounts, on servers in London, UK.
 - **Cloudflare** hosts the website.
-- **Brevo** sends CourtLink's emails: confirmations, password resets and parent approvals.
+- **Brevo** sends CourtLink's emails: confirmations, password resets, parent approvals and reports to constituted authorities.
 - **OpenFreeMap** provides the map images. Your browser loads them directly, so OpenFreeMap receives your IP address.
 - **Your browser's notification service**, such as Google, Apple or Mozilla, delivers notifications if you turn them on.
 - **Google** signs you in if you choose "Continue with Google". It's also asked for a location when someone pastes a Google Maps link while adding a court, and directions links open Google Maps.
@@ -84,7 +85,7 @@ Photos sent in chats are deleted after 90 days.
 
 When you edit a message, the new version replaces the old one. When you delete a message for everyone, it's replaced by "This message was deleted" and its photos are deleted straight away. No copy is kept. A message you delete only for yourself is hidden from you and stays for the other person.
 
-Messages shared in a report are kept until 30 days after the report is closed, then deleted. Messages from before chats were encrypted keep a private copy for 30 days when they're edited, deleted or removed by CourtLink, or until an open report on the chat is closed.
+Messages shared in a report are kept until 30 days after the report is closed, then deleted. If a report is held for a constituted authority, what was reported is kept for as long as that authority may need it. Messages from before chats were encrypted keep a private copy for 30 days when they're edited, deleted or removed by CourtLink, or until an open report on the chat is closed.
 
 If you lose every device that has your chat key and don't have your recovery key, nobody can open your earlier messages, including CourtLink. You can start fresh with a new key and keep chatting.
 

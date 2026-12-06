@@ -3882,3 +3882,74 @@ button.menu-row {
     transition: none;
   }
 }
+
+/* A report held for the authorities (AuthorityHold.jsx). */
+.hold-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--orange);
+  background: var(--bg);
+}
+
+.hold-letter {
+  width: 100%;
+  min-height: 320px;
+  resize: vertical;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.hold-letter-sent {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.hold-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Reported photos are blurred until an admin chooses to look. */
+.veiled {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 10px;
+  line-height: 0;
+}
+
+.veiled-inner {
+  display: block;
+  filter: blur(18px);
+  transform: scale(1.2);
+  pointer-events: none;
+}
+
+.veiled-show {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  background: rgba(17, 17, 17, 0.45);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
