@@ -3763,13 +3763,18 @@ button.menu-row {
   outline: none;
 }
 
-/* One choice out of a few, with a highlight that slides to the chosen option (SlideChoice). */
-.slide-choice {
-  position: relative;
+/* A highlight you can slide with a finger (useSlide): choice pills, two way switches and the bottom bar. */
+.slide-choice,
+.bottomnav {
   isolation: isolate;
   touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.slide-choice {
+  position: relative;
 }
 
 .slide-mark {
@@ -3778,23 +3783,39 @@ button.menu-row {
   left: 0;
   z-index: 0;
   border-radius: 999px;
-  background: var(--ink);
   pointer-events: none;
+  will-change: transform;
 }
 
-.slide-choice.sliding .slide-mark {
+/* The colour is on a layer of its own, so it can lift under a finger without moving off it. */
+.slide-mark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: scale 0.18s ease-out;
+}
+
+.sliding > .slide-mark {
   transition:
     transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
     width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
     height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* While a finger drags it, the highlight follows a little faster. */
-.slide-choice.sliding.dragging .slide-mark {
-  transition-duration: 0.16s;
+/* Held under a finger it moves with no delay, and lifts a little. */
+.sliding.dragging > .slide-mark {
+  transition:
+    width 0.14s ease-out,
+    height 0.14s ease-out;
 }
 
-.slide-choice > button {
+.dragging > .slide-mark::before {
+  scale: 1.05;
+}
+
+[data-slide-item] {
   position: relative;
   z-index: 1;
   -webkit-tap-highlight-color: transparent;
@@ -3817,6 +3838,9 @@ button.menu-row {
 
 .segmented.slide-choice .slide-mark {
   border-radius: 9px;
+}
+
+.segmented.slide-choice .slide-mark::before {
   background: var(--sf);
 }
 
@@ -3831,9 +3855,30 @@ button.menu-row {
   font-weight: 700;
 }
 
+.bottomnav > .slide-mark {
+  border-radius: 12px;
+}
+
+.bottomnav > .slide-mark::before {
+  background: #2a2a2a;
+}
+
+.bottomnav a,
+.bottomnav a.active {
+  background: transparent;
+  color: #d9d6d0;
+  transition: color 0.2s;
+}
+
+.bottomnav a[data-on='true'] {
+  color: var(--orange-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .slide-choice.sliding .slide-mark,
-  .slide-choice > button {
+  .sliding > .slide-mark,
+  .sliding.dragging > .slide-mark,
+  .slide-mark::before,
+  [data-slide-item] {
     transition: none;
   }
 }

@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useInbox } from '../lib/inbox.jsx'
+import { useSlide } from '../lib/useSlide.js'
 import AccountMenu from './AccountMenu.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import Welcome from './Welcome.jsx'
@@ -39,6 +40,10 @@ export default function Layout() {
     ) : null
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
+  const navigate = useNavigate()
+  // The bottom bar's highlight sits on the tab you're in, and can be slid along the bar to another one.
+  const tab = PHONE_LINKS.findIndex(({ to, end }) => (end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)))
+  const slide = useSlide({ count: PHONE_LINKS.length, chosen: tab, onPick: (i) => navigate(PHONE_LINKS[i].to) })
 
   // A new page starts at the top. Going back keeps the browser's own scroll position.
   useEffect(() => {
@@ -82,9 +87,18 @@ export default function Layout() {
       <StorageNotice />
       <TermsGate />
 
-      <nav className="bottomnav" aria-label="Main">
-        {PHONE_LINKS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
+      <nav ref={slide.ref} className={`bottomnav${slide.state}`} aria-label="Main" {...slide.handlers}>
+        <span className="slide-mark" aria-hidden="true" style={slide.markStyle} />
+        {PHONE_LINKS.map(({ to, label, icon: Icon, end }, i) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) => (isActive ? 'active' : '')}
+            draggable={false}
+            data-slide-item=""
+            data-on={i === slide.shown}
+          >
             <span className="nav-icon">
               <Icon />
               {badge(to)}
