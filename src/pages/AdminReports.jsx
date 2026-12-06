@@ -9,6 +9,7 @@ import { photoLinks } from '../lib/chatPhotos.js'
 import { fromB64, openMessage } from '../lib/e2ee.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
 import { SlideChoice } from '../components/Controls.jsx'
+import { HoldButton, HoldPanel, Veiled } from '../components/AuthorityHold.jsx'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
 import { ClaimsTab, PioneersTab } from '../components/AdminPioneers.jsx'
@@ -23,6 +24,7 @@ const ACTION_LABEL = {
   cancel_game: 'Game cancelled',
   remove_photo: 'Photo removed',
   rename_court: 'Court renamed',
+  referred: 'Reported to the authorities',
 }
 
 function when(at) {
@@ -55,9 +57,11 @@ function ChatPhotoThumbs({ paths, label, keys = null }) {
     <span className="admin-photos admin-chat-photos" aria-label={label}>
       {paths.map((path, i) =>
         links[path] ? (
-          <a key={path} href={links[path]} target="_blank" rel="noreferrer">
-            <img src={links[path]} alt={`${label}, photo ${i + 1}`} loading="lazy" />
-          </a>
+          <Veiled key={path}>
+            <a href={links[path]} target="_blank" rel="noreferrer">
+              <img src={links[path]} alt={`${label}, photo ${i + 1}`} loading="lazy" />
+            </a>
+          </Veiled>
         ) : (
           <span key={path} className="chat-photo-wait" aria-hidden="true" />
         ),
@@ -321,9 +325,11 @@ function ReportCard({ report: r, onChange }) {
             <div className="admin-photos">
               {t.photos.map((p, i) => (
                 <figure key={p.id} className="admin-photo">
-                  <a href={photoUrl(p.path)} target="_blank" rel="noreferrer">
-                    <img src={photoUrl(p.path)} alt={`Photo ${i + 1} of the reported court`} loading="lazy" />
-                  </a>
+                  <Veiled label={`Show photo ${i + 1}`}>
+                    <a href={photoUrl(p.path)} target="_blank" rel="noreferrer">
+                      <img src={photoUrl(p.path)} alt={`Photo ${i + 1} of the reported court`} loading="lazy" />
+                    </a>
+                  </Veiled>
                   {open && <Danger id={`remove_photo:${p.id}`} value={p.id} label={`Remove photo ${i + 1}`} confirmLabel="Yes, remove it" />}
                 </figure>
               ))}
@@ -394,6 +400,8 @@ function ReportCard({ report: r, onChange }) {
         </>
       )}
 
+      {r.referral && <HoldPanel report={r} onChange={onChange} />}
+
       {open && (
         <>
           <label className="visually-hidden" htmlFor={`note-${r.id}`}>
@@ -422,12 +430,18 @@ function ReportCard({ report: r, onChange }) {
                 .map((x) => (
                   <Danger key={x.id} id={`suspend:${x.id}`} value={x.id} label={`Suspend ${nameOf(x.id)}`} confirmLabel={`Yes, suspend ${nameOf(x.id)}`} />
                 ))}
-            <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => act('resolve')}>
-              Close, no action
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => act('dismiss')}>
-              Dismiss
-            </button>
+            {t && !r.referral && <HoldButton report={r} people={people} disabled={Boolean(busy)} onHeld={onChange} />}
+            {/* A held report is closed by sending it, or by releasing the hold first. */}
+            {!r.referral && (
+              <>
+                <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => act('resolve')}>
+                  Close, no action
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => act('dismiss')}>
+                  Dismiss
+                </button>
+              </>
+            )}
           </div>
           {t && r.target_kind === 'court' && (
             <form
