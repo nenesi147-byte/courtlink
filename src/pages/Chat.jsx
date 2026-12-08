@@ -21,6 +21,8 @@ import { gameLink, linkedGameId } from '../lib/share.js'
 import { MAX_CHAT_PHOTOS, cachedPhotoLink, forgetPhotoLink, photoLinks, photosLeftToday, rememberOpenedPhoto, removeUnsentPhotos, uploadChatPhotos } from '../lib/chatPhotos.js'
 import { PHOTO_ERRORS, shrinkPhoto } from '../lib/photos.js'
 import PhotoViewer from '../components/PhotoViewer.jsx'
+import ChatVideo, { clock } from '../components/ChatVideo.jsx'
+import { MediaProblem, mediaStatus, rememberOpenedVideo, uploadMedia } from '../lib/chatMedia.js'
 import { BackIcon, BallIcon, PhotoIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
 import { initialsOf } from '../components/ProfileCard.jsx'
 
@@ -69,6 +71,7 @@ function snippet(m, clean = (t) => t) {
   if (m.kind === 'removed') return 'Removed by CourtLink'
   if (m.deleted_at) return 'Deleted message'
   if (m.sealed) return "Message that can't be opened here"
+  if (!m.body && m.video) return 'Video'
   const photos = m.photo_paths?.length || 0
   if (!m.body && photos) return photos > 1 ? `${photos} photos` : 'Photo'
   if (!m.body && m.game_id) return 'Shared a game'
@@ -136,6 +139,9 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
   const at = new Date(m.created_at)
   const who = mine ? 'You' : name
   const { wasLongPress, ...handlers } = press
+  // A video message carries two files: the video and its still picture. Neither shows as a photo.
+  const hasVideo = Boolean(m.video && m.photo_paths?.includes(m.video.path))
+  const photoPaths = (m.photo_paths || []).filter((path) => !path.endsWith('.vbin') && path !== m.video?.poster)
 
   return (
     <li id={`msg-${m.id}`} className={`msg-row${mine ? ' mine' : ''}${selected ? ' selected' : ''}${flash ? ' flash' : ''}`}>
@@ -172,14 +178,15 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
             <span>{snippet(replied, clean)}</span>
           </button>
         )}
-        {!deleted && m.photo_paths?.length > 0 && (
-          <span className={`bubble-photos count-${m.photo_paths.length}`}>
-            {m.photo_paths.map((path, i) => (
+        {!deleted && hasVideo && <ChatVideo video={m.video} poster={links[m.video.poster]} who={who} />}
+        {!deleted && photoPaths.length > 0 && (
+          <span className={`bubble-photos count-${photoPaths.length}`}>
+            {photoPaths.map((path, i) => (
               <button
                 key={path}
                 type="button"
                 className="chat-photo"
-                aria-label={`Open photo ${i + 1} of ${m.photo_paths.length} from ${who}`}
+                aria-label={`Open photo ${i + 1} of ${photoPaths.length} from ${who}`}
                 onClick={(e) => {
                   e.stopPropagation()
                   onPhoto(m, i)
@@ -190,7 +197,11 @@ function Message({ m, mine, name, replied, repliedName, selecting, selected, exp
             ))}
           </span>
         )}
-        {!deleted && m.photos_expired_at && <span className="bubble-expired">Photo no longer available. Chat photos are kept for 90 days.</span>}
+        {!deleted && m.photos_expired_at && (
+          <span className="bubble-expired">
+            {m.video ? 'Video no longer available. Chat videos are kept for 30 days.' : 'Photo no longer available. Chat photos are kept for 90 days.'}
+          </span>
+        )}
         {deleted ? (
           <span className="bubble-body">{mine ? 'You deleted this message' : 'This message was deleted'}</span>
         ) : m.sealed ? (
@@ -279,6 +290,10 @@ function Chat({ id }) {
   const [now, setNow] = useState(() => Date.now())
   // Photos: the ones picked to send, links to show the ones in the chat, and the full screen viewer.
   const [picked, setPicked] = useState([])
+  // A video picked to send: { id, state: 'shrinking' | 'ready', progress, out, preview }.
+  const [clip, setClip] = useState(null)
+  const [store, setStore] = useState({ ready: false, videos: false })
+  const [uploading, setUploading] = useState(null)
   const [preparing, setPreparing] = useState(false)
   const [links, setLinks] = useState({})
   const [viewer, setViewer] = useState(null)
@@ -496,7 +511,7 @@ function Chat({ id }) {
   // hour) is renewed once.
   const photoKey = messages
     .flatMap((m) => (m.deleted_at || m.sealed ? [] : m.photo_paths || []))
-    .filter((p) => !links[p])
+    .filter((p) => !links[p] && !p.endsWith('.vbin'))
     .join(',')
   const photoKeys = useRef({})
   photoKeys.current = Object.assign({}, ...messages.map((m) => m.photo_keys || {}))
@@ -520,9 +535,47 @@ function Chat({ id }) {
   // Previews of photos you picked are freed when the chat closes.
   useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
+  // Whether the larger store is set up, which is what makes videos possible.
+  useEffect(() => {
+    let stop = false
+    mediaStatus().then((found) => !stop && setStore(found))
+    return () => {
+      stop = true
+    }
+  }, [])
+
+  // One video goes by itself in a message. It's shrunk here on the phone before anything is uploaded.
+  async function addVideo(file) {
+    setSendError('')
+    if (picked.length) {
+      setSendError('Send a video by itself, without photos.')
+      return
+    }
+    const mine = crypto.randomUUID()
+    setClip({ id: mine, state: 'shrinking', progress: 0, out: null, preview: null })
+    try {
+      const { shrinkVideo } = await import('../lib/video.js')
+      const out = await shrinkVideo(file, { onProgress: (p) => setClip((c) => (c?.id === mine ? { ...c, progress: p } : c)) })
+      const preview = out.poster ? URL.createObjectURL(out.poster) : null
+      if (preview) previews.current.push(preview)
+      setClip((c) => (c?.id === mine ? { id: mine, state: 'ready', progress: 1, out, preview } : c))
+      focusBox()
+    } catch (e) {
+      setClip((c) => (c?.id === mine ? null : c))
+      setSendError(e?.name === 'VideoProblem' ? e.message : "That video couldn't be opened. Try a different one.")
+    }
+  }
+
   async function addPhotos(files) {
-    const list = [...(files || [])]
+    const all = [...(files || [])]
+    const video = all.find((f) => f.type.startsWith('video/'))
+    if (video && store.videos) return addVideo(video)
+    const list = all.filter((f) => !f.type.startsWith('video/'))
     if (!list.length) return
+    if (clip) {
+      setSendError('Send a video by itself, without photos.')
+      return
+    }
     setSendError('')
     const room = MAX_CHAT_PHOTOS - picked.length
     if (list.length > room) setSendError(`You can send up to ${MAX_CHAT_PHOTOS} photos at a time.`)
@@ -588,13 +641,18 @@ function Chat({ id }) {
   async function send(e) {
     e?.preventDefault()
     const body = draft.trim()
-    if ((!body && !((attach || picked.length) && !editing)) || sending || preparing) return
+    if ((!body && !((attach || picked.length || clip) && !editing)) || sending || preparing || clip?.state === 'shrinking') return
     setSending(true)
     setSendError('')
     if (editing) {
       // The new words are locked again. The game and any photos stay as they were.
       const gameId = linkedGameId(body) || editing.game_id || null
-      const payload = { t: body, ...(gameId ? { g: gameId } : {}), ...(editing.photo_keys ? { p: Object.entries(editing.photo_keys).map(([path, k]) => ({ path, ...k })) } : {}) }
+      const payload = {
+        t: body,
+        ...(gameId ? { g: gameId } : {}),
+        ...(editing.photo_keys ? { p: Object.entries(editing.photo_keys).map(([path, k]) => ({ path, ...k })) } : {}),
+        ...(editing.video ? { v: editing.video } : {}),
+      }
       const { error } = await keys.sealAndSend(chat, payload, (sealed) =>
         supabase.rpc('edit_message', { p_message_id: editing.id, p_body: sealed.body, p_enc: sealed.enc }),
       )
@@ -627,8 +685,37 @@ function Chat({ id }) {
         return
       }
     }
-    const paths = photos.map((x) => x.path)
-    const payload = { t: body, ...(gameId ? { g: gameId } : {}), ...(photos.length ? { p: photos } : {}) }
+    // A video goes up as two locked files: a small still picture first, then the video itself.
+    let video = null
+    if (clip) {
+      const done = []
+      try {
+        setUploading(0)
+        const poster = clip.out.poster ? await uploadMedia(id, 'poster', clip.out.poster) : null
+        if (poster) done.push(poster)
+        const file = await uploadMedia(id, 'video', clip.out.blob, setUploading)
+        photos = done
+        video = {
+          path: file.path,
+          k: file.k,
+          iv: file.iv,
+          d: Math.round(clip.out.duration * 10) / 10,
+          w: clip.out.width,
+          h: clip.out.height,
+          type: clip.out.type,
+          poster: poster?.path || null,
+        }
+      } catch (e) {
+        removeUnsentPhotos(done.map((x) => x.path))
+        setUploading(null)
+        setSending(false)
+        setSendError(e instanceof MediaProblem ? e.message : "Your video didn't upload. Check your connection and try again.")
+        return
+      }
+      setUploading(null)
+    }
+    const paths = [...photos.map((x) => x.path), ...(video ? [video.path] : [])]
+    const payload = { t: body, ...(gameId ? { g: gameId } : {}), ...(photos.length ? { p: photos } : {}), ...(video ? { v: video } : {}) }
     let sent = null
     const { data: newId, error } = await keys.sealAndSend(chat, payload, (sealed) => {
       sent = sealed
@@ -647,11 +734,18 @@ function Chat({ id }) {
       return
     }
     // Your own photos show straight away from the copies already in the browser.
-    if (paths.length) {
+    if (video) {
+      rememberOpenedVideo(video.path, URL.createObjectURL(clip.out.blob))
+      if (video.poster && clip.preview) {
+        rememberOpenedPhoto(video.poster, clip.preview)
+        setLinks((prev) => ({ ...prev, [video.poster]: clip.preview }))
+      }
+    } else if (paths.length) {
       paths.forEach((path, i) => rememberOpenedPhoto(path, picked[i].preview))
       setLinks((prev) => ({ ...prev, ...Object.fromEntries(paths.map((path, i) => [path, picked[i].preview])) }))
     }
     setPicked([])
+    setClip(null)
     setDraft('')
     setReplyTo(null)
     setAttach(null)
@@ -673,6 +767,7 @@ function Chat({ id }) {
           forwarded: false,
           photo_paths: paths,
           photo_keys: photos.length ? Object.fromEntries(photos.map((x) => [x.path, { k: x.k, iv: x.iv }])) : null,
+          video,
           photos_expired_at: null,
           sealed: false,
         },
@@ -1048,6 +1143,28 @@ function Chat({ id }) {
             </div>
           )}
           {picked.length === 0 && preparing && <p className="field-help">Preparing your photo…</p>}
+          {clip && !editing && (
+            <div className="composer-photos" aria-label="Video to send">
+              <span className="composer-photo composer-video">
+                {clip.preview ? <img src={clip.preview} alt="Video to send" /> : <span className="chat-photo-wait" aria-hidden="true" />}
+                {clip.state === 'ready' && <span className="chat-video-length">{clock(clip.out.duration)}</span>}
+                {!sending && (
+                  <button type="button" className="composer-photo-remove" aria-label="Remove the video" onClick={() => setClip(null)}>
+                    <CloseIcon width={14} height={14} />
+                  </button>
+                )}
+              </span>
+              <span className="composer-video-note" role="status">
+                {clip.state === 'shrinking'
+                  ? `Getting your video ready… ${Math.round(clip.progress * 100)}%`
+                  : uploading !== null
+                    ? `Sending… ${Math.round(uploading * 100)}%`
+                    : clip.out.silent
+                      ? 'Ready to send. This phone couldn’t keep the sound.'
+                      : `Ready to send · ${(clip.out.blob.size / 1048576).toFixed(1)} MB`}
+              </span>
+            </div>
+          )}
           {attach && !editing && (
             <div className="composer-context">
               <span className="composer-context-text">
@@ -1078,9 +1195,9 @@ function Chat({ id }) {
                 <button
                   type="button"
                   className="icon-btn composer-share"
-                  aria-label="Add photos"
-                  title="Add photos"
-                  disabled={preparing || sending || picked.length >= MAX_CHAT_PHOTOS}
+                  aria-label={store.videos ? 'Add photos or a video' : 'Add photos'}
+                  title={store.videos ? 'Add photos or a video' : 'Add photos'}
+                  disabled={preparing || sending || Boolean(clip) || picked.length >= MAX_CHAT_PHOTOS}
                   onClick={() => fileInput.current?.click()}
                 >
                   <PhotoIcon />
@@ -1088,10 +1205,10 @@ function Chat({ id }) {
                 <input
                   ref={fileInput}
                   type="file"
-                  accept="image/*"
+                  accept={store.videos ? 'image/*,video/*' : 'image/*'}
                   multiple
                   hidden
-                  aria-label="Choose photos"
+                  aria-label={store.videos ? 'Choose photos or a video' : 'Choose photos'}
                   onChange={(e) => {
                     addPhotos(e.target.files)
                     e.target.value = ''
@@ -1111,13 +1228,13 @@ function Chat({ id }) {
               rows={2}
               value={draft}
               maxLength={MAX_LENGTH}
-              placeholder={(attach || picked.length) && !editing ? 'Add a note (optional)' : `Message ${chat.otherName}`}
+              placeholder={(attach || picked.length || clip) && !editing ? 'Add a note (optional)' : `Message ${chat.otherName}`}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e)
               }}
             />
-            <button type="submit" className="btn btn-primary" disabled={sending || preparing || (!draft.trim() && !((attach || picked.length) && !editing))}>
+            <button type="submit" className="btn btn-primary" disabled={sending || preparing || clip?.state === 'shrinking' || (!draft.trim() && !((attach || picked.length || clip) && !editing))}>
               {sending ? (editing ? 'Saving…' : 'Sending…') : editing ? 'Save' : 'Send'}
             </button>
           </form>

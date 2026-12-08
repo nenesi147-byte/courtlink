@@ -125,7 +125,8 @@ export async function messageKey(chat, saltB64) {
 
 const aad = (userA, userB, sender) => enc.encode(`${userA}:${userB}:${sender}`)
 
-// Locks a message. payload: { t: text, g: game id, p: [{ path, k, iv }] for photos }.
+// Locks a message. payload: { t: text, g: game id, p: [{ path, k, iv }] for photos,
+// v: { path, k, iv, d, w, h, type, poster } for a video, whose poster is the path of one of the photos }.
 export async function sealMessage(chat, { userA, userB, sender }, payload) {
   const salt = toB64(random(16))
   const iv = random(12)
@@ -143,10 +144,27 @@ export async function openMessage(rawKey, { userA, userB, sender, body, iv }) {
     t: typeof payload.t === 'string' ? payload.t : '',
     g: typeof payload.g === 'string' ? payload.g : null,
     p: Array.isArray(payload.p) ? payload.p.filter((x) => x && typeof x.path === 'string' && typeof x.k === 'string' && typeof x.iv === 'string') : [],
+    v: videoOf(payload.v),
   }
 }
 
-// ---------- photos ----------
+// A video as it travels in a message, or null if that part is missing or damaged.
+function videoOf(v) {
+  if (!v || typeof v.path !== 'string' || typeof v.k !== 'string' || typeof v.iv !== 'string') return null
+  const number = (n) => (Number.isFinite(n) && n > 0 ? n : 0)
+  return {
+    path: v.path,
+    k: v.k,
+    iv: v.iv,
+    d: number(v.d),
+    w: number(v.w),
+    h: number(v.h),
+    type: v.type === 'video/webm' ? 'video/webm' : 'video/mp4',
+    poster: typeof v.poster === 'string' ? v.poster : null,
+  }
+}
+
+// ---------- photos and videos ----------
 
 // Each photo gets its own random key, which travels inside the (encrypted) message.
 export async function sealPhoto(blob) {
@@ -156,10 +174,12 @@ export async function sealPhoto(blob) {
   return { blob: new Blob([ct], { type: 'application/octet-stream' }), k: toB64(raw), iv: toB64(iv) }
 }
 
-export async function openPhoto(buffer, k, iv) {
+export async function openBlob(buffer, k, iv, type) {
   const pt = await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv) }, await aesKey(fromB64(k), ['decrypt']), buffer)
-  return new Blob([pt], { type: 'image/jpeg' })
+  return new Blob([pt], { type })
 }
+
+export const openPhoto = (buffer, k, iv) => openBlob(buffer, k, iv, 'image/jpeg')
 
 // ---------- recovery key ----------
 

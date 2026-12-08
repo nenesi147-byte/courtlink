@@ -31,6 +31,7 @@ export function previewOf(m) {
   if (m.sealed) return 'Message'
   const text = (m.body || '').trim()
   if (text) return text.length > 120 ? `${text.slice(0, 120)}…` : text
+  if (m.video) return 'Video'
   const photos = m.photo_paths?.length || 0
   if (photos) return photos > 1 ? `${photos} photos` : 'Photo'
   if (m.game_id) return 'Shared a game'

@@ -225,7 +225,7 @@ export function KeysProvider({ children }) {
       if (ids.length && local.current) await publicKeys(ids).catch(() => {})
       return Promise.all(
         rows.map(async (row) => {
-          if (!row.enc) return { ...row, sealed: false, photo_keys: null }
+          if (!row.enc) return { ...row, sealed: false, photo_keys: null, video: null }
           const cacheKey = `${row.id}:${row.enc.salt}`
           const hit = opened.current.get(cacheKey)
           if (hit) return { ...row, ...hit }
@@ -238,10 +238,11 @@ export function KeysProvider({ children }) {
               body: payload.t,
               game_id: payload.g,
               photo_keys: Object.fromEntries(payload.p.map((x) => [x.path, { k: x.k, iv: x.iv }])),
+              video: payload.v,
               sealed: false,
             }
           } catch {
-            shown = { body: '', game_id: null, photo_keys: null, sealed: true }
+            shown = { body: '', game_id: null, photo_keys: null, video: null, sealed: true }
           }
           opened.current.set(cacheKey, shown)
           return { ...row, ...shown }

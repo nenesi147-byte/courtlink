@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js'
 import { openPhoto, sealPhoto } from './e2ee.js'
+import { discardMedia, isMediaPath, mediaLinks, mediaStatus, uploadMedia } from './chatMedia.js'
 
 // Where chat photos are kept. They live in a private Supabase storage folder,
 // chat-photos/<chat>/<sender>/<photo>.bin, that only the two people in the chat (and CourtLink's
@@ -9,8 +10,9 @@ import { openPhoto, sealPhoto } from './e2ee.js'
 // uploaded, and that key travels inside the encrypted message. CourtLink only ever stores the
 // locked file. Photos sent before encryption started are plain .jpg files and still open as before.
 //
-// To move chat photos to Cloudflare R2 later, this file and the remove-photos function are the
-// two places that change. Nothing else in the site knows where photos are stored.
+// Once the larger store in chatMedia.js is set up, new photos go there instead (their paths start with
+// m/), and photos already sent stay where they are. This file sends each path to the right place, so
+// nothing else in the site knows where photos are stored.
 
 export const CHAT_PHOTO_BUCKET = 'chat-photos'
 export const MAX_CHAT_PHOTOS = 4
@@ -21,8 +23,13 @@ const RENEW_BEFORE_MS = 5 * 60 * 1000
 // path and key. If one fails, the ones already uploaded are deleted again.
 export async function uploadChatPhotos(chatId, userId, blobs) {
   const done = []
+  const store = await mediaStatus()
   try {
     for (const blob of blobs) {
+      if (store.ready) {
+        done.push(await uploadMedia(chatId, 'photo', blob))
+        continue
+      }
       const locked = await sealPhoto(blob)
       const path = `${chatId}/${userId}/${crypto.randomUUID()}.bin`
       const { error } = await supabase.storage.from(CHAT_PHOTO_BUCKET).upload(path, locked.blob, { contentType: 'application/octet-stream', upsert: false })
@@ -39,7 +46,9 @@ export async function uploadChatPhotos(chatId, userId, blobs) {
 // Deletes photos you uploaded that didn't end up in a message. Anything left over is cleared by
 // the server after a day anyway.
 export async function removeUnsentPhotos(paths) {
-  const list = (paths || []).filter(Boolean)
+  const all = (paths || []).filter(Boolean)
+  await discardMedia(all)
+  const list = all.filter((p) => !isMediaPath(p))
   if (list.length) await supabase.storage.from(CHAT_PHOTO_BUCKET).remove(list)
 }
 
@@ -65,7 +74,14 @@ async function signedLinks(paths) {
     const hit = links.get(p)
     if (hit && hit.until - now <= RENEW_BEFORE_MS) links.delete(p)
   }
-  const wanted = [...new Set((paths || []).filter((p) => p && !links.has(p)))]
+  const missing = [...new Set((paths || []).filter((p) => p && !links.has(p)))]
+  const wanted = missing.filter((p) => !isMediaPath(p))
+  const elsewhere = missing.filter(isMediaPath)
+  for (let i = 0; i < elsewhere.length; i += 100) {
+    const found = await mediaLinks(elsewhere.slice(i, i + 100)).catch(() => ({}))
+    const until = Date.now() + LINK_SECONDS * 1000
+    for (const [path, url] of Object.entries(found)) links.set(path, { url, until })
+  }
   for (let i = 0; i < wanted.length; i += 100) {
     const batch = wanted.slice(i, i + 100)
     const { data, error } = await supabase.storage.from(CHAT_PHOTO_BUCKET).createSignedUrls(batch, LINK_SECONDS)
