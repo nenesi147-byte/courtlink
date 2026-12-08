@@ -6,6 +6,7 @@ import { useSlide } from '../lib/useSlide.js'
 import AccountMenu from './AccountMenu.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import Welcome from './Welcome.jsx'
+import AdminWelcome from './AdminWelcome.jsx'
 import TermsGate from './TermsGate.jsx'
 import FinishGuard from './FinishGuard.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -84,6 +85,7 @@ export default function Layout() {
       </main>
 
       <Welcome />
+      <AdminWelcome />
       <StorageNotice />
       <TermsGate />
 
