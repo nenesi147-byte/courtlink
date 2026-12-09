@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
+import { RatingLine } from './Stars.jsx'
 
 // preview: shows the card as it will look, without linking anywhere (used while creating a game).
 export function GameCard({ game, showCourt = true, preview = false }) {
@@ -47,6 +48,7 @@ export function CourtCard({ court, upcoming }) {
         {court.area}, {placeOf(court).name}
         {court.isFree === null ? '' : ` · ${court.cost}`}
       </span>
+      <RatingLine rating={court.rating} />
       {court.facilities.length > 0 && <span className="card-meta">{court.facilities.join(', ')}</span>}
       <span className="card-when">{upcoming ? `${upcoming} upcoming ${upcoming === 1 ? 'game' : 'games'}` : 'No games scheduled yet'}</span>
     </Link>

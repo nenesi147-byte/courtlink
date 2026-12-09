@@ -80,6 +80,8 @@ function toCourt(row, region) {
     facilities: row.facilities || [],
     coords: [row.lng, row.lat],
     managerName: row.manager?.display_name || row.manager_label || null,
+    // Stars from players: how many ratings, and their average (null when there are none).
+    rating: { count: row.rating_count || 0, average: row.rating_avg == null ? null : Number(row.rating_avg) },
   }
 }
 
@@ -177,6 +179,15 @@ export function DataProvider({ children }) {
     if (authReady) load()
   }, [authReady, userId, load])
 
+  // After someone rates a court, its new average shows on cards straight away, without loading everything again.
+  const setCourtRating = useCallback((id, rating) => {
+    setState((s) => {
+      const court = s.courts.find((c) => c.id === id)
+      if (!court || (court.rating.count === rating.count && court.rating.average === rating.average)) return s
+      return { ...s, courts: s.courts.map((c) => (c.id === id ? { ...c, rating } : c)) }
+    })
+  }, [])
+
   // Each list is fetched once; asking again while it loads waits for the same request.
   const once = useCallback((key, fetcher) => {
     if (!loading.current.has(key)) {
@@ -258,6 +269,7 @@ export function DataProvider({ children }) {
       ...state,
       ready: state.status === 'ready' || state.status === 'refreshing',
       reload: load,
+      setCourtRating,
       countryByCode,
       regionById,
       cityById,
@@ -273,7 +285,7 @@ export function DataProvider({ children }) {
       isUpcoming,
       upcomingGamesAt,
     }
-  }, [state, places, load, loadRegions, loadCities, loadRegion, loadCity])
+  }, [state, places, load, setCourtRating, loadRegions, loadCities, loadRegion, loadCity])
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }

@@ -16,6 +16,7 @@ export default function Rules() {
           <li>Don't ask young players for phone numbers, social media or to talk outside CourtLink.</li>
           <li>Don't pay strangers in advance. CourtLink doesn't handle payments.</li>
           <li>Show up when you've been accepted, or cancel so someone else can play.</li>
+          <li>Rate courts honestly, from your own visit. Review the court, not the people who play there.</li>
           <li>Breaking these rules can get your account suspended or removed.</li>
         </ul>
       </div>

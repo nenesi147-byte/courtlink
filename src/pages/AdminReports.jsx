@@ -10,6 +10,7 @@ import { fromB64, openMessage } from '../lib/e2ee.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
 import { SlideChoice } from '../components/Controls.jsx'
 import { HoldButton, HoldPanel, Veiled } from '../components/AuthorityHold.jsx'
+import { Stars } from '../components/Stars.jsx'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
 import { ClaimsTab, PioneersTab } from '../components/AdminPioneers.jsx'
@@ -25,6 +26,7 @@ const ACTION_LABEL = {
   cancel_game: 'Game cancelled',
   remove_photo: 'Photo removed',
   rename_court: 'Court renamed',
+  remove_review: 'Review removed',
   referred: 'Reported to the authorities',
 }
 
@@ -229,7 +231,7 @@ function ReportCard({ report: r, onChange }) {
       })
       if (err) throw err
       setConfirm('')
-      if (['cancel_game', 'remove_photo', 'rename_court'].includes(action)) data.reload()
+      if (['cancel_game', 'remove_photo', 'rename_court', 'remove_review'].includes(action) || r.target_kind === 'review') data.reload()
       await onChange()
     } catch (e) {
       setError(friendlyDbError(e, "That didn't go through. Try again."))
@@ -280,7 +282,9 @@ function ReportCard({ report: r, onChange }) {
         ? t.organizer_status === 'suspended' && t.organizer_id ? [{ id: t.organizer_id, name: 'organizer' }] : []
         : r.target_kind === 'chat'
           ? people.filter((x) => x.id && x.status === 'suspended').map((x) => ({ id: x.id, name: x.name || 'Former player' }))
-          : []
+          : r.target_kind === 'review'
+            ? t.author_status === 'suspended' ? [{ id: t.author_id, name: t.author || 'the author' }] : []
+            : []
 
   return (
     <article className="card admin-report" aria-label={`${KIND_LABEL[r.target_kind]} report`}>
@@ -337,6 +341,26 @@ function ReportCard({ report: r, onChange }) {
                 </figure>
               ))}
             </div>
+          )}
+        </div>
+      )}
+      {t && r.target_kind === 'review' && (
+        <div className="admin-review">
+          <p style={{ margin: 0 }}>
+            Review of <Link to={`/courts/${t.court_id}`}>{t.court || 'a removed court'}</Link> by{' '}
+            {t.author ? <Link to={`/players/${t.author_id}`}>{t.author}</Link> : 'a former player'}
+            {t.author_status === 'suspended' && ' · Suspended'}
+          </p>
+          <blockquote className="admin-review-quote">
+            <Stars value={t.stars} label={`${t.stars} out of 5 stars`} />
+            {t.comment ? <span className="review-text">{t.comment}</span> : <em className="muted">Stars only, no words.</em>}
+          </blockquote>
+          {t.now === 'removed' && <span className="admin-history">This review is no longer on the court page.</span>}
+          {t.now === 'edited' && (
+            <span className="admin-history">
+              Changed after the report. It now says: {t.now_stars} {t.now_stars === 1 ? 'star' : 'stars'}
+              {t.now_comment ? `, “${t.now_comment}”` : ', no words'}.
+            </span>
           )}
         </div>
       )}
@@ -433,7 +457,12 @@ function ReportCard({ report: r, onChange }) {
                 .map((x) => (
                   <Danger key={x.id} id={`suspend:${x.id}`} value={x.id} label={`Suspend ${nameOf(x.id)}`} confirmLabel={`Yes, suspend ${nameOf(x.id)}`} />
                 ))}
-            {t && !r.referral && <HoldButton report={r} people={people} disabled={Boolean(busy)} onHeld={onChange} />}
+            {t && r.target_kind === 'review' && t.now !== 'removed' && <Danger id="remove_review" label="Remove review" confirmLabel="Yes, remove it" />}
+            {t && r.target_kind === 'review' && t.author && t.author_status !== 'suspended' && (
+              <Danger id="suspend" label={`Suspend ${t.author}`} confirmLabel={`Yes, suspend ${t.author}`} />
+            )}
+            {/* A review can't be held for the authorities from here: the database says how to do it instead. */}
+            {t && !r.referral && r.target_kind !== 'review' && <HoldButton report={r} people={people} disabled={Boolean(busy)} onHeld={onChange} />}
             {/* A held report is closed by sending it, or by releasing the hold first. */}
             {!r.referral && (
               <>

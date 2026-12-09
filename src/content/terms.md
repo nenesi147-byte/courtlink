@@ -27,7 +27,7 @@ We are responsible for running CourtLink safely, and we take these steps:
 - Adults can message other adults by username. A first message from someone new arrives as a message request. They can't send more until you accept, and they aren't told if you delete it.
 - We never show anyone's home location, and we never ask for your live location.
 - You can block any player. Blocked players can't message you or ask to join your games.
-- You can report a player, game, court or chat with the Report button on it, or by emailing {{email}}. We review every report and act on it.
+- You can report a player, game, court, review or chat with the Report button on it, or by emailing {{email}}. We review every report and act on it.
 - We remove content, and suspend or close accounts, that break these terms or the community rules or that put other people at risk.
 - If something reported to us looks against the law, we suspend the account, keep what was reported, and report it to the police or another constituted authority, as the [privacy notice](/privacy) explains.
 
@@ -54,9 +54,20 @@ CourtLink is free for now and doesn't handle payments. If a game or court charge
 
 ## What you post
 
-You're responsible for what you post on CourtLink, including your profile, games, courts, photos and messages. Only post things you have the right to share, and don't post photos of other people without their permission.
+You're responsible for what you post on CourtLink, including your profile, games, courts, photos, court ratings and reviews, and messages. Only post things you have the right to share, and don't post photos of other people without their permission.
 
 You keep ownership of what you post. By posting it, you allow CourtLink to store it and show it on CourtLink so the site works. Courts you add stay on CourtLink after you delete your account, without your name, because other players rely on them.
+
+## Court ratings and reviews
+
+Adults can give a court 1 to 5 stars and write a short review. Ratings and reviews are public and show your username.
+
+- Rate a court you've been to, and write about the court, not about people.
+- One rating per court. You can change or delete yours at any time.
+- A court's pioneer can't rate their own court, and can't remove what others write about it.
+- You can report a review with its Report button. We remove reviews that break these terms or the community rules.
+
+A court's rating is players' opinions. It isn't CourtLink's view, and it doesn't mean a court is safe or open.
 
 ## Copyright complaints
 

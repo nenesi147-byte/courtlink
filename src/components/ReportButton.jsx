@@ -6,12 +6,13 @@ import { REPORT_REASONS } from '../lib/reports.js'
 import { Sheet } from './Controls.jsx'
 import { Field } from './Form.jsx'
 
-const WHAT = { player: 'this player', game: 'this game', court: 'this court', chat: 'this chat' }
+const WHAT = { player: 'this player', game: 'this game', court: 'this court', chat: 'this chat', review: 'this review' }
 
-// Lets a signed in player report a player, game, court or chat to CourtLink's reviewers.
+// Lets a signed in player report a player, game, court, review or chat to CourtLink's reviewers.
+// label and describe: shorter button words, and what a screen reader says, where several sit on one page.
 // Chats are end to end encrypted, so a chat report carries the keys to a few recent messages
 // (evidence() works them out in this browser). Reviewers can open those and nothing else.
-export default function ReportButton({ kind, targetId, compact = false, evidence = null, otherName = '' }) {
+export default function ReportButton({ kind, targetId, compact = false, evidence = null, otherName = '', label = '', describe = '' }) {
   const auth = useAuth()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -69,8 +70,8 @@ export default function ReportButton({ kind, targetId, compact = false, evidence
 
   return (
     <>
-      <button type="button" className={compact ? 'btn btn-secondary btn-small btn-quiet-danger' : 'btn-text report-link'} onClick={() => setOpen(true)}>
-        Report {WHAT[kind]}
+      <button type="button" className={compact ? 'btn btn-secondary btn-small btn-quiet-danger' : 'btn-text report-link'} aria-label={describe || undefined} onClick={() => setOpen(true)}>
+        {label || `Report ${WHAT[kind]}`}
       </button>
       {open && (
         <Sheet title={`Report ${WHAT[kind]}`} onClose={close}>

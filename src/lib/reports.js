@@ -10,4 +10,4 @@ export const REPORT_REASONS = [
 
 export const REASON_LABEL = Object.fromEntries(REPORT_REASONS.map((r) => [r.key, r.label]))
 
-export const KIND_LABEL = { player: 'Player', game: 'Game', court: 'Court', chat: 'Chat' }
+export const KIND_LABEL = { player: 'Player', game: 'Game', court: 'Court', chat: 'Chat', review: 'Review' }

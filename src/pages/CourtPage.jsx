@@ -13,6 +13,8 @@ import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
 import CourtPeople from '../components/CourtPeople.jsx'
+import CourtReviews from '../components/CourtReviews.jsx'
+import { RatingLine } from '../components/Stars.jsx'
 
 const SOURCE_NOTES = {
   OpenStreetMap: 'Location from OpenStreetMap contributors. Cost, hours and surface are not confirmed yet, so check before you go.',
@@ -120,6 +122,16 @@ function CourtReady() {
         <p className="muted">
           {court.area}, {city?.name}
         </p>
+        {court.rating.count > 0 && (
+          <button
+            type="button"
+            className="btn-text rating-jump"
+            aria-label="See ratings and reviews"
+            onClick={() => document.getElementById('reviews')?.scrollIntoView({ block: 'start' })}
+          >
+            <RatingLine rating={court.rating} />
+          </button>
+        )}
         {court.locationNote && <p style={{ margin: '6px 0 0' }}>{court.locationNote}</p>}
         <a
           className="btn-text"
@@ -182,6 +194,8 @@ function CourtReady() {
       <Link className="btn btn-secondary" to={`/create?court=${court.id}`}>
         Post a game here
       </Link>
+
+      <CourtReviews court={court} />
 
       {mine && (
         <div className="card" style={{ gap: 8 }}>
