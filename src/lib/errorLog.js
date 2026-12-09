@@ -21,7 +21,7 @@ const IGNORE = [
   /AbortError|The user aborted a request|signal is aborted/i,
 ]
 
-function browserName() {
+export function browserName() {
   const ua = navigator.userAgent || ''
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iPhone' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Other'
   const pick = (re, name) => {

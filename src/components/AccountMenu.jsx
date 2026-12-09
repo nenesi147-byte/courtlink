@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { initialsOf } from './ProfileCard.jsx'
-import { EditIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
+import { EditIcon, FeedbackIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
 import { promptInstall, useInstall } from '../lib/install.js'
 
 // Desktop only: the button in the top bar that opens your profile, settings and log out.
@@ -86,6 +86,12 @@ export default function AccountMenu() {
               <SettingsIcon />
               Settings
             </Link>
+            {signedIn && auth.profile && pathname !== '/feedback' && (
+              <Link to="/feedback" state={{ from: pathname }} className="account-menu-item">
+                <FeedbackIcon />
+                Send feedback
+              </Link>
+            )}
             {auth.isAdmin && (
               <Link to="/admin/reports" className="account-menu-item">
                 <ShieldIcon />

@@ -9,7 +9,7 @@ import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
 import MenuList from '../components/MenuList.jsx'
-import { EditIcon, PhoneIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
+import { EditIcon, FeedbackIcon, PhoneIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
 import { useInstallAction } from '../components/Install.jsx'
 
 const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in", declined: 'Declined' }
@@ -91,7 +91,8 @@ export default function Profile() {
         items={[
           { to: '/profile/edit', label: 'Edit profile', icon: EditIcon, hint: 'Name, positions, bio and home area' },
           { to: '/settings', label: 'Settings', icon: SettingsIcon, hint: 'Notifications, light or dark, password and privacy' },
-          auth.isAdmin && { to: '/admin/reports', label: 'Admin review', icon: ShieldIcon, hint: 'Reports, pioneer claims, numbers and errors' },
+          { to: '/feedback', label: 'Send feedback', icon: FeedbackIcon, hint: 'Tell us about a problem or an idea' },
+          auth.isAdmin && { to: '/admin/reports', label: 'Admin review', icon: ShieldIcon, hint: 'Reports, pioneer claims, feedback, numbers and errors' },
           installBar,
         ]}
       />

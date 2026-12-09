@@ -111,6 +111,14 @@ export const ShieldIcon = (p) => (
   </svg>
 )
 
+export const FeedbackIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <path d="M4 10v4h3l8 4V6l-8 4H4z" />
+    <path d="M18.5 9.5a4 4 0 0 1 0 5" />
+    <path d="M8 14.5V19h2.5" />
+  </svg>
+)
+
 export const EditIcon = (p) => (
   <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
     <path d="M4 20h4L19 9l-4-4L4 16v4z" />

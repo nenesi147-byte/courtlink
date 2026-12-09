@@ -15,6 +15,7 @@ import NotFound from './NotFound.jsx'
 import { ClaimsTab, PioneersTab } from '../components/AdminPioneers.jsx'
 import NumbersTab from '../components/AdminNumbers.jsx'
 import ErrorsTab from '../components/AdminErrors.jsx'
+import FeedbackTab from '../components/AdminFeedback.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 const ACTION_LABEL = {
@@ -115,10 +116,10 @@ const LATER = {
 export default function AdminReports() {
   const auth = useAuth()
   const [params, setParams] = useSearchParams()
-  const tab = ['claims', 'pioneers', 'numbers', 'errors'].includes(params.get('tab')) ? params.get('tab') : 'reports'
+  const tab = ['claims', 'pioneers', 'feedback', 'numbers', 'errors'].includes(params.get('tab')) ? params.get('tab') : 'reports'
   const [status, setStatus] = useState('open')
   const [state, setState] = useState({ loading: true, reports: [], error: '' })
-  useTitle(tab === 'claims' ? 'Pioneer claims' : tab === 'pioneers' ? 'Pioneers' : tab === 'numbers' ? 'Numbers' : tab === 'errors' ? 'Errors' : 'Reports')
+  useTitle(tab === 'claims' ? 'Pioneer claims' : tab === 'pioneers' ? 'Pioneers' : tab === 'feedback' ? 'Feedback' : tab === 'numbers' ? 'Numbers' : tab === 'errors' ? 'Errors' : 'Reports')
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_reports', {
@@ -152,6 +153,7 @@ export default function AdminReports() {
           ['reports', 'Reports'],
           ['claims', 'Pioneer claims'],
           ['pioneers', 'Pioneers'],
+          ['feedback', 'Feedback'],
           ['numbers', 'Numbers'],
           ['errors', 'Errors'],
         ].map(([key, label]) => (
@@ -172,6 +174,7 @@ export default function AdminReports() {
       </nav>
       {tab === 'claims' && <ClaimsTab />}
       {tab === 'pioneers' && <PioneersTab />}
+      {tab === 'feedback' && <FeedbackTab />}
       {tab === 'numbers' && <NumbersTab />}
       {tab === 'errors' && <ErrorsTab />}
       {tab === 'reports' && (

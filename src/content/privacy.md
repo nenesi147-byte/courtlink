@@ -19,6 +19,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
 - **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
 - **Reports:** reports you send, reports about you, and what was reported.
+- **Feedback:** messages you send from "Send feedback", with your username, your browser type and, on a computer, the page you came from.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
 - **Error records:** if something breaks while you use CourtLink, the site records the error, the page, your browser type and whether you were logged in, so it can be fixed. These records don't include your name or account, and they're deleted 30 days after the error was last seen.
 
@@ -28,6 +29,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **To apply the age rules and get a parent's approval for teens** (legal obligation, and the parent's consent): your date of birth and, for teens, the parent or guardian's email address.
 - **To send notifications** (your consent, which you can withdraw in Settings at any time).
 - **To keep CourtLink safe and secure** (legitimate interests): technical logs, blocks and reports.
+- **To fix problems and improve CourtLink** (legitimate interests): error records and feedback you send.
 - **To remember your settings in your browser** (your consent in the storage notice).
 
 ## Saved in your browser
@@ -49,7 +51,7 @@ CourtLink saves your login in your browser so you stay signed in, and your chat 
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
 - **The two people in a chat:** that chat's messages and photos, end to end encrypted so only the two of you can read them. The encrypted photo files can only be downloaded by the two of you, through links that stop working after an hour. A note you add when asking to join a game isn't encrypted, because the organizer also sees it on the game.
-- **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it.
+- **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it. They read feedback you send, with your username.
 - **Constituted authorities:** if a report shows something we believe is against the law, such as an illegal image, a reviewer suspends the account, keeps what was reported, and reports it to the police or another constituted authority in the country involved. In Nigeria we write to the Economic and Financial Crimes Commission (EFCC). The report says what was reported and when, and gives the username and account number of the account concerned. A reviewer reads every report before it's sent. We hand over the reported material and that account's records, including its email address, only when a constituted authority asks for them.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
@@ -83,6 +85,8 @@ Your information stays while you have an account.
 
 Photos sent in chats are deleted after 90 days.
 
+Feedback you send is deleted after a year.
+
 When you edit a message, the new version replaces the old one. When you delete a message for everyone, it's replaced by "This message was deleted" and its photos are deleted straight away. No copy is kept. A message you delete only for yourself is hidden from you and stays for the other person.
 
 Messages shared in a report are kept until 30 days after the report is closed, then deleted. If a report is held for a constituted authority, what was reported is kept for as long as that authority may need it. Messages from before chats were encrypted keep a private copy for 30 days when they're edited, deleted or removed by CourtLink, or until an open report on the chat is closed.
@@ -91,7 +95,7 @@ If you lose every device that has your chat key and don't have your recovery key
 
 When you delete your account in Settings:
 
-- your profile, private details, join requests, chats and messages are deleted straight away;
+- your profile, private details, join requests, chats, messages and feedback are deleted straight away;
 - upcoming games you organize are cancelled, and past games show "Former player" instead of your name;
 - courts you added, and photos you added to courts, stay without your name, because other players rely on them. You can remove your own photos before you delete your account, or email us if you want a court removed;
 - reports you sent stay with CourtLink's reviewers, without your name.

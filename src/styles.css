@@ -3326,6 +3326,22 @@ input[type='file']:focus-visible + .file-button,
   gap: 6px;
 }
 
+.admin-feedback {
+  gap: 8px;
+}
+
+.admin-feedback-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-feedback-message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .admin-error-message {
   overflow-wrap: anywhere;
 }

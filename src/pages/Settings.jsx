@@ -64,6 +64,19 @@ export default function Settings() {
       <BrowserStorage />
       {auth.user && !auth.isTeen && <PrivateChatSettings />}
       {auth.user && <BlockedPlayers />}
+      {auth.user && (
+        <section className="card" style={{ gap: 10 }} aria-labelledby="feedback">
+          <h2 id="feedback" className="settings-title">
+            Feedback
+          </h2>
+          <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+            Found a problem, or have an idea for CourtLink? Tell us.
+          </p>
+          <Link className="btn btn-secondary" to="/feedback">
+            Send feedback
+          </Link>
+        </section>
+      )}
       {auth.user && <DeleteAccount />}
 
       <nav className="about-links" aria-label="About CourtLink">
