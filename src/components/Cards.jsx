@@ -16,7 +16,11 @@ export function GameCard({ game, showCourt = true, preview = false }) {
         <span className="card-when">
           {game.day}, {game.time}
         </span>
-        <span className={full ? 'pill pill-closed' : 'pill pill-warm'}>{full ? 'Full' : `${game.open} of ${game.total} open`}</span>
+        {game.waiting ? (
+          <span className="pill pill-closed">Waiting for approval</span>
+        ) : (
+          <span className={full ? 'pill pill-closed' : 'pill pill-warm'}>{full ? 'Full' : `${game.open} of ${game.total} open`}</span>
+        )}
       </span>
       <span className="card-title">
         {game.format} · {game.skill}

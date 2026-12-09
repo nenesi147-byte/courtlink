@@ -33,11 +33,15 @@ We are responsible for running CourtLink safely, and we take these steps:
 
 ## Court pioneers and home courts
 
-A pioneer leads a court's community on CourtLink. We check every claim to be a pioneer by hand before approving it.
+Pioneers lead a court's community on CourtLink. A court can have up to 6: the first, whose claim we check by hand, and up to 5 more that the first one adds.
 
-- You can ask to join a court. Its pioneer approves or declines requests, and can remove members.
+- To claim a court, you send a claim from its page. We email you and ask for proof that you lead it, and we decide after reading your reply. A court that already has a pioneer can't be claimed. If you think the wrong person leads a court, email us.
+- The first pioneer can add or remove the others. A player who is added has to accept.
+- Pioneers choose who can post games at their court: anyone, or only with a pioneer's approval. Where approval is needed, a new game stays hidden until a pioneer approves it. If they decline, they give a reason and the organizer sees it. If nobody answers before the start time, the game is closed.
+
+- You can ask to join a court. A pioneer approves or declines requests, and can remove members.
 - A member's name shows with their court, for example "Ada · Mo Arena". You can leave a court at any time.
-- The pioneer can cancel any game at their court. They must give a reason, which the organizer and players see.
+- A pioneer can cancel any game at their court. They must give a reason, which the organizer and players see.
 - Pioneers who misuse the role lose it.
 
 ## Playing at games
@@ -64,7 +68,7 @@ Adults can give a court 1 to 5 stars and write a short review. Ratings and revie
 
 - Rate a court you've been to, and write about the court, not about people.
 - One rating per court. You can change or delete yours at any time.
-- A court's pioneer can't rate their own court, and can't remove what others write about it.
+- A court's pioneers can't rate their own court, and can't remove what others write about it.
 - You can report a review with its Report button. We remove reviews that break these terms or the community rules.
 
 A court's rating is players' opinions. It isn't CourtLink's view, and it doesn't mean a court is safe or open.

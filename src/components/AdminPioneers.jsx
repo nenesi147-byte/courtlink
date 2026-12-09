@@ -10,7 +10,8 @@ function when(at) {
   return new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-// Claims to lead a court. Admins check them by hand, often by emailing the claimant.
+// Claims to lead a court. Each claimant is emailed automatically and asked to reply with proof. An admin reads
+// the reply in the support inbox, then approves or declines here, and the claimant is emailed the decision.
 export function ClaimsTab() {
   const [status, setStatus] = useState('open')
   const [state, setState] = useState({ loading: true, claims: [], error: '' })
@@ -78,17 +79,22 @@ function ClaimCard({ claim: c, onChange }) {
       <p style={{ margin: 0 }}>“{c.note}”</p>
       {c.claimant_email && (
         <p className="muted" style={{ margin: 0 }}>
-          To confirm, email <a href={`mailto:${c.claimant_email}`}>{c.claimant_email}</a>
+          They were emailed at <a href={`mailto:${c.claimant_email}`}>{c.claimant_email}</a> and asked to reply with proof. Check the support inbox for
+          a reply from that address before you decide.
         </p>
       )}
-      {c.current_pioneer && <p className="muted" style={{ margin: 0 }}>Approving replaces the current pioneer, {c.current_pioneer}.</p>}
+      {c.current_pioneer && c.status === 'open' && (
+        <p className="muted" style={{ margin: 0 }}>
+          This court already has a pioneer, {c.current_pioneer}. Decline this claim, or remove them first under Pioneers.
+        </p>
+      )}
       {c.admin_note && <p className="muted" style={{ margin: 0 }}>Note: {c.admin_note}</p>}
       {c.status === 'open' && (
         <>
           <label className="visually-hidden" htmlFor={`claim-note-${c.id}`}>
             Note for this claim
           </label>
-          <input id={`claim-note-${c.id}`} className="admin-input" placeholder="Note (optional, only admins see it)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          <input id={`claim-note-${c.id}`} className="admin-input" placeholder="Note (optional). If you decline, the player is emailed this as the reason." maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="admin-actions">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide(true)}>
               Approve {c.claimant}
@@ -108,7 +114,8 @@ function ClaimCard({ claim: c, onChange }) {
   )
 }
 
-// Courts that have a pioneer. An admin can take the role away, for example if it's misused.
+// Every pioneer of every court. An admin can take the role away, for example if it's misused. When a court's
+// first pioneer is removed, the one who has led longest takes over; when the last one goes, the court is open again.
 export function PioneersTab() {
   const [state, setState] = useState({ loading: true, rows: [], error: '' })
   const [confirm, setConfirm] = useState('')
@@ -123,9 +130,9 @@ export function PioneersTab() {
     load()
   }, [load])
 
-  async function remove(courtId) {
+  async function remove(courtId, playerId) {
     setBusy(true)
-    const { error } = await supabase.rpc('admin_remove_pioneer', { p_court: courtId })
+    const { error } = await supabase.rpc('admin_remove_pioneer', { p_court: courtId, p_player: playerId })
     setBusy(false)
     setConfirm('')
     if (error) setState((s) => ({ ...s, error: friendlyDbError(error, "That didn't go through. Try again.") }))
@@ -141,17 +148,19 @@ export function PioneersTab() {
       ) : (
         <ul className="people-list card">
           {state.rows.map((r) => (
-            <li key={r.court_id}>
+            <li key={`${r.court_id}:${r.pioneer_id}`}>
               <span>
                 <Link to={`/courts/${r.court_id}`}>{r.court}</Link>: <Link to={`/players/${r.pioneer_id}`}>{r.pioneer}</Link>
                 <span className="muted">
                   {' '}
-                  · {r.members} {r.members === 1 ? 'member' : 'members'}
+                  · {r.first === false ? 'added pioneer' : 'first pioneer'}
+                  {r.first !== false && ` · ${r.members} ${r.members === 1 ? 'member' : 'members'}`}
+                  {r.first !== false && r.needs_approval && ' · approves games first'}
                 </span>
               </span>
-              {confirm === r.court_id ? (
+              {confirm === `${r.court_id}:${r.pioneer_id}` ? (
                 <span className="people-actions">
-                  <button type="button" className="btn btn-danger btn-small" disabled={busy} onClick={() => remove(r.court_id)}>
+                  <button type="button" className="btn btn-danger btn-small" disabled={busy} onClick={() => remove(r.court_id, r.pioneer_id)}>
                     Yes, remove {r.pioneer}
                   </button>
                   <button type="button" className="btn btn-secondary btn-small" onClick={() => setConfirm('')}>
@@ -159,7 +168,7 @@ export function PioneersTab() {
                   </button>
                 </span>
               ) : (
-                <button type="button" className="btn btn-secondary btn-small btn-quiet-danger" onClick={() => setConfirm(r.court_id)}>
+                <button type="button" className="btn btn-secondary btn-small btn-quiet-danger" onClick={() => setConfirm(`${r.court_id}:${r.pioneer_id}`)}>
                   Remove as pioneer
                 </button>
               )}

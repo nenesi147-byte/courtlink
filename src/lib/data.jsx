@@ -81,6 +81,7 @@ function toCourt(row, region) {
     coords: [row.lng, row.lat],
     managerName: row.manager?.display_name || row.manager_label || null,
     // Stars from players: how many ratings, and their average (null when there are none).
+    needsApproval: Boolean(row.games_need_approval),
     rating: { count: row.rating_count || 0, average: row.rating_avg == null ? null : Number(row.rating_avg) },
   }
 }
@@ -110,6 +111,9 @@ function toGame(row, timezone) {
     cancelledBy: row.cancelled_by || null,
     cancelNote: row.cancel_note || null,
     hostName: row.host_name,
+    // A game at a court whose pioneers approve games first is 'waiting' until one of them says yes.
+    // Only its organizer, those pioneers and admins are sent it.
+    waiting: row.status === 'pending',
   }
 }
 
@@ -121,7 +125,7 @@ async function loadAll() {
     supabase
       .from('games')
       .select('*, organizer:profiles(id, display_name, home_court_id, home_court_name)')
-      .eq('status', 'open')
+      .in('status', ['open', 'pending'])
       .gte('starts_at', since)
       .order('starts_at'),
   ])
@@ -139,13 +143,21 @@ async function loadAll() {
   const zoneByCourt = new Map(courtList.map((c) => [c.id, cities.get(c.city)?.timezone || regions.get(c.region)?.timezone || 'UTC']))
   const courtIds = new Set(courtList.map((c) => c.id))
   // Leftover sample games from the demo days are skipped.
-  const gameList = games.data.filter((g) => !g.is_sample && courtIds.has(g.court_id)).map((g) => toGame(g, zoneByCourt.get(g.court_id)))
-  return { countries: countries.data.map(toCountry), courts: courtList, games: gameList, regions, cities }
+  const all = games.data.filter((g) => !g.is_sample && courtIds.has(g.court_id)).map((g) => toGame(g, zoneByCourt.get(g.court_id)))
+  // Lists and the map only ever show public games. Waiting ones are kept apart for the few people who can see them.
+  return {
+    countries: countries.data.map(toCountry),
+    courts: courtList,
+    games: all.filter((g) => !g.waiting),
+    waitingGames: all.filter((g) => g.waiting),
+    regions,
+    cities,
+  }
 }
 
 export function DataProvider({ children }) {
   const { ready: authReady, user } = useAuth()
-  const [state, setState] = useState({ status: 'loading', countries: [], courts: [], games: [], error: null })
+  const [state, setState] = useState({ status: 'loading', countries: [], courts: [], games: [], waitingGames: [], error: null })
   // Places loaded so far. Kept outside the games and courts so a reload doesn't throw them away.
   const [places, setPlaces] = useState({ regions: new Map(), cities: new Map(), regionsOf: new Map(), citiesOf: new Map() })
   const loading = useRef(new Map())
@@ -248,7 +260,7 @@ export function DataProvider({ children }) {
     const regionsOf = (country) => (places.regionsOf.get(country) || null)?.map((id) => places.regions.get(id))
     const citiesOf = (region) => (places.citiesOf.get(region) || null)?.map((id) => places.cities.get(id))
     const courtById = (id) => state.courts.find((c) => c.id === id)
-    const gameById = (id) => state.games.find((g) => g.id === id)
+    const gameById = (id) => state.games.find((g) => g.id === id) || state.waitingGames.find((g) => g.id === id)
     const isUpcoming = (game) => game.startsAt > now()
     const upcomingGamesAt = (courtId) => state.games.filter((g) => g.court === courtId && isUpcoming(g))
     // Where a court is, as names: "Wuse II, Abuja" or "Third Ward, Texas".

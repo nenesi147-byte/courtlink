@@ -307,6 +307,11 @@ function CreateForm({ game = null }) {
               </select>
             )}
           </Field>
+          {!editing && courts.find((c) => c.id === form.courtId)?.needsApproval && (
+            <p className="note-dashed" style={{ margin: 0 }}>
+              This court's pioneers approve games first. Yours stays hidden until one of them says yes, and you'll be told either way.
+            </p>
+          )}
           <p className="field-help" style={{ marginTop: -6 }}>
             Court not listed? <Link to={`${addCourtLink(place)}&next=create`}>Add it</Link>
           </p>

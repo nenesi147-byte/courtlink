@@ -39,6 +39,12 @@ function GameReady() {
   const game = gameById(id)
   const court = game ? courtById(game.court) : null
   const mine = Boolean(me && game?.organizer?.id === me)
+  const waiting = Boolean(game?.waiting)
+  const [iLead, setILead] = useState(false)
+  const [declining, setDeclining] = useState(false)
+  const [declineReason, setDeclineReason] = useState('')
+  const [deciding, setDeciding] = useState('')
+  const [decideError, setDecideError] = useState('')
 
   const [confirming, setConfirming] = useState(false)
   const [cancelError, setCancelError] = useState('')
@@ -84,6 +90,25 @@ function GameReady() {
     loadMine()
     loadRequests()
   }, [loadMine, loadRequests])
+
+  // For a game that's waiting for approval: am I one of the court's pioneers?
+  const waitingCourt = waiting && me ? game.court : null
+  useEffect(() => {
+    setILead(false)
+    setDeclining(false)
+    if (!waitingCourt) return
+    let stop = false
+    supabase
+      .from('court_pioneers')
+      .select('pioneer_id')
+      .eq('court_id', waitingCourt)
+      .eq('pioneer_id', me)
+      .maybeSingle()
+      .then(({ data }) => !stop && setILead(Boolean(data)))
+    return () => {
+      stop = true
+    }
+  }, [waitingCourt, me])
 
   useTitle(game && court ? `${game.format} at ${court.name}` : 'Game not found')
   if (!game || !court) return <NotFound what="game" />
@@ -153,6 +178,21 @@ function GameReady() {
     inbox?.reload()
   }
 
+  // A pioneer of the court approves a waiting game, or declines it with a reason the organizer sees.
+  async function decide(approve) {
+    setDeciding(approve ? 'yes' : 'no')
+    setDecideError('')
+    const { error } = await supabase.rpc('decide_game', { p_game: game.id, p_approve: approve, p_reason: approve ? null : declineReason.trim() })
+    if (error) {
+      setDeciding('')
+      setDecideError(friendlyDbError(error, "That didn't go through. Try again."))
+      return
+    }
+    await reload()
+    setDeciding('')
+    if (!approve) navigate(`/courts/${court.id}?declined=1`, { replace: true })
+  }
+
   async function cancelGame() {
     setBusy(true)
     setCancelError('')
@@ -178,7 +218,7 @@ function GameReady() {
     action = (
       <div className="card organizer-card">
         <span className="label">You're organizing this game</span>
-        {!started && !full && <ShareGame game={game} court={court} city={city} prominent />}
+        {!started && !full && !waiting && <ShareGame game={game} court={court} city={city} prominent />}
         <h2 style={{ margin: 0, fontSize: 17 }}>Requests</h2>
         {requests === null && <p className="muted">Loading requests…</p>}
         {requests?.length === 0 && <p className="muted">No requests yet. When players ask to join, they show up here and in your Inbox.</p>}
@@ -222,7 +262,7 @@ function GameReady() {
         )}
         {full && requests?.some((r) => r.status === 'pending') && <p className="muted">The game is full, so you can't accept more players.</p>}
         {errorLine}
-        {!confirming && !started && (
+        {!confirming && !started && !waiting && (
           <Link className="btn btn-secondary" to={`/games/${game.id}/edit`}>
             Edit game
           </Link>
@@ -247,6 +287,44 @@ function GameReady() {
     )
   } else if (noOrganizer) {
     action = <p className="note-dashed">The player who posted this game is no longer on CourtLink, so it can't take requests.</p>
+  } else if (waiting) {
+    action = iLead ? (
+      <div className="card organizer-card">
+        <span className="label">You help lead {court.name}</span>
+        {!declining ? (
+          <>
+            <button type="button" className="btn btn-primary" disabled={Boolean(deciding)} onClick={() => decide(true)}>
+              {deciding === 'yes' ? 'Approving…' : 'Approve this game'}
+            </button>
+            <button type="button" className="btn btn-secondary" disabled={Boolean(deciding)} onClick={() => setDeclining(true)}>
+              Decline
+            </button>
+          </>
+        ) : (
+          <form
+            className="confirm-row"
+            onSubmit={(e) => {
+              e.preventDefault()
+              decide(false)
+            }}
+          >
+            <label htmlFor="decline-reason">Why are you declining it? The organizer sees this.</label>
+            <input id="decline-reason" className="admin-input" maxLength={200} value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} />
+            <button type="submit" className="btn btn-danger" disabled={Boolean(deciding) || declineReason.trim().length < 3}>
+              {deciding === 'no' ? 'Declining…' : 'Decline this game'}
+            </button>
+            <button type="button" className="btn btn-secondary" disabled={Boolean(deciding)} onClick={() => setDeclining(false)}>
+              Back
+            </button>
+          </form>
+        )}
+        {decideError && (
+          <p className="form-error" role="alert">
+            {decideError}
+          </p>
+        )}
+      </div>
+    ) : null
   } else if (started) {
     action = <p className="muted">This game has already started.</p>
   } else if (!auth.user) {
@@ -389,9 +467,18 @@ function GameReady() {
           Your changes are saved. Players who joined or asked to join have been told.
         </p>
       )}
-      {params.get('posted') === '1' && mine && (
+      {params.get('posted') === '1' && mine && !waiting && (
         <p className="note-warm" role="status">
           Your game is live. Players in {city?.name} can find it on Explore now.
+        </p>
+      )}
+      {waiting && (
+        <p className="note-warm" role="status">
+          {mine
+            ? `This game is waiting for the pioneers of ${court.name}. Nobody else can see it until one of them approves it. You'll be told either way.`
+            : iLead
+              ? 'This game is waiting for your approval. Players can\'t see it until a pioneer of this court approves it.'
+              : "This game is waiting for the court's pioneers to approve it. Players can't see it yet."}
         </p>
       )}
       <div className="hero">
@@ -438,7 +525,7 @@ function GameReady() {
 
       {action}
 
-      {!mine && !noOrganizer && !started && <ShareGame game={game} court={court} city={city} />}
+      {!mine && !noOrganizer && !started && !waiting && <ShareGame game={game} court={court} city={city} />}
 
       {!auth.user && !noOrganizer && (
         <p className="muted" style={{ fontSize: 13 }}>

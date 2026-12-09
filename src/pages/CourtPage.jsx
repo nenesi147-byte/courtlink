@@ -103,6 +103,11 @@ function CourtReady() {
   return (
     <div className="page">
       <BackButton />
+      {params.get('declined') === '1' && (
+        <p className="note-warm" role="status">
+          You declined that game. Its organizer has been told why.
+        </p>
+      )}
       {params.get('edited') === '1' && mine && (
         <p className="note-warm" role="status">
           Your changes are saved.

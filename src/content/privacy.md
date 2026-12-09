@@ -17,7 +17,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **What you do on CourtLink:** games you post, requests to join games, chats, messages and photos you send in them, courts you add (their location, details and an optional contact email), photos you add to courts, ratings and reviews you give courts, players you block, and your notification settings. Chat messages and photos are end to end encrypted, so CourtLink stores them but can't read them.
 - **Your chat key:** the public half of the key that encrypts your chats, so others can write to you, and a copy of the private half that's locked with your recovery key. CourtLink doesn't have your recovery key, so it can't open that copy.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
-- **Courts you join or lead:** your court membership, your requests to join, and any claim to lead a court with what you wrote in it.
+- **Courts you join or lead:** your court membership, your requests to join, any claim to lead a court with what you wrote in it, and an invitation to help lead a court. If you claim a court, we email you asking for proof, and what you send back stays in CourtLink's support inbox.
 - **Reports:** reports you send, reports about you, and what was reported.
 - **Feedback:** messages you send from "Send feedback", with your username, your browser type and, on a computer, the page you came from.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
@@ -45,11 +45,12 @@ CourtLink saves your login in your browser so you stay signed in, and your chat 
 
 ## Who can see what
 
-- **Anyone, even without an account:** adult players' usernames and profiles, games, courts, each court's pioneer, its adult members, and its ratings and reviews with the username of the adult who wrote each one.
-- **Your home court:** if you join a court, your name shows with the court's name, for example "Ada · Mo Arena". For players under 18, only the player and the court's pioneer see it.
+- **Anyone, even without an account:** adult players' usernames and profiles, games, courts, each court's pioneers, its adult members, and its ratings and reviews with the username of the adult who wrote each one.
+- **Your home court:** if you join a court, your name shows with the court's name, for example "Ada · Mo Arena". For players under 18, only the player and the court's pioneers see it.
 - **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
+- **A court's pioneers:** a game posted at their court that's waiting for their approval, with its organizer's username.
 - **The two people in a chat:** that chat's messages and photos, end to end encrypted so only the two of you can read them. The encrypted photo files can only be downloaded by the two of you, through links that stop working after an hour. A note you add when asking to join a game isn't encrypted, because the organizer also sees it on the game.
 - **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it. They read feedback you send, with your username. If a review is reported, they see what it said when it was reported, even if it's changed or deleted afterwards.
 - **Constituted authorities:** if a report shows something we believe is against the law, such as an illegal image, a reviewer suspends the account, keeps what was reported, and reports it to the police or another constituted authority in the country involved. In Nigeria we write to the Economic and Financial Crimes Commission (EFCC). The report says what was reported and when, and gives the username and account number of the account concerned. A reviewer reads every report before it's sent. We hand over the reported material and that account's records, including its email address, only when a constituted authority asks for them.
@@ -61,7 +62,7 @@ These services handle information so CourtLink can work:
 
 - **Supabase** stores the database and accounts, on servers in London, UK.
 - **Cloudflare** hosts the website.
-- **Brevo** sends CourtLink's emails: confirmations, password resets, parent approvals and reports to constituted authorities.
+- **Brevo** sends CourtLink's emails: confirmations, password resets, parent approvals, emails about a claim to lead a court, and reports to constituted authorities.
 - **OpenFreeMap** provides the map images. Your browser loads them directly, so OpenFreeMap receives your IP address.
 - **Your browser's notification service**, such as Google, Apple or Mozilla, delivers notifications if you turn them on.
 - **Google** signs you in if you choose "Continue with Google". It's also asked for a location when someone pastes a Google Maps link while adding a court, and directions links open Google Maps.
