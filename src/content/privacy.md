@@ -1,6 +1,6 @@
 # Privacy notice
 
-Last updated 6 December 2026
+Last updated 9 December 2026
 
 This notice explains what CourtLink keeps about you, why, who can see it, where it's processed, and how to delete it.
 

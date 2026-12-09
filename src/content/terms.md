@@ -1,6 +1,6 @@
 # Terms of use
 
-Last updated 6 December 2026
+Last updated 9 December 2026
 
 CourtLink is run by {{people}} under {{operator}} ("CourtLink", "we" or "us"). These terms are an agreement between you and {{operator}} for your use of courtlink-e49.pages.dev. Please read them with the [privacy notice](/privacy) and the [community rules](/rules).
 

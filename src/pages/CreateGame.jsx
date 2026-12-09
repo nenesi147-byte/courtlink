@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { useSearch } from '../lib/search.jsx'
@@ -12,6 +12,8 @@ import { Field, FormError } from '../components/Form.jsx'
 import DataGate from '../components/DataGate.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import { GameCard } from '../components/Cards.jsx'
+import BackButton from '../components/BackButton.jsx'
+import NotFound from './NotFound.jsx'
 
 const FORMATS = { '1v1': 2, '3v3': 6, '4v4': 8, '5v5': 10 }
 const SKILLS = ['Beginner', 'Intermediate', 'Advanced', 'All levels']
@@ -70,12 +72,55 @@ export default function CreateGame() {
   )
 }
 
-function CreateForm() {
+// Changing a game you posted: its court, time, format, skill level, cost and size. Who can join stays as
+// it was, because players already asked to join on that basis. Players who joined or asked to join are
+// told what changed (`edit_game` does that), so they never turn up at the old time or place.
+export function EditGame() {
+  useTitle('Edit game')
+  const auth = useAuth()
+  if (!auth.ready || auth.profileLoading) return null
+  return (
+    <DataGate>
+      <EditGate />
+    </DataGate>
+  )
+}
+
+function EditGate() {
+  const { id } = useParams()
+  const auth = useAuth()
+  const data = useData()
+  const game = data.gameById(id)
+  if (!game || !auth.user || game.organizer?.id !== auth.user.id) return <NotFound what="game" />
+  if (game.cancelledBy || game.status === 'cancelled' || game.startsAt <= new Date()) {
+    return (
+      <div className="page page-narrow">
+        <BackButton />
+        <h1 className="page-title">Edit game</h1>
+        <p className="note-warm">This game has already started or was cancelled, so it can't be changed.</p>
+        <Link className="btn btn-secondary" to={`/games/${game.id}`}>
+          Back to the game
+        </Link>
+      </div>
+    )
+  }
+  return <CreateForm game={game} />
+}
+
+// A game's start as the date and time fields want them, in the court's own time zone.
+function localParts(when, timeZone) {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(when)
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(when)
+  return { date, time }
+}
+
+function CreateForm({ game = null }) {
   const navigate = useNavigate()
   const data = useData()
   const search = useSearch()
   const [params] = useSearchParams()
-  const pickedCourt = data.courtById(params.get('court') || '')
+  const editing = Boolean(game)
+  const pickedCourt = data.courtById(game ? game.court : params.get('court') || '')
   const [place, setPlace] = useState(() =>
     pickedCourt
       ? { country: pickedCourt.country, region: pickedCourt.region, city: pickedCourt.city || '' }
@@ -90,18 +135,32 @@ function CreateForm() {
     [data.courts, place]
   )
 
-  const [form, setForm] = useState({
-    courtId: pickedCourt ? pickedCourt.id : '',
-    date: '',
-    time: '18:00',
-    format: '5v5',
-    skill: 'All levels',
-    total: 10,
-    filled: 1,
-    paid: false,
-    amount: '',
-    age: 'adults',
-  })
+  const [form, setForm] = useState(() =>
+    game
+      ? {
+          courtId: game.court,
+          ...localParts(game.startsAt, game.timezone || 'UTC'),
+          format: game.format,
+          skill: game.skill,
+          total: game.total,
+          filled: game.total - game.open,
+          paid: !game.isFree,
+          amount: game.isFree ? '' : String(game.cost || '').replace(/[^0-9]/g, ''),
+          age: game.ageRule,
+        }
+      : {
+          courtId: pickedCourt ? pickedCourt.id : '',
+          date: '',
+          time: '18:00',
+          format: '5v5',
+          skill: 'All levels',
+          total: 10,
+          filled: 1,
+          paid: false,
+          amount: '',
+          age: 'adults',
+        }
+  )
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -146,8 +205,10 @@ function CreateForm() {
     age: form.age === '13plus' ? 'Open to 13 and over' : 'Adults only',
   }
 
-  // A new format resets the player count to that format's usual size.
+  // A new format resets the player count to that format's usual size. When editing, players who are
+  // already in keep their spots, so the size never drops below them.
   function pickFormat(format) {
+    if (editing) return setForm((f) => ({ ...f, format, total: Math.max(FORMATS[format], Number(f.filled) || 0) }))
     setForm((f) => ({ ...f, format, total: FORMATS[format], filled: Math.min(Number(f.filled) || 1, FORMATS[format] - 1) }))
   }
 
@@ -159,7 +220,9 @@ function CreateForm() {
     if (!date || date < minDate || date > maxDate) e.date = 'Pick a date from today up to 60 days ahead.'
     if (!form.time) e.time = 'Pick a start time.'
     if (!Number.isInteger(total) || total < FORMATS[form.format] || total > 30) e.total = `A ${form.format} game needs ${FORMATS[form.format]} to 30 players.`
-    if (!Number.isInteger(filled) || filled < 1 || filled >= total) e.filled = 'Count yourself, and leave at least one open spot.'
+    if (editing) {
+      if (!e.total && total < filled) e.total = `${filled} players are already in, so keep at least ${filled} spots.`
+    } else if (!Number.isInteger(filled) || filled < 1 || filled >= total) e.filled = 'Count yourself, and leave at least one open spot.'
     if (form.paid && !(Number(form.amount) >= 1)) e.amount = 'Enter the cost per player.'
     return e
   }
@@ -171,6 +234,27 @@ function CreateForm() {
     setErrors(e)
     if (Object.keys(e).length) return
     setBusy(true)
+    if (editing) {
+      const { error } = await supabase.rpc('edit_game', {
+        p_game: game.id,
+        p_court_id: form.courtId,
+        p_local_date: date,
+        p_local_time: form.time,
+        p_format: form.format,
+        p_skill: form.skill,
+        p_spots_total: Number(form.total),
+        p_is_free: !form.paid,
+        p_cost_amount: form.paid ? Math.round(Number(form.amount)) : null,
+      })
+      if (error) {
+        setFormError(friendlyGameError(error))
+        setBusy(false)
+        return
+      }
+      await data.reload()
+      navigate(`/games/${game.id}?saved=1`, { replace: true })
+      return
+    }
     const { data: id, error } = await supabase.rpc('create_game', {
       p_court_id: form.courtId,
       p_local_date: date,
@@ -194,7 +278,8 @@ function CreateForm() {
 
   return (
     <div className="page page-narrow create-page">
-      <h1 className="page-title">Create a game</h1>
+      {editing && <BackButton />}
+      <h1 className="page-title">{editing ? 'Edit game' : 'Create a game'}</h1>
       <div className="create-layout">
         <form id="create-game" className="card form" onSubmit={submit} noValidate>
           <h2 className="form-section">Where and when</h2>
@@ -253,17 +338,24 @@ function CreateForm() {
             <Field label="Total players" help="Include subs if you want them." error={errors.total}>
               {(p) => <input {...p} type="number" inputMode="numeric" min={FORMATS[form.format]} max={30} value={form.total} onChange={(e) => set('total', e.target.value)} />}
             </Field>
-            <Field label="Players you already have" help="Including you." error={errors.filled}>
-              {(p) => <input {...p} type="number" inputMode="numeric" min={1} max={29} value={form.filled} onChange={(e) => set('filled', e.target.value)} />}
-            </Field>
+            {!editing && (
+              <Field label="Players you already have" help="Including you." error={errors.filled}>
+                {(p) => <input {...p} type="number" inputMode="numeric" min={1} max={29} value={form.filled} onChange={(e) => set('filled', e.target.value)} />}
+              </Field>
+            )}
           </div>
+          {editing && (
+            <p className="muted" style={{ marginTop: -6 }}>
+              {form.filled} {Number(form.filled) === 1 ? 'player is' : 'players are'} already in.
+            </p>
+          )}
           {open > 0 && (
             <p className="muted" style={{ marginTop: -6 }}>
               {open} open {open === 1 ? 'spot' : 'spots'} will show on CourtLink.
             </p>
           )}
 
-          <h2 className="form-section">Cost and who can join</h2>
+          <h2 className="form-section">{editing ? 'Cost' : 'Cost and who can join'}</h2>
           <div className="filter-group" role="group" aria-label="Cost">
             <span className="label">Cost</span>
             <SlideChoice
@@ -284,7 +376,12 @@ function CreateForm() {
             </>
           )}
 
-          <div className="filter-group" role="group" aria-label="Who can join">
+          {editing && (
+            <p className="field-help">
+              Who can join stays as it is: {form.age === '13plus' ? 'open to 13 and over' : 'adults only'}. To change that, cancel this game and post a new one.
+            </p>
+          )}
+          {!editing && <div className="filter-group" role="group" aria-label="Who can join">
             <span className="label">Who can join</span>
             <SlideChoice
               options={[
@@ -297,7 +394,7 @@ function CreateForm() {
             {form.age === '13plus' && (
               <p className="field-help">Players aged 13 to 17 can see this game and ask to join. Private chats with teen players are turned off, so you only see their name and note.</p>
             )}
-          </div>
+          </div>}
 
         </form>
 
@@ -305,12 +402,17 @@ function CreateForm() {
           <span className="label">Preview</span>
           <GameCard game={preview} preview />
           <p className="field-help" style={{ margin: 0 }}>
-            This is how your game will show on Explore and on the court's page.
+            {editing ? 'Players who joined or asked to join will be told what changed.' : "This is how your game will show on Explore and on the court's page."}
           </p>
           <FormError>{formError}</FormError>
           <button type="submit" form="create-game" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Publishing…' : 'Publish game'}
+            {editing ? (busy ? 'Saving…' : 'Save changes') : busy ? 'Publishing…' : 'Publish game'}
           </button>
+          {editing && (
+            <Link className="btn btn-secondary" to={`/games/${game.id}`}>
+              Don't change anything
+            </Link>
+          )}
         </aside>
       </div>
     </div>

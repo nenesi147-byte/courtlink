@@ -56,6 +56,8 @@ function eventText(kind, mine, name, game) {
       return mine ? `You withdrew from ${it}` : `${name} withdrew from ${it}`
     case 'game_cancelled':
       return mine ? `You cancelled ${it}` : `${name} cancelled ${it}`
+    case 'game_changed':
+      return mine ? `You changed ${it}` : `${name} changed ${it}`
     case 'removed':
       return 'A message was removed by CourtLink'
     default:
@@ -959,7 +961,7 @@ function Chat({ id }) {
             ]
           }
           const game = m.game_id ? games[m.game_id] : null
-          const custom = m.kind === 'game_cancelled' && m.body
+          const custom = (m.kind === 'game_cancelled' || m.kind === 'game_changed') && m.body
           // Name the game once per run of updates about it, not on every line.
           const showGame = m.game_id && lastEvent?.game_id !== m.game_id
           lastEvent = m

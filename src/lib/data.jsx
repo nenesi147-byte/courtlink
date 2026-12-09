@@ -104,6 +104,7 @@ function toGame(row, timezone) {
     organizer: row.organizer
       ? { id: row.organizer.id, name: row.organizer.display_name, courtId: row.organizer.home_court_id, courtName: row.organizer.home_court_name }
       : null,
+    editedAt: row.edited_at ? new Date(row.edited_at) : null,
     cancelledBy: row.cancelled_by || null,
     cancelNote: row.cancel_note || null,
     hostName: row.host_name,

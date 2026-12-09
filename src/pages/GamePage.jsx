@@ -222,6 +222,11 @@ function GameReady() {
         )}
         {full && requests?.some((r) => r.status === 'pending') && <p className="muted">The game is full, so you can't accept more players.</p>}
         {errorLine}
+        {!confirming && !started && (
+          <Link className="btn btn-secondary" to={`/games/${game.id}/edit`}>
+            Edit game
+          </Link>
+        )}
         {!confirming ? (
           <button type="button" className="btn btn-secondary" onClick={() => setConfirming(true)} disabled={started}>
             Cancel game
@@ -379,6 +384,11 @@ function GameReady() {
   return (
     <div className="page">
       <BackButton />
+      {params.get('saved') === '1' && mine && (
+        <p className="note-warm" role="status">
+          Your changes are saved. Players who joined or asked to join have been told.
+        </p>
+      )}
       {params.get('posted') === '1' && mine && (
         <p className="note-warm" role="status">
           Your game is live. Players in {city?.name} can find it on Explore now.
@@ -395,6 +405,11 @@ function GameReady() {
           {court.name}, {court.area}, {city?.name}
         </span>
       </div>
+      {game.editedAt && (
+        <p className="muted" style={{ margin: 0 }}>
+          The organizer changed this game on {game.editedAt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: game.timezone || undefined })}.
+        </p>
+      )}
 
       <dl className="facts">
         {facts.map(([k, v]) => (

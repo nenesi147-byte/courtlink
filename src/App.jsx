@@ -22,7 +22,7 @@ import Rules from './pages/Rules.jsx'
 import Legal from './pages/Legal.jsx'
 import FinishSignup from './pages/FinishSignup.jsx'
 import AdminReports from './pages/AdminReports.jsx'
-import CreateGame from './pages/CreateGame.jsx'
+import CreateGame, { EditGame } from './pages/CreateGame.jsx'
 import Inbox, { InboxIntro } from './pages/Inbox.jsx'
 import NewChat from './pages/NewChat.jsx'
 import Chat from './pages/Chat.jsx'
@@ -46,6 +46,7 @@ export default function App() {
             <Route index element={<Explore />} />
             <Route path="map" element={<MapPage />} />
             <Route path="games/:id" element={<GamePage />} />
+            <Route path="games/:id/edit" element={<EditGame />} />
             <Route path="courts/new" element={<AddCourt />} />
             <Route path="courts/:id" element={<CourtPage />} />
             <Route path="courts/:id/edit" element={<EditCourt />} />

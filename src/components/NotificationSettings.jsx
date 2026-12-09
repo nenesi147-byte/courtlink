@@ -134,7 +134,7 @@ export default function NotificationSettings() {
               <Switch on={prefs.requests} onChange={(v) => savePref('requests', v)} label="Requests to join my games" description="Including players who withdraw." />
             )}
             <Switch on={prefs.answers} onChange={(v) => savePref('answers', v)} label="Answers to my requests" />
-            <Switch on={prefs.cancellations} onChange={(v) => savePref('cancellations', v)} label="Games I asked to join being cancelled" />
+            <Switch on={prefs.cancellations} onChange={(v) => savePref('cancellations', v)} label="Games I asked to join being changed or cancelled" />
             <Switch
               on={prefs.reminders !== false}
               onChange={(v) => savePref('reminders', v)}
