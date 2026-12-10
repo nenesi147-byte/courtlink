@@ -11,7 +11,7 @@ CourtLink is a website that helps basketball players find courts and open games,
 ## Who can use CourtLink
 
 - You must be 13 or older.
-- If you're under 18, a parent or legal guardian must approve your account before you can ask to join games. Teen accounts can only join games open to 13 and over, other players see their username only, and private chats with adults are turned off.
+- If you're under 18, a parent or legal guardian must approve your account before you can ask to join games. Teen accounts can only join games open to 13 and over, adults see their username only, and private chats with adults are turned off.
 - Use your real date of birth, and keep to one account.
 
 ## Your account
