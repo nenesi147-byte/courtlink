@@ -1193,10 +1193,18 @@ button.card:hover {
   background: rgba(217, 58, 30, 0.1);
 }
 
+/* Every fieldset may shrink with its box (see .field-group below). */
+fieldset {
+  min-width: 0;
+}
+
 .field-group {
   margin: 0;
   padding: 0;
   border: 0;
+  /* A fieldset refuses to get narrower than its longest line unless told it may. Without this a long
+     place name, such as "Abuja, Federal Capital Territory", pushes the form wider than a phone. */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3199,11 +3207,10 @@ input[type='file']:focus-visible + .file-button,
   flex-direction: column;
 }
 
+/* A long place name wraps onto a second line, so the whole choice stays readable on a narrow phone. */
 .place-main {
-  overflow: hidden;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .place-sub {
