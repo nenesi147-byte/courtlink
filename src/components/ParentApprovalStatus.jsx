@@ -6,7 +6,8 @@ import { Field } from './Form.jsx'
 const when = (iso) =>
   iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''
 
-// For a teen whose account is waiting: who was asked, when, and ways to ask again or fix the address.
+// For a teen whose account is waiting: who was asked, when, what the parent has to do, and ways to ask
+// again or fix the address. CourtLink reminds the parent once by email, two days after the first one.
 export default function ParentApprovalStatus() {
   const [info, setInfo] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -48,15 +49,27 @@ export default function ParentApprovalStatus() {
         Your account unlocks once a parent or guardian approves it. Until then you can browse games and courts.
       </p>
       {info.sent_at ? (
-        <p style={{ margin: 0 }}>
-          We emailed <strong>{info.parent_email}</strong> on {when(info.sent_at)}. The link in that email works until {when(info.expires_at)}.
-        </p>
+        <>
+          <p style={{ margin: 0 }}>
+            We emailed <strong>{info.parent_email}</strong> on {when(info.sent_at)}. Here's what they need to do:
+          </p>
+          <ol className="parent-steps">
+            <li>Open the email from CourtLink. If it isn't in their inbox, it may be in Spam or Promotions.</li>
+            <li>Tap “Review and approve” in that email.</li>
+            <li>Read what CourtLink keeps about you, then approve or decline.</li>
+          </ol>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+            The link works until {when(info.expires_at)}.{' '}
+            {info.reminded_at
+              ? `We sent them one reminder on ${when(info.reminded_at)}. We won't email them again unless you send a new link.`
+              : info.reminder_due && new Date(info.reminder_due) < new Date(info.expires_at)
+                ? `If they haven't answered by ${when(info.reminder_due)}, we'll send them one reminder.`
+                : ''}
+          </p>
+        </>
       ) : (
         <p style={{ margin: 0 }}>We haven't emailed {info.parent_email ? <strong>{info.parent_email}</strong> : 'your parent'} yet.</p>
       )}
-      <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-        Ask them to check their spam folder too. The email comes from CourtLink.
-      </p>
       {note && (
         <p className="note-dashed" role="status" style={{ margin: 0 }}>
           {note}

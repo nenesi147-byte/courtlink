@@ -1,4 +1,4 @@
-// Sends CourtLink's own emails through Brevo: asking a parent to approve a teen's account, and telling
+// Sends CourtLink's own emails through Brevo: asking a parent to approve a teen's account (and reminding them once), and telling
 // the support inbox that a report or a pioneer claim came in, or that the nightly backup didn't run, and
 // sending a report that an admin has reviewed to a constituted authority (with a copy to the support inbox).
 //
@@ -42,12 +42,18 @@ function esc(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 
-function parentApproval(teen: string, link: string, expires: string) {
-  const subject = `Please approve ${teen}'s CourtLink account`
+// The same email is used for the one reminder CourtLink sends two days later. A reminder says so,
+// and says that it replaces the first link and that no more reminders will come.
+function parentApproval(teen: string, link: string, expires: string, reminder = false) {
+  const subject = reminder ? `Reminder: ${teen}'s CourtLink account is waiting for you` : `Please approve ${teen}'s CourtLink account`
+  const opening = reminder
+    ? `A reminder: ${teen} signed up for CourtLink and gave this email address as their parent or guardian. Their account is still waiting for your answer.`
+    : `${teen} signed up for CourtLink and gave this email address as their parent or guardian.`
+  const closing = reminder ? 'This link replaces the one in our first email. This is the only reminder we send.' : ''
   const text = [
     'Hello,',
     '',
-    `${teen} signed up for CourtLink and gave this email address as their parent or guardian.`,
+    opening,
     'CourtLink is a free website for finding basketball courts and pickup games. Players under 18 need a parent or guardian to approve their account before they can ask to join games.',
     '',
     'Open this link to see what CourtLink keeps about them and what they can do, then approve or decline:',
@@ -55,6 +61,7 @@ function parentApproval(teen: string, link: string, expires: string) {
     '',
     `The link works until ${expires}. If you decline, the account is deleted.`,
     `If you don't know ${teen}, you can ignore this email. The account stays locked.`,
+    ...(closing ? [closing] : []),
     `Questions? Reply to this email or write to ${CONTACT_EMAIL}.`,
     '',
     'CourtLink',
@@ -65,10 +72,10 @@ function parentApproval(teen: string, link: string, expires: string) {
 <p style="font-size:20px;font-weight:bold;margin:0 0 16px">CourtLink</p>
 <div style="background:#ffffff;border-radius:16px;padding:24px">
 <p style="margin:0 0 12px">Hello,</p>
-<p style="margin:0 0 12px"><strong>${esc(teen)}</strong> signed up for CourtLink and gave this email address as their parent or guardian.</p>
+<p style="margin:0 0 12px">${reminder ? 'A reminder: ' : ''}<strong>${esc(teen)}</strong> signed up for CourtLink and gave this email address as their parent or guardian.${reminder ? ' Their account is still waiting for your answer.' : ''}</p>
 <p style="margin:0 0 12px">CourtLink is a free website for finding basketball courts and pickup games. Players under 18 need a parent or guardian to approve their account before they can ask to join games.</p>
 <p style="margin:20px 0"><a href="${esc(link)}" style="background:#ee6730;color:#111111;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:12px;display:inline-block">Review and approve</a></p>
-<p style="margin:0 0 12px;font-size:14px;color:#5f5b55">The link works until ${esc(expires)}. If you decline, the account is deleted. If you don't know ${esc(teen)}, you can ignore this email and the account stays locked. Questions? Reply to this email or write to ${CONTACT_EMAIL}.</p>
+<p style="margin:0 0 12px;font-size:14px;color:#5f5b55">The link works until ${esc(expires)}. If you decline, the account is deleted. If you don't know ${esc(teen)}, you can ignore this email and the account stays locked.${closing ? ' ' + closing : ''} Questions? Reply to this email or write to ${CONTACT_EMAIL}.</p>
 <p style="margin:0;font-size:12px;color:#5f5b55;word-break:break-all">If the button doesn't work, copy this address into your browser: ${esc(link)}</p>
 </div></div></body></html>`
   return { subject, text, html }
@@ -263,5 +270,6 @@ Deno.serve(async (req) => {
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || to.length > 120) return reply({ error: 'Bad address' }, 400)
   if (!/^https:\/\/(courtlinkapp|courtlink-e49)\.pages\.dev\/parent-approval#token=[0-9a-f]{48}$/.test(link)) return reply({ error: 'Bad link' }, 400)
 
-  return send(apiKey, sender, to, parentApproval(teen, link, expires), 'parent-approval', CONTACT_EMAIL)
+  const reminder = body.reminder === true
+  return send(apiKey, sender, to, parentApproval(teen, link, expires, reminder), reminder ? 'parent-reminder' : 'parent-approval', CONTACT_EMAIL)
 })

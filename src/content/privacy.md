@@ -77,7 +77,7 @@ Each service gets only the information it needs for its job. Supabase, Cloudflar
 ## Teens and parents
 
 - Nobody under 13 can sign up.
-- For players aged 13 to 17, CourtLink emails the parent or guardian a link that explains CourtLink and what it keeps. The account stays locked until they approve. If they decline, the account and its information are deleted. The link expires after 7 days, and only a scrambled copy of it is stored.
+- For players aged 13 to 17, CourtLink emails the parent or guardian a link that explains CourtLink and what it keeps. If they haven't answered after two days, CourtLink sends them one reminder. The account stays locked until they approve. If they decline, the account and its information are deleted. The link expires after 7 days, and only a scrambled copy of it is stored.
 - A parent or guardian can ask CourtLink to delete a teen's account at any time by emailing {{email}}.
 
 ## How long CourtLink keeps information
