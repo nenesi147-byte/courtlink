@@ -276,3 +276,11 @@ async function run(mode, fn) {
 export const loadLocal = (userId) => run('readonly', (s) => s.get(userId))
 export const saveLocal = (userId, record) => run('readwrite', (s) => s.put(record, userId))
 export const removeLocal = (userId) => run('readwrite', (s) => s.delete(userId))
+
+// A key this browser has made for the account and may not have finished setting up: { privateKey, publicJwk }.
+// It's saved here before CourtLink is told about the public half. If the page closes in between, the next
+// visit finds it and carries on, instead of the account having a key that no device holds.
+const pendingId = (userId) => `${userId}:pending`
+export const loadPending = (userId) => run('readonly', (s) => s.get(pendingId(userId)))
+export const savePending = (userId, identity) => run('readwrite', (s) => s.put(identity, pendingId(userId)))
+export const removePending = (userId) => run('readwrite', (s) => s.delete(pendingId(userId)))

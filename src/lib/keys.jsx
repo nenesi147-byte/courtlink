@@ -5,6 +5,7 @@ import {
   chatKey,
   e2eeSupported,
   loadLocal,
+  loadPending,
   lockForDevice,
   lockWithRecoveryKey,
   linkCode,
@@ -17,6 +18,8 @@ import {
   removeLocal,
   sameKey,
   saveLocal,
+  savePending,
+  removePending,
   sealMessage,
   toB64,
   unlockWithRecoveryKey,
@@ -82,17 +85,41 @@ export function KeysProvider({ children }) {
     return data
   }, [me])
 
-  // Makes a brand new key for this account and a recovery key for it.
-  const createKey = useCallback(async () => {
-    const id = await newIdentity()
+  // Saves the copy of a key that its recovery key opens. If this doesn't get through (the page closed, the
+  // connection dropped), the record says so and the next visit tries again.
+  const backUp = useCallback(async (record) => {
+    const backup = await lockWithRecoveryKey(record.privateKey, record.recovery)
+    const { error } = await supabase.rpc('save_key_backup', { p_key_id: record.keyId, p_backup: backup })
+    if (error) return false
+    const done = { ...record, backedUp: true }
+    await saveLocal(me, done)
+    if (local.current?.keyId === done.keyId) local.current = { ...local.current, backedUp: true }
+    return true
+  }, [me])
+
+  // Finishes setting up a key CourtLink already has on file as keyId: keeps it on this device, then backs it up.
+  const finishKey = useCallback(async (id, keyId) => {
+    const recovery = newRecoveryKey()
+    const record = { keyId, privateKey: id.privateKey, publicJwk: id.publicJwk, recovery, backedUp: false }
+    await remember(record)
+    await removePending(me)
+    await backUp(record).catch(() => false)
+    return { keyId, recovery }
+  }, [me, remember, backUp])
+
+  // Makes a key for this account and a recovery key for it. The private half is saved on this device before
+  // CourtLink hears about the public half, so stopping part way never leaves a key that no device holds.
+  // A key left waiting by an earlier visit is used first, unless the person asked to start fresh.
+  const createKey = useCallback(async ({ fresh = false } = {}) => {
+    let id = fresh ? null : await loadPending(me)
+    if (!id) {
+      id = await newIdentity()
+      await savePending(me, id)
+    }
     const { data: keyId, error } = await supabase.rpc('set_public_key', { p_public: id.publicJwk })
     if (error) throw error
-    const recovery = newRecoveryKey()
-    await remember({ keyId, privateKey: id.privateKey, publicJwk: id.publicJwk, recovery })
-    const backup = await lockWithRecoveryKey(id.privateKey, recovery)
-    await supabase.rpc('save_key_backup', { p_key_id: keyId, p_backup: backup })
-    return { keyId, recovery }
-  }, [remember])
+    return finishKey(id, keyId)
+  }, [me, finishKey])
 
   const load = useCallback(async () => {
     if (!me || auth.profileLoading || !adult) {
@@ -107,7 +134,7 @@ export function KeysProvider({ children }) {
     setState((s) => (s.status === 'ready' ? s : { ...s, status: 'loading' }))
     try {
       await withTabLock(`courtlink-keys-${me}`, async () => {
-        const [mine, saved] = await Promise.all([fetchMine(), loadLocal(me)])
+        const [mine, saved, waiting] = await Promise.all([fetchMine(), loadLocal(me), loadPending(me)])
         if (!mine) {
           const made = await createKey()
           setState({ status: 'ready', keyId: made.keyId, recovery: made.recovery, hasBackup: true })
@@ -118,8 +145,19 @@ export function KeysProvider({ children }) {
           local.current = saved
           publicById.current.set(saved.keyId, saved.publicJwk)
           setState({ status: 'ready', keyId: saved.keyId, recovery: saved.recovery || null, hasBackup: true })
+          // An earlier visit may have ended before the recovery copy was saved. Finish that now.
+          if (saved.recovery && saved.backedUp === false) backUp(saved).catch(() => false)
           return
         }
+        if (waiting && waiting.publicJwk?.x === mine.public_key?.x && waiting.publicJwk?.y === mine.public_key?.y) {
+          // This browser made the account's key, and the page closed before it finished. Carry on from there.
+          const made = await finishKey(waiting, mine.id)
+          setState({ status: 'ready', keyId: made.keyId, recovery: made.recovery, hasBackup: true })
+          tellOtherTabs()
+          return
+        }
+        // A key waiting here that isn't the account's current one is no use to anyone.
+        if (waiting) await removePending(me).catch(() => {})
         // This device has no key, or an older one: the chats stay closed until it gets the current key.
         local.current = null
         const { data: backup } = await supabase.rpc('get_key_backup')
@@ -129,7 +167,7 @@ export function KeysProvider({ children }) {
       setState((s) => ({ ...s, status: 'error' }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, adult, auth.profileLoading, fetchMine, createKey])
+  }, [me, adult, auth.profileLoading, fetchMine, createKey, finishKey, backUp])
 
   useEffect(() => {
     load()
@@ -382,7 +420,7 @@ export function KeysProvider({ children }) {
     const backup = await lockWithRecoveryKey(mine.privateKey, recovery)
     const { error } = await supabase.rpc('save_key_backup', { p_key_id: mine.keyId, p_backup: backup })
     if (error) throw new Error("That didn't save. Try again.")
-    await remember({ ...mine, recovery: null })
+    await remember({ ...mine, recovery: null, backedUp: true })
     setState((s) => ({ ...s, recovery: null }))
     return recovery
   }, [remember])
@@ -395,7 +433,7 @@ export function KeysProvider({ children }) {
 
   // A new key for the account. Earlier messages can't be opened afterwards, on any device.
   const startFresh = useCallback(async () => {
-    const made = await withTabLock(`courtlink-keys-${me}`, createKey)
+    const made = await withTabLock(`courtlink-keys-${me}`, () => createKey({ fresh: true }))
     activeByUser.current.clear()
     setState({ status: 'ready', keyId: made.keyId, recovery: made.recovery, hasBackup: true })
     tellOtherTabs()
