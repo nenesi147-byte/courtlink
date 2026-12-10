@@ -3348,6 +3348,25 @@ input[type='file']:focus-visible + .file-button,
 .admin-report-head strong {
   font-size: 16px;
 }
+.admin-tidy {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-tidy li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.admin-tidy li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .admin-actions {
   display: flex;
   flex-wrap: wrap;

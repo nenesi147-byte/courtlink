@@ -1,6 +1,6 @@
 # Privacy notice
 
-Last updated 9 December 2026
+Last updated 10 December 2026
 
 This notice explains what CourtLink keeps about you, why, who can see it, where it's processed, and how to delete it.
 
@@ -17,7 +17,7 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 - **What you do on CourtLink:** games you post, requests to join games, chats, messages and photos you send in them, courts you add (their location, details and an optional contact email), photos you add to courts, ratings and reviews you give courts, players you block, and your notification settings. Chat messages and photos are end to end encrypted, so CourtLink stores them but can't read them.
 - **Your chat key:** the public half of the key that encrypts your chats, so others can write to you, and a copy of the private half that's locked with your recovery key. CourtLink doesn't have your recovery key, so it can't open that copy.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
-- **Courts you join or lead:** your court membership, your requests to join, any claim to lead a court with what you wrote in it, and an invitation to help lead a court. If you claim a court, we email you asking for proof, and what you send back stays in CourtLink's support inbox.
+- **Courts you join or lead:** your court membership, your requests to join, any claim to lead a court with what you wrote in it, and an invitation to help lead a court. If you claim a court, we email you asking for proof. What you send back stays in CourtLink's support inbox, and we delete it 30 days after we decide your claim.
 - **Reports:** reports you send, reports about you, and what was reported.
 - **Feedback:** messages you send from "Send feedback", with your username, your browser type and, on a computer, the page you came from.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
@@ -53,7 +53,7 @@ CourtLink saves your login in your browser so you stay signed in, and your chat 
 - **A court's pioneers:** a game posted at their court that's waiting for their approval, with its organizer's username.
 - **The two people in a chat:** that chat's messages and photos, end to end encrypted so only the two of you can read them. The encrypted photo files can only be downloaded by the two of you, through links that stop working after an hour. A note you add when asking to join a game isn't encrypted, because the organizer also sees it on the game.
 - **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it. They read feedback you send, with your username. If a review is reported, they see what it said when it was reported, even if it's changed or deleted afterwards.
-- **Constituted authorities:** if a report shows something we believe is against the law, such as an illegal image, a reviewer suspends the account, keeps what was reported, and reports it to the police or another constituted authority in the country involved. In Nigeria we write to the Economic and Financial Crimes Commission (EFCC). The report says what was reported and when, and gives the username and account number of the account concerned. A reviewer reads every report before it's sent. We hand over the reported material and that account's records, including its email address, only when a constituted authority asks for them.
+- **Constituted authorities:** if a report shows something we believe is against the law, such as an illegal image, a reviewer suspends the account, keeps what was reported, and reports it to the police or another constituted authority in the country involved. In Nigeria we write to the Independent Corrupt Practices and Other Related Offences Commission (ICPC). The report says what was reported and when, and gives the username and account number of the account concerned. A reviewer reads every report before it's sent. We hand over the reported material and that account's records, including its email address, only when a constituted authority asks for them.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
 ## Services that help run CourtLink
@@ -92,7 +92,7 @@ A rating or review stays until you delete it, an admin removes it, or you delete
 
 When you edit a message, the new version replaces the old one. When you delete a message for everyone, it's replaced by "This message was deleted" and its photos are deleted straight away. No copy is kept. A message you delete only for yourself is hidden from you and stays for the other person.
 
-Messages shared in a report are kept until 30 days after the report is closed, then deleted. If a report is held for a constituted authority, what was reported is kept for as long as that authority may need it. Messages from before chats were encrypted keep a private copy for 30 days when they're edited, deleted or removed by CourtLink, or until an open report on the chat is closed.
+Messages shared in a report are kept until 30 days after the report is closed, then deleted. If a report is held for a constituted authority, what was reported is kept until 30 days after the report to that authority is sent, then deleted. Messages from before chats were encrypted keep a private copy for 30 days when they're edited, deleted or removed by CourtLink, or until an open report on the chat is closed.
 
 If you lose every device that has your chat key and don't have your recovery key, nobody can open your earlier messages, including CourtLink. You can start fresh with a new key and keep chatting.
 
@@ -109,7 +109,7 @@ When you delete your account in Settings:
 - Turn notifications on or off in Settings.
 - Block a player from their profile or a chat.
 - Delete your account in Settings.
-- For a copy of your information, a correction or deletion, email {{email}} from the address on your account. CourtLink checks that the request comes from you, then acts on it straight away.
+- For a copy of your information, a correction or deletion, email {{email}} from the address on your account. CourtLink checks that the request comes from the address on your account, then acts on it within 60 days.
 - Any other privacy question: {{email}}.
 
 ## Changes to this notice

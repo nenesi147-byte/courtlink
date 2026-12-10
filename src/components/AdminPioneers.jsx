@@ -10,15 +10,29 @@ function when(at) {
   return new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
+function dayOnly(at) {
+  return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
 // Claims to lead a court. Each claimant is emailed automatically and asked to reply with proof. An admin reads
 // the reply in the support inbox, then approves or declines here, and the claimant is emailed the decision.
+// The privacy notice promises that proof emails are deleted 30 days after the decision. The inbox is Gmail, so an
+// admin deletes them by hand: claims whose 30 days are up are listed at the top until an admin confirms it's done.
 export function ClaimsTab() {
   const [status, setStatus] = useState('open')
-  const [state, setState] = useState({ loading: true, claims: [], error: '' })
+  const [state, setState] = useState({ loading: true, claims: [], tidy: [], error: '' })
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('admin_claims', { p_status: status })
-    setState({ loading: false, claims: Array.isArray(data) ? data : [], error: error ? "Claims didn't load. Try again." : '' })
+    const [{ data, error }, due] = await Promise.all([
+      supabase.rpc('admin_claims', { p_status: status }),
+      supabase.rpc('admin_claims', { p_status: 'tidy' }),
+    ])
+    setState({
+      loading: false,
+      claims: Array.isArray(data) ? data : [],
+      tidy: Array.isArray(due.data) ? due.data : [],
+      error: error ? "Claims didn't load. Try again." : '',
+    })
   }, [status])
 
   useEffect(() => {
@@ -37,6 +51,7 @@ export function ClaimsTab() {
         onPick={setStatus}
       />
       {state.error && <p className="form-error">{state.error}</p>}
+      {state.tidy.length > 0 && <ProofTidy claims={state.tidy} onChange={load} />}
       {state.loading ? (
         <div className="skeleton" />
       ) : state.claims.length === 0 ? (
@@ -45,6 +60,48 @@ export function ClaimsTab() {
         state.claims.map((c) => <ClaimCard key={c.id} claim={c} onChange={load} />)
       )}
     </>
+  )
+}
+
+// Proof emails that are due to be deleted from the support inbox.
+function ProofTidy({ claims, onChange }) {
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+
+  async function done(id) {
+    setBusy(id)
+    setError('')
+    const { error: err } = await supabase.rpc('admin_proof_deleted', { p_claim: id })
+    setBusy('')
+    if (err) setError(friendlyDbError(err, "That didn't go through. Try again."))
+    else onChange()
+  }
+
+  return (
+    <section className="card admin-report" aria-label="Proof emails to delete">
+      <strong>Proof emails to delete</strong>
+      <p className="muted" style={{ margin: 0 }}>
+        These claims were decided more than 30 days ago. Delete every email to and from each address about the claim from the support inbox, then
+        confirm here.
+      </p>
+      <ul className="admin-tidy">
+        {claims.map((c) => (
+          <li key={c.id}>
+            <span>
+              {c.claimant_email || c.claimant || 'A player'} · {c.court} · decided {dayOnly(c.decided_at)}
+            </span>
+            <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => done(c.id)}>
+              {busy === c.id ? 'Saving…' : 'I’ve deleted them'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -89,6 +146,13 @@ function ClaimCard({ claim: c, onChange }) {
         </p>
       )}
       {c.admin_note && <p className="muted" style={{ margin: 0 }}>Note: {c.admin_note}</p>}
+      {c.status !== 'open' && c.proof_due && (
+        <p className="muted" style={{ margin: 0 }}>
+          {c.proof_deleted_at
+            ? `Proof emails deleted from the support inbox on ${dayOnly(c.proof_deleted_at)}.`
+            : `Delete their proof emails from the support inbox by ${dayOnly(c.proof_due)}.`}
+        </p>
+      )}
       {c.status === 'open' && (
         <>
           <label className="visually-hidden" htmlFor={`claim-note-${c.id}`}>

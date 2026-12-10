@@ -158,7 +158,9 @@ export function HoldPanel({ report, onChange }) {
           {delivery === 'delivered' ? 'The email went out.' : delivery === 'failed' ? 'The email didn’t go out.' : 'Checking that the email went out…'}
         </p>
         <p className="muted" style={{ margin: 0 }}>
-          What was reported stays kept for the authorities. If they reply, the answer comes to the support inbox.
+          {f.material_deleted_at
+            ? `The kept copy of what was reported was deleted on ${day(f.material_deleted_at)}, 30 days after this report was sent.`
+            : `What was reported is kept for the authorities until ${day(f.material_until)}, then deleted. If they reply, the answer comes to the support inbox. Hand over what they ask for before that date.`}
         </p>
         <details>
           <summary>What was sent</summary>
