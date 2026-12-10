@@ -12,4 +12,4 @@ export const OPERATOR_PEOPLE = 'Enesi Nathan and Enesi Samson'
 
 // The version of the current terms of use and privacy notice: their date, plus .2, .3 for later
 // changes on the same day. Changing it asks every signed in player to agree again before they carry on.
-export const TERMS_VERSION = '2026-12-10.3'
+export const TERMS_VERSION = '2026-12-10.4'

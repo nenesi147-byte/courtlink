@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
-import { CHAT_FIELDS, friendlyDbError, toChat, useInbox } from '../lib/inbox.jsx'
+import { CHAT_FIELDS, friendlyDbError, teenCards, toChat, useInbox } from '../lib/inbox.jsx'
 import { useKeys } from '../lib/keys.jsx'
 import { useCleanText } from '../lib/useCleanText.js'
 import { useGameLine } from './Inbox.jsx'
@@ -316,9 +316,12 @@ function Chat({ id }) {
       .select(CHAT_FIELDS)
       .eq('id', id)
       .maybeSingle()
-      .then(({ data: row, error }) => {
+      .then(async ({ data: row, error }) => {
+        // In a teen chat the other person's name comes from their card.
+        const other = row && (row.user_a === me ? row.user_b : row.user_a)
+        const cards = row?.teen ? await teenCards([other]).catch(() => new Map()) : new Map()
         if (stop) return
-        setFetched(error ? { status: 'error', chat: null } : row ? { status: 'ready', chat: toChat(row, me) } : { status: 'missing', chat: null })
+        setFetched(error ? { status: 'error', chat: null } : row ? { status: 'ready', chat: toChat(row, me, null, cards.get(other)) } : { status: 'missing', chat: null })
       })
     return () => {
       stop = true
@@ -613,7 +616,7 @@ function Chat({ id }) {
       return
     }
     const reply = replyTo?.id ?? null
-    const gameId = attach?.id || linkedGameId(body) || null
+    const gameId = chat.teen ? null : attach?.id || linkedGameId(body) || null
     let photos = []
     if (picked.length) {
       const left = await photosLeftToday()
@@ -839,7 +842,7 @@ function Chat({ id }) {
         },
       })
     }
-    if (!deleted && !m.sealed && !m.photo_paths?.length) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
+    if (!deleted && !chat.teen && !m.sealed && !m.photo_paths?.length) items.push({ label: 'Forward', icon: <ForwardIcon />, onSelect: () => startForward([m]) })
     items.push({
       label: 'Select',
       icon: <SelectIcon />,
@@ -864,7 +867,7 @@ function Chat({ id }) {
         Inbox
       </Link>
       <header className="chat-head">
-        <Avatar id={chat.otherId} name={chat.otherName} photo={chat.otherPhoto} />
+        <Avatar id={chat.otherId} name={chat.otherName} photo={chat.otherPhoto} teen={chat.teen} />
         <h1 className="chat-title">
           <PlayerName id={chat.otherId} name={chat.otherName} courtId={chat.otherCourtId} courtName={chat.otherCourtName} />
         </h1>
@@ -905,7 +908,14 @@ function Chat({ id }) {
         }}
       >
         <li className="chat-safety">Meet at the court. Don't share your home address, and never send money before the game.</li>
-        <li className="chat-e2ee">Messages and photos here are end to end encrypted. Only you and {chat.otherName} can read them.</li>
+        {chat.teen ? (
+          <li className="chat-e2ee">
+            This is a teen chat, so it isn't private from CourtLink. Its reviewers can read it when someone reports it. Don't share your phone number, school or
+            social media here.
+          </li>
+        ) : (
+          <li className="chat-e2ee">Messages and photos here are end to end encrypted. Only you and {chat.otherName} can read them.</li>
+        )}
         {messagesStatus === 'loading' && <li className="muted">Loading messages…</li>}
         {messagesStatus === 'error' && <li className="form-error">We couldn't load messages. They'll appear when the connection is back.</li>}
         {messages.map((m) => {
@@ -991,9 +1001,11 @@ function Chat({ id }) {
           <button type="button" className="btn btn-secondary btn-small" onClick={() => copyMessages(chosen)} disabled={!chosenLive.length}>
             Copy
           </button>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => startForward(chosen)} disabled={!chosenLive.length}>
-            Forward
-          </button>
+          {!chat.teen && (
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => startForward(chosen)} disabled={!chosenLive.length}>
+              Forward
+            </button>
+          )}
           <button type="button" className="btn btn-secondary btn-small btn-quiet-danger" onClick={() => setToDelete(chosen)} disabled={!chosen.length}>
             Delete
           </button>
@@ -1021,7 +1033,7 @@ function Chat({ id }) {
           </div>
           <div className="request-actions">
             <BlockButton playerId={chat.otherId} name={chat.otherName} compact />
-            <ReportButton kind="chat" targetId={chat.id} compact evidence={reportEvidence} otherName={chat.otherName} />
+            <ReportButton kind="chat" targetId={chat.id} compact evidence={chat.teen ? null : reportEvidence} readable={chat.teen} otherName={chat.otherName} />
           </div>
         </div>
       ) : chat.waiting ? (
@@ -1074,7 +1086,8 @@ function Chat({ id }) {
             </div>
           )}
           <form className="composer" onSubmit={send}>
-            {!editing && (
+            {/* Teen chats are words only: no photos and no game cards. */}
+            {!editing && !chat.teen && (
               <span className="composer-tools">
                 <button
                   type="button"
@@ -1134,7 +1147,7 @@ function Chat({ id }) {
         <details className="chat-more">
           <summary>Safety options</summary>
           {!iBlocked && <BlockButton playerId={chat.otherId} name={chat.otherName} compact />}
-          <ReportButton kind="chat" targetId={chat.id} compact evidence={reportEvidence} otherName={chat.otherName} />
+          <ReportButton kind="chat" targetId={chat.id} compact evidence={chat.teen ? null : reportEvidence} readable={chat.teen} otherName={chat.otherName} />
         </details>
       )}
 

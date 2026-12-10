@@ -16,7 +16,7 @@ const REFRESH_MS = 60000
 
 const PERSON = 'id, display_name, username, home_court_id, home_court_name, photo_path'
 export const CHAT_FIELDS =
-  'id, user_a, user_b, status, requested_by, last_message_at, last_sender_id, last_message_preview, last_message_id, a_read_at, b_read_at, ' +
+  'id, user_a, user_b, teen, status, requested_by, last_message_at, last_sender_id, last_message_preview, last_message_id, a_read_at, b_read_at, ' +
   `a:profiles!conversations_user_a_fkey(${PERSON}), b:profiles!conversations_user_b_fkey(${PERSON}), ` +
   'last:messages!conversations_last_message_id_fkey(id, sender_id, kind, body, enc, deleted_at, photo_paths, game_id)'
 
@@ -37,9 +37,18 @@ export function previewOf(m) {
   return ''
 }
 
-export function toChat(row, me, opened = null) {
+// What one teen may know about another: username, positions and photo. Other teens' profiles are hidden
+// from the ordinary lists, so teen chats get the other person's name this way. Adults get nothing back.
+export async function teenCards(ids) {
+  const wanted = [...new Set((ids || []).filter(Boolean))]
+  if (!wanted.length) return new Map()
+  const { data } = await supabase.rpc('teen_cards', { p_ids: wanted.slice(0, 200) })
+  return new Map((data || []).map((card) => [card.id, card]))
+}
+
+export function toChat(row, me, opened = null, card = null) {
   const iAmA = row.user_a === me
-  const other = iAmA ? row.b : row.a
+  const other = (iAmA ? row.b : row.a) || card
   const lastAt = new Date(row.last_message_at)
   const pending = row.status !== 'accepted'
   const iAsked = row.requested_by === me
@@ -52,6 +61,8 @@ export function toChat(row, me, opened = null) {
     otherCourtId: other?.home_court_id || null,
     otherCourtName: other?.home_court_name || null,
     otherPhoto: other?.photo_path || null,
+    // A teen chat: both people are under 18, and it isn't end to end encrypted.
+    teen: Boolean(row.teen),
     lastAt,
     preview: row.last_message_preview ?? (opened ? previewOf(opened) : row.last?.enc ? '…' : ''),
     lastFromMe: row.last_sender_id === me,
@@ -64,7 +75,9 @@ export function toChat(row, me, opened = null) {
 }
 
 export function InboxProvider({ children }) {
-  const { user, isTeen } = useAuth()
+  const { user, isTeen, profile } = useAuth()
+  // A teen whose parent hasn't approved yet has no chats.
+  const waitingTeen = isTeen && profile?.account_status !== 'active'
   const keys = useKeys()
   const keysReady = Boolean(keys?.ready)
   const openRows = keys?.openRows
@@ -82,7 +95,7 @@ export function InboxProvider({ children }) {
   const soonTimer = useRef(null)
 
   const load = useCallback(async () => {
-    if (!me || isTeen) return
+    if (!me || waitingTeen) return
     // A load is already running, and it may have read the list before the change this caller is waiting
     // for. So one more runs straight after it, and this caller's promise settles when that one is done.
     if (loading.current) {
@@ -93,11 +106,13 @@ export function InboxProvider({ children }) {
     const { data, error } = await supabase.from('conversations').select(CHAT_FIELDS).order('last_message_at', { ascending: false }).limit(200)
     if (error) setState((s) => ({ ...s, status: s.chats.length ? 'ready' : 'error', error }))
     else {
+      const other = (row) => (row.user_a === me ? row.user_b : row.user_a)
+      const cards = isTeen ? await teenCards(data.filter((row) => row.teen).map(other)).catch(() => new Map()) : new Map()
       const chats = await Promise.all(
         data.map(async (row) => {
-          if (!row.last?.enc || !keysReady) return toChat(row, me)
+          if (!row.last?.enc || !keysReady) return toChat(row, me, null, cards.get(other(row)))
           const [opened] = await openRows([row.last], { userA: row.user_a, userB: row.user_b })
-          return toChat(row, me, opened)
+          return toChat(row, me, opened, cards.get(other(row)))
         }),
       )
       setState({ status: 'ready', chats, error: null })
@@ -110,7 +125,7 @@ export function InboxProvider({ children }) {
       await load()
       waited.forEach((resolve) => resolve())
     }
-  }, [me, isTeen, keysReady, openRows])
+  }, [me, isTeen, waitingTeen, keysReady, openRows])
 
   // Several changes often arrive together (a message and its chat's new preview), so wait a beat.
   const loadSoon = useCallback(() => {
@@ -119,13 +134,13 @@ export function InboxProvider({ children }) {
   }, [load])
 
   useEffect(() => {
-    setState({ status: me && !isTeen ? 'loading' : 'idle', chats: [], error: null })
+    setState({ status: me && !waitingTeen ? 'loading' : 'idle', chats: [], error: null })
     setView('chats')
-  }, [me, isTeen])
+  }, [me, waitingTeen])
 
   // Loads again once this device's chat key is ready, so previews can be opened.
   useEffect(() => {
-    if (!me || isTeen) return
+    if (!me || waitingTeen) return
     load()
     const tick = () => {
       if (document.visibilityState === 'visible') load()
@@ -137,11 +152,11 @@ export function InboxProvider({ children }) {
       clearTimeout(soonTimer.current)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [me, isTeen, load])
+  }, [me, waitingTeen, load])
 
   // The live connection. The database only sends changes to chats you're in.
   useEffect(() => {
-    if (!me || isTeen) return
+    if (!me || waitingTeen) return
     const channel = supabase
       .channel(`inbox-${me}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (change) => {
@@ -166,7 +181,7 @@ export function InboxProvider({ children }) {
       setLive(false)
       supabase.removeChannel(channel)
     }
-  }, [me, isTeen, loadSoon])
+  }, [me, waitingTeen, loadSoon])
 
   // Lets an open chat hear about new, edited and deleted messages: fn(row, 'INSERT' or 'UPDATE').
   // Returns a function that stops listening.

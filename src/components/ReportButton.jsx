@@ -12,7 +12,8 @@ const WHAT = { player: 'this player', game: 'this game', court: 'this court', ch
 // label and describe: shorter button words, and what a screen reader says, where several sit on one page.
 // Chats are end to end encrypted, so a chat report carries the keys to a few recent messages
 // (evidence() works them out in this browser). Reviewers can open those and nothing else.
-export default function ReportButton({ kind, targetId, compact = false, evidence = null, otherName = '', label = '', describe = '' }) {
+// readable: a teen chat, which isn't encrypted, so reviewers can read the whole chat once it's reported.
+export default function ReportButton({ kind, targetId, compact = false, evidence = null, readable = false, otherName = '', label = '', describe = '' }) {
   const auth = useAuth()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -89,7 +90,9 @@ export default function ReportButton({ kind, targetId, compact = false, evidence
               {(p) => <textarea {...p} rows={3} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} />}
             </Field>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              {kind === 'chat'
+              {kind === 'chat' && readable
+                ? "CourtLink's reviewers will be able to read this chat. "
+                : kind === 'chat'
                 ? `Your report includes the last ${otherName ? `5 messages ${otherName} sent` : '5 messages they sent'} in this chat, and your replies between them, so CourtLink's reviewers can read them. Nothing else in the chat is shared. `
                 : "CourtLink's reviewers see your report. "}
               The person you report isn't told who sent it. If someone is in danger right now, contact local emergency services first.

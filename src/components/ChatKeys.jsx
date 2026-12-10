@@ -299,7 +299,7 @@ export function PrivateChatSettings() {
   const [done, setDone] = useState('')
   const [fresh, setFresh] = useState(null)
 
-  if (!keys || keys.status === 'off') return null
+  if (!keys || keys.status === 'off' || keys.plain) return null
 
   async function run(fn) {
     setBusy(true)

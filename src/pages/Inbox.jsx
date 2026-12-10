@@ -37,7 +37,7 @@ function ChatRow({ chat, current }) {
   return (
     <li>
       <Link to={`/inbox/${chat.id}`} className={`chat-row${chat.unread ? ' unread' : ''}${current ? ' current' : ''}`} aria-current={current ? 'page' : undefined}>
-        <Avatar id={chat.otherId} name={chat.otherName} photo={chat.otherPhoto} />
+        <Avatar id={chat.otherId} name={chat.otherName} photo={chat.otherPhoto} teen={chat.teen} />
         <span className="chat-row-text">
           <span className="chat-row-top">
             <strong>{chat.otherName}</strong>
@@ -67,7 +67,8 @@ export default function Inbox() {
   const open = useMatch('/inbox/:id')
   const openId = open?.params.id
   // An open chat sets its own title.
-  useTitle(open && auth.user && !auth.isTeen ? undefined : 'Inbox')
+  const waitingTeen = auth.isTeen && auth.profile?.account_status !== 'active'
+  useTitle(open && auth.user && !waitingTeen ? undefined : 'Inbox')
 
   if (!auth.ready) return null
   if (!auth.user) {
@@ -83,11 +84,11 @@ export default function Inbox() {
       </div>
     )
   }
-  if (auth.isTeen) {
+  if (waitingTeen) {
     return (
       <div className="page page-narrow">
         <h1 className="page-title">Inbox</h1>
-        <p className="note-warm">Private chats are turned off for teen accounts. You can still ask to join games that are open to 13 and over, and see your answers on your profile.</p>
+        <p className="note-warm">You can message other players under 18 once your parent or guardian approves your account.</p>
       </div>
     )
   }
@@ -116,6 +117,11 @@ export default function Inbox() {
           </Link>
         </div>
         <RecoveryBanner />
+        {auth.isTeen && (
+          <p className="field-help" style={{ margin: 0 }}>
+            You can chat with other players under 18. Teen chats aren't private from CourtLink: its reviewers can read a chat when someone reports it.
+          </p>
+        )}
 
         {inbox.requests.length > 0 && (
           <SlideChoice
@@ -153,7 +159,11 @@ export default function Inbox() {
         {inbox.status === 'ready' && list.length === 0 && (
           <div className="card" style={{ gap: 10 }}>
             <p>No chats yet.</p>
-            <p className="muted">Message a player by their username, or open a game and ask the organizer. Players who ask about your games show up here too.</p>
+            <p className="muted">
+              {auth.isTeen
+                ? 'Message another player under 18 by their username.'
+                : 'Message a player by their username, or open a game and ask the organizer. Players who ask about your games show up here too.'}
+            </p>
             <Link className="btn btn-secondary" to="/">
               Find a game
             </Link>

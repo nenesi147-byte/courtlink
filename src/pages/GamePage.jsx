@@ -432,7 +432,7 @@ function GameReady() {
             onChange={(e) => setNote(e.target.value)}
           />
           <span className="field-help">
-            {auth.isTeen ? 'Private chats are off for teen accounts, so this note is all the organizer sees.' : 'This starts a private chat with the organizer about this game.'}
+            {auth.isTeen ? "Teens can't chat with adults, so this note is all the organizer sees." : 'This starts a private chat with the organizer about this game.'}
           </span>
           <button type="submit" className="btn btn-primary" disabled={acting}>
             {acting ? 'Sending…' : 'Send request'}
@@ -450,7 +450,7 @@ function GameReady() {
             Request to join
           </button>
           {chatButton}
-          {auth.isTeen && <p className="muted" style={{ fontSize: 13 }}>Private chats are turned off for teen accounts.</p>}
+          {auth.isTeen && <p className="muted" style={{ fontSize: 13 }}>Teens can't chat with adults.</p>}
           {status === 'withdrawn' && <p className="muted" style={{ fontSize: 13 }}>You withdrew earlier. You can ask again.</p>}
           {errorLine}
         </>

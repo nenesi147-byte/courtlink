@@ -106,6 +106,10 @@ export default function ParentApproval() {
           <li>Ask to join games marked "Open to 13 and over", with a short note. Games for adults only are hidden from them.</li>
           <li>They can't organize games or add courts.</li>
           <li>Private chats with adults are turned off. Organizers only see their username and note.</li>
+          <li>
+            They can message other players under 18, in text only. Those chats aren't private from CourtLink: its reviewers can read one when someone reports
+            it.
+          </li>
           <li>Games happen at public courts. CourtLink never shows anyone's home.</li>
         </ul>
       </div>
@@ -116,9 +120,10 @@ export default function ParentApproval() {
           <li>Their username and the positions they play. Other players can see these. We suggest a username that doesn't include their real name.</li>
           <li>Their date of birth, their email and your email. Only CourtLink uses these, to apply the age rules and to ask for your approval.</li>
           <li>
-            A profile photo, if they add one. Only they and the pioneers of a court they join can see it. Pioneers are the adults who lead a court's community
-            on CourtLink.
+            A profile photo, if they add one. Only they, other approved players under 18 and the pioneers of a court they join can see it. Pioneers are the
+            adults who lead a court's community on CourtLink.
           </li>
+          <li>Messages they send to other players under 18. CourtLink's reviewers read these only when a chat is reported.</li>
           <li>A home area, if they add one. Only they can see it.</li>
           <li>CourtLink never asks for their live location or phone number.</li>
         </ul>

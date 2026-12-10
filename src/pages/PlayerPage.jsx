@@ -9,7 +9,7 @@ import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
-import { useInbox } from '../lib/inbox.jsx'
+import { teenCards, useInbox } from '../lib/inbox.jsx'
 
 // Another player's public profile. Teen profiles are hidden by the database.
 export default function PlayerPage() {
@@ -19,6 +19,8 @@ export default function PlayerPage() {
   const blocks = useBlocks()
   const inbox = useInbox()
 
+  const activeTeen = auth.isTeen && auth.profile?.account_status === 'active'
+
   useEffect(() => {
     let active = true
     setState({ status: 'loading', profile: null })
@@ -27,14 +29,17 @@ export default function PlayerPage() {
       .select('id, display_name, positions, skill, play_style, years_playing, bio, account_type, created_at, home_court_id, home_court_name, photo_path')
       .eq('id', id)
       .maybeSingle()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
+        // Teens' profiles aren't public. An approved teen can still see another teen's username, positions and photo.
+        let profile = data
+        if (!profile && !error && activeTeen) profile = (await teenCards([id]).catch(() => new Map())).get(id) || null
         if (!active) return
-        setState({ status: error ? 'error' : 'ready', profile: data })
+        setState({ status: error ? 'error' : 'ready', profile })
       })
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, activeTeen])
 
   useTitle(state.profile ? state.profile.display_name : 'Player')
 
@@ -43,7 +48,9 @@ export default function PlayerPage() {
   const p = state.profile
   const isOther = auth.user && auth.user.id !== p.id
   const chat = isOther ? inbox?.chatWith(p.id) : null
-  const canMessage = isOther && !auth.isTeen && p.account_type === 'adult' && !blocks.isBlocked(p.id)
+  // Adults message adults, and approved teens message teens. Never across.
+  const sameKind = auth.isTeen ? activeTeen && p.account_type === 'teen' : p.account_type === 'adult'
+  const canMessage = isOther && sameKind && !blocks.isBlocked(p.id)
   return (
     <div className="page">
       <BackButton />

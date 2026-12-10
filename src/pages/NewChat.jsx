@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
-import { friendlyDbError, useInbox } from '../lib/inbox.jsx'
+import { friendlyDbError, teenCards, useInbox } from '../lib/inbox.jsx'
 import { useKeys } from '../lib/keys.jsx'
 import { linkedGameId } from '../lib/share.js'
 import { useTitle } from '../lib/useTitle.js'
@@ -35,28 +35,36 @@ export default function NewChat() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
+  const isTeen = auth.isTeen
   useEffect(() => {
     if (!to) return
     let stop = false
-    supabase
-      .from('profiles')
-      .select('id, display_name, username, home_court_name, photo_path')
-      .eq('id', to)
-      .maybeSingle()
+    // A teen looks another teen up through their card: other teens' profiles aren't listed.
+    const find = isTeen
+      ? teenCards([to]).then((cards) => ({ data: cards.get(to) ? { ...cards.get(to), teen: true } : null, error: null }))
+      : supabase.from('profiles').select('id, display_name, username, home_court_name, photo_path').eq('id', to).maybeSingle()
+    find
       .then(({ data, error: e }) => {
         if (stop) return
         if (data) setPerson(data)
         setLookup(e ? 'error' : data ? 'ready' : 'missing')
       })
+      .catch(() => !stop && setLookup('error'))
     return () => {
       stop = true
     }
-  }, [to])
+  }, [to, isTeen])
 
   const personId = person?.id
   const activeKeys = keys?.activeKeys
+  const plain = Boolean(keys?.plain)
   useEffect(() => {
     if (!personId || !activeKeys) return
+    // Teen chats have no keys, so there is nothing to wait for.
+    if (plain) {
+      setReachable('yes')
+      return
+    }
     let stop = false
     setReachable('checking')
     activeKeys([personId], true)
@@ -65,7 +73,7 @@ export default function NewChat() {
     return () => {
       stop = true
     }
-  }, [personId, activeKeys])
+  }, [personId, activeKeys, plain])
 
   // Already chatting with them: open that chat instead.
   const existing = person ? inbox?.chatWith(person.id) : null
@@ -147,7 +155,7 @@ export default function NewChat() {
               {results.list.map((p) => (
                 <li key={p.id}>
                   <button type="button" className="find-row" onClick={() => setPerson(p)}>
-                    <Avatar id={p.id} name={p.username} photo={p.photo_path} />
+                    <Avatar id={p.id} name={p.username} photo={p.photo_path} teen={Boolean(p.teen)} />
                     <span className="chat-row-text">
                       <strong>{p.username}</strong>
                       {p.home_court_name && <span className="chat-court">{p.home_court_name}</span>}
@@ -168,7 +176,7 @@ export default function NewChat() {
       {person && !existing && (
         <>
           <div className="find-picked">
-            <Avatar id={person.id} name={name} photo={person.photo_path} />
+            <Avatar id={person.id} name={name} photo={person.photo_path} teen={Boolean(person.teen)} />
             <span className="chat-row-text">
               <strong>{name}</strong>
               {person.home_court_name && <span className="chat-court">{person.home_court_name}</span>}
@@ -214,6 +222,7 @@ export default function NewChat() {
                 </button>
               </form>
               <p className="chat-safety">Meet at the court. Don't share your home address, and never send money before the game.</p>
+              {plain && <p className="chat-safety">Teen chats aren't private from CourtLink. Its reviewers can read a chat when someone reports it.</p>}
             </>
           )}
           {error && (

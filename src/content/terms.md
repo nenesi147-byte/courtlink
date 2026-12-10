@@ -23,7 +23,7 @@ Keep your password private. You're responsible for what's done with your account
 We are responsible for running CourtLink safely, and we take these steps:
 
 - We check every player's age at sign up and only allow players aged 13 and over.
-- Teens need a parent or guardian's approval, their profiles aren't public, and they can't have private chats with adults. A teen's profile photo is shown only to the teen and to the pioneers of their court.
+- Teens need a parent or guardian's approval, their profiles aren't public, and they can't have private chats with adults. Teens can message other teens. Teen chats are text only and aren't end to end encrypted, so our reviewers can read one when it's reported. A teen's profile photo is shown only to the teen, other approved teens and the pioneers of their court.
 - Adults can message other adults by username. A first message from someone new arrives as a message request. They can't send more until you accept, and they aren't told if you delete it.
 - We never show anyone's home location, and we never ask for your live location.
 - You can block any player. Blocked players can't message you or ask to join your games.

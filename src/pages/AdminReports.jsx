@@ -411,7 +411,9 @@ function ReportCard({ report: r, onChange }) {
             {t.chat_status !== 'accepted' && ` · message request from ${nameOf(t.requested_by)}, not accepted`}
           </p>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            {(t.evidence || []).length
+            {t.teen
+              ? "This is a teen chat. Teen chats aren't end to end encrypted, so its last 200 messages show here, with the words of any that were deleted in the last 30 days."
+              : (t.evidence || []).length
               ? `The reporter shared ${t.evidence.length === 1 ? '1 message' : `${t.evidence.length} messages`}. The rest of the chat is end to end encrypted and can't be read.`
               : 'The reporter shared no encrypted messages. Only messages from before encryption and game updates show here.'}
           </p>

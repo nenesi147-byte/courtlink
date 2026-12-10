@@ -129,7 +129,7 @@ export default function NotificationSettings() {
           <div className="skeleton" style={{ height: 44 }} />
         ) : (
           <>
-            {!auth.isTeen && <Switch on={prefs.messages} onChange={(v) => savePref('messages', v)} label="New messages" />}
+            <Switch on={prefs.messages} onChange={(v) => savePref('messages', v)} label="New messages" />
             {!auth.isTeen && (
               <Switch on={prefs.requests} onChange={(v) => savePref('requests', v)} label="Requests to join my games" description="Including players who withdraw." />
             )}

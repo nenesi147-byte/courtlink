@@ -30,7 +30,8 @@ import {
 // On another device, the chats stay closed until that device gets the key: from the recovery key,
 // or from a device that already has it.
 //
-// status: 'off' (signed out, teen account or still loading the profile), 'loading', 'ready',
+// status: 'off' (signed out, a teen who isn't approved yet, or still loading the profile), 'plain' (an approved
+// teen: chats work without a key), 'loading', 'ready',
 // 'locked' (this device needs the key), 'unsupported' (very old browser) or 'error'.
 
 const KeysContext = createContext(null)
@@ -52,6 +53,9 @@ export function KeysProvider({ children }) {
   const auth = useAuth()
   const me = auth.user?.id ?? null
   const adult = auth.profile?.account_type === 'adult'
+  // Teens' chats aren't end to end encrypted: there is no key to make, and messages go as plain words
+  // that CourtLink's reviewers can read if the chat is reported. A teen only ever chats with other teens.
+  const plain = auth.profile?.account_type === 'teen' && auth.profile?.account_status === 'active'
   const [state, setState] = useState({ status: 'off', keyId: null, recovery: null, hasBackup: false })
   const local = useRef(null)
   const publicById = useRef(new Map())
@@ -122,9 +126,14 @@ export function KeysProvider({ children }) {
   }, [me, finishKey])
 
   const load = useCallback(async () => {
-    if (!me || auth.profileLoading || !adult) {
+    if (!me || auth.profileLoading || (!adult && !plain)) {
       reset()
       setState({ status: 'off', keyId: null, recovery: null, hasBackup: false })
+      return
+    }
+    if (plain) {
+      reset()
+      setState({ status: 'plain', keyId: null, recovery: null, hasBackup: false })
       return
     }
     if (!e2eeSupported) {
@@ -167,7 +176,7 @@ export function KeysProvider({ children }) {
       setState((s) => ({ ...s, status: 'error' }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, adult, auth.profileLoading, fetchMine, createKey, finishKey, backUp])
+  }, [me, adult, plain, auth.profileLoading, fetchMine, createKey, finishKey, backUp])
 
   useEffect(() => {
     load()
@@ -318,6 +327,8 @@ export function KeysProvider({ children }) {
   // tries once more. call({ body, enc }) returns a Supabase result.
   const sealAndSend = useCallback(
     async (chat, payload, call) => {
+      // A teen chat: the words go as they are.
+      if (plain) return call({ body: payload.t || '', enc: null })
       let sealed
       try {
         sealed = await seal(chat, payload)
@@ -333,7 +344,7 @@ export function KeysProvider({ children }) {
       }
       return call(sealed)
     },
-    [seal],
+    [seal, plain],
   )
 
   // For a report: the keys of these messages, and nothing else.
@@ -451,7 +462,8 @@ export function KeysProvider({ children }) {
   const value = useMemo(
     () => ({
       ...state,
-      ready: state.status === 'ready',
+      ready: state.status === 'ready' || state.status === 'plain',
+      plain: state.status === 'plain',
       reload: load,
       openRows,
       seal,
