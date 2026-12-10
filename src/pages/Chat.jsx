@@ -18,6 +18,7 @@ import MessageMenu from '../components/MessageMenu.jsx'
 import { DeleteSheet, ForwardSheet, PickGameSheet } from '../components/MessageSheets.jsx'
 import GameShareCard from '../components/GameShareCard.jsx'
 import { gameLink, linkedGameId } from '../lib/share.js'
+import { OLD_HOSTS, SITE_HOST } from '../lib/site.js'
 import { MAX_CHAT_PHOTOS, cachedPhotoLink, forgetPhotoLink, photoLinks, photosLeftToday, rememberOpenedPhoto, removeUnsentPhotos, uploadChatPhotos } from '../lib/chatPhotos.js'
 import { PHOTO_ERRORS, shrinkPhoto } from '../lib/photos.js'
 import PhotoViewer from '../components/PhotoViewer.jsx'
@@ -94,7 +95,7 @@ function Linkified({ text, clean = (t) => t }) {
     let own = null
     try {
       const u = new URL(part)
-      if (u.origin === window.location.origin || u.hostname === 'courtlink-e49.pages.dev') own = u.pathname + u.search
+      if (u.origin === window.location.origin || u.hostname === SITE_HOST || OLD_HOSTS.includes(u.hostname)) own = u.pathname + u.search
     } catch {
       return part
     }

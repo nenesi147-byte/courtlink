@@ -11,7 +11,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const SITE = 'https://courtlink-e49.pages.dev'
+const SITE = 'https://courtlinkapp.pages.dev'
 const CONTACT_EMAIL = 'courtlink.support@gmail.com' // keep in step with src/lib/site.js
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -261,7 +261,7 @@ Deno.serve(async (req) => {
   const link = String(body.link ?? '')
   const expires = String(body.expires ?? '').slice(0, 30)
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || to.length > 120) return reply({ error: 'Bad address' }, 400)
-  if (!/^https:\/\/courtlink-e49\.pages\.dev\/parent-approval#token=[0-9a-f]{48}$/.test(link)) return reply({ error: 'Bad link' }, 400)
+  if (!/^https:\/\/(courtlinkapp|courtlink-e49)\.pages\.dev\/parent-approval#token=[0-9a-f]{48}$/.test(link)) return reply({ error: 'Bad link' }, 400)
 
   return send(apiKey, sender, to, parentApproval(teen, link, expires), 'parent-approval', CONTACT_EMAIL)
 })

@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
-import { CONTACT_EMAIL, OPERATOR_NAME, OPERATOR_PEOPLE } from '../lib/site.js'
+import { CONTACT_EMAIL, OPERATOR_NAME, OPERATOR_PEOPLE, SITE_HOST } from '../lib/site.js'
 
 // A small reader for the plain text pages (terms, privacy): headings, paragraphs, lists,
-// **bold**, [links](/path), {{email}}, {{operator}} and {{people}}. Nothing in these files comes from users.
+// **bold**, [links](/path), {{email}}, {{operator}}, {{people}} and {{site}}. Nothing in these files comes from users.
 
 function inline(text, keyBase) {
   const parts = []
-  const pattern = /\*\*(.+?)\*\*|\[(.+?)\]\((.+?)\)|\{\{(email|operator|people)\}\}/g
+  const pattern = /\*\*(.+?)\*\*|\[(.+?)\]\((.+?)\)|\{\{(email|operator|people|site)\}\}/g
   let last = 0
   let m
   let i = 0
@@ -30,6 +30,8 @@ function inline(text, keyBase) {
       parts.push(OPERATOR_NAME)
     } else if (m[4] === 'people') {
       parts.push(OPERATOR_PEOPLE)
+    } else if (m[4] === 'site') {
+      parts.push(SITE_HOST)
     } else {
       parts.push(
         <a key={key} href={`mailto:${CONTACT_EMAIL}`}>

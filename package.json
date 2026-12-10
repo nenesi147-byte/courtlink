@@ -4,7 +4,7 @@
   "description": "CourtLink: find basketball courts and open games",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/build.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

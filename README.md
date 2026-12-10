@@ -2,7 +2,7 @@
 
 CourtLink helps basketball players find courts and open games in their city, ask to join, and message other players.
 
-Live site: https://courtlink-e49.pages.dev
+Live site: https://courtlinkapp.pages.dev
 
 ## Places
 
@@ -85,6 +85,21 @@ The code lives on GitHub. Cloudflare Pages watches this repository and rebuilds 
 - Framework preset: React (Vite)
 - Build command: `npm run build`
 - Build output directory: `dist`
+
+## Changing the address
+
+CourtLink lives at courtlinkapp.pages.dev. It used to be courtlink-e49.pages.dev, which is a second Cloudflare Pages project on this same repository. `scripts/build.mjs` notices when it is building for a retired address and publishes a forward instead of the app, so old links keep working. Don't delete the old project.
+
+The address is written in these places, and all of them change together:
+
+- `src/lib/site.js` (`SITE_HOST`, and `OLD_HOSTS` for addresses that came before), which the terms read through `{{site}}`
+- `scripts/build.mjs` (`CURRENT_HOST` and `RETIRED_HOSTS`)
+- `index.html` (the link preview tags)
+- `supabase/functions/send-email` and `supabase/functions/claim-email` (`SITE`, and the check on parent approval links)
+- the database functions `send_parent_link` and `referral_letter`
+- Supabase, Authentication, URL Configuration: the Site URL and the allowed redirect addresses
+
+Chat keys and notifications belong to an address, so after a move each player enters their recovery key once and turns notifications on again.
 
 ## Where things are
 
