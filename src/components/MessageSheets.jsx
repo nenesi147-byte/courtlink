@@ -6,7 +6,7 @@ import { useBlocks } from '../lib/blocks.jsx'
 import { useData } from '../lib/data.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { KEYS_CHANGED, useKeys } from '../lib/keys.jsx'
-import { initialsOf } from './ProfileCard.jsx'
+import Avatar from './Avatar.jsx'
 
 const MAX_CHATS = 5
 // The most messages one forward or share can send in total, across all the chats picked.
@@ -136,9 +136,7 @@ function ChatChoices({ chosen, setChosen, max = MAX_CHATS }) {
             <li key={c.id}>
               <label className={on ? 'forward-row on' : 'forward-row'}>
                 <input type="checkbox" checked={on} disabled={!on && chosen.length >= max} onChange={() => toggle(c.id)} />
-                <span className="avatar" aria-hidden="true">
-                  {initialsOf(c.otherName)}
-                </span>
+                <Avatar id={c.otherId} name={c.otherName} photo={c.otherPhoto} />
                 <span className="chat-row-text">
                   <strong>{c.otherName}</strong>
                   {c.otherCourtName && <span className="chat-court">{c.otherCourtName}</span>}

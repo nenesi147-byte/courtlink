@@ -12,13 +12,13 @@ CourtLink is run by {{people}} under {{operator}}, which decides how your inform
 
 - **Your account:** your email address, your password (stored scrambled, so nobody can read it, including us), your username (the name everyone sees) and your date of birth. If you continue with Google instead of a password, Google tells CourtLink your name, email address and the link to your Google profile picture. CourtLink doesn't show that picture anywhere.
 - **For players under 18:** a parent or guardian's email address, and whether they approved the account.
-- **Your profile:** anything you choose to add, such as positions, skill level, playing style, years playing and a short bio.
+- **Your profile:** anything you choose to add, such as a profile photo, positions, skill level, playing style, years playing and a short bio.
 - **Your home place:** the country and state you play in, and the city and neighbourhood if you add them. It only sets where your searches start.
 - **What you do on CourtLink:** games you post, requests to join games, chats, messages and photos you send in them, courts you add (their location, details and an optional contact email), photos you add to courts, ratings and reviews you give courts, players you block, and your notification settings. Chat messages and photos are end to end encrypted, so CourtLink stores them but can't read them.
 - **Your chat key:** the public half of the key that encrypts your chats, so others can write to you, and a copy of the private half that's locked with your recovery key. CourtLink doesn't have your recovery key, so it can't open that copy.
 - **Notifications:** if you turn them on, your browser gives CourtLink an address to send them to. It doesn't include your name or location.
 - **Courts you join or lead:** your court membership, your requests to join, any claim to lead a court with what you wrote in it, and an invitation to help lead a court. If you claim a court, we email you asking for proof. What you send back stays in CourtLink's support inbox, and we delete it 30 days after we decide your claim.
-- **Reports:** reports you send, reports about you, and what was reported.
+- **Reports:** reports you send, reports about you, and what was reported. A report about a player includes the profile photo that player had when it was sent.
 - **Feedback:** messages you send from "Send feedback", with your username, your browser type and, on a computer, the page you came from.
 - **Technical logs:** the services that host CourtLink keep short records of requests, such as IP addresses and times, to keep the site running and secure. Supabase keeps these records for 1 day. Cloudflare and Brevo keep theirs under their own policies.
 - **Error records:** if something breaks while you use CourtLink, the site records the error, the page, your browser type and whether you were logged in, so it can be fixed. These records don't include your name or account, and they're deleted 30 days after the error was last seen.
@@ -45,14 +45,14 @@ CourtLink saves your login in your browser so you stay signed in, and your chat 
 
 ## Who can see what
 
-- **Anyone, even without an account:** adult players' usernames and profiles, games, courts, each court's pioneers, its adult members, and its ratings and reviews with the username of the adult who wrote each one.
+- **Anyone, even without an account:** adult players' usernames, profiles and profile photos, games, courts, each court's pioneers, its adult members, and its ratings and reviews with the username of the adult who wrote each one.
 - **Your home court:** if you join a court, your name shows with the court's name, for example "Ada · Mo Arena". For players under 18, only the player and the court's pioneers see it.
-- **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game.
+- **Players under 18:** their profile isn't public. An organizer sees a teen's username only when that teen asks to join their game. A teen's profile photo is seen only by the teen and by the pioneers of a court the teen belongs to or has asked to join.
 - **Signed in adults:** a court's contact email, if the person who added it gave one.
 - **Signed in adults you haven't chatted with:** they can find your username in search and send you one message request. Players under 18 can't be found or messaged this way.
 - **A court's pioneers:** a game posted at their court that's waiting for their approval, with its organizer's username.
 - **The two people in a chat:** that chat's messages and photos, end to end encrypted so only the two of you can read them. The encrypted photo files can only be downloaded by the two of you, through links that stop working after an hour. A note you add when asking to join a game isn't encrypted, because the organizer also sees it on the game.
-- **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it. They read feedback you send, with your username. If a review is reported, they see what it said when it was reported, even if it's changed or deleted afterwards.
+- **CourtLink's reviewers:** reports and what they point to. If you report a chat, your report includes the last 5 messages the other person sent and your replies between them, with the keys that open only those messages and their photos. Reviewers can read those and nothing else in the chat. They also see game updates in the chat, and messages sent before chats were encrypted. The person reported isn't told who reported them. Reviewers also see claims to lead a court, with the claimant's email address so they can confirm it. They read feedback you send, with your username. If a review is reported, they see what it said when it was reported, even if it's changed or deleted afterwards. Reviewers can open any player's profile photo, including a teen's, to check that it follows the rules.
 - **Constituted authorities:** if a report shows something we believe is against the law, such as an illegal image, a reviewer suspends the account, keeps what was reported, and reports it to the police or another constituted authority in the country involved. In Nigeria we write to the Independent Corrupt Practices and Other Related Offences Commission (ICPC). The report says what was reported and when, and gives the username and account number of the account concerned. A reviewer reads every report before it's sent. We hand over the reported material and that account's records, including its email address, only when a constituted authority asks for them.
 - **Only you:** your email address, date of birth, home place and, for teens, your parent's email address. Your home place is never shown on your profile.
 
@@ -88,6 +88,8 @@ Photos sent in chats are deleted after 90 days.
 
 Feedback you send is deleted after a year.
 
+A profile photo stays until you change or remove it, an admin removes it, or you delete your account. The old file is deleted then. The copy kept with a report about you is deleted 30 days after that report is closed.
+
 A rating or review stays until you delete it, an admin removes it, or you delete your account. The copy kept with a report about it is deleted 30 days after that report is closed.
 
 When you edit a message, the new version replaces the old one. When you delete a message for everyone, it's replaced by "This message was deleted" and its photos are deleted straight away. No copy is kept. A message you delete only for yourself is hidden from you and stays for the other person.
@@ -98,14 +100,14 @@ If you lose every device that has your chat key and don't have your recovery key
 
 When you delete your account in Settings:
 
-- your profile, private details, join requests, chats, messages, feedback, and your court ratings and reviews are deleted straight away;
+- your profile and profile photo, private details, join requests, chats, messages, feedback, and your court ratings and reviews are deleted straight away;
 - upcoming games you organize are cancelled, and past games show "Former player" instead of your name;
 - courts you added, and photos you added to courts, stay without your name, because other players rely on them. You can remove your own photos before you delete your account, or email us if you want a court removed;
 - reports you sent stay with CourtLink's reviewers, without your name.
 
 ## Your choices
 
-- Change your profile and home place in Edit profile.
+- Change your profile, profile photo and home place in Edit profile.
 - Turn notifications on or off in Settings.
 - Block a player from their profile or a chat.
 - Delete your account in Settings.

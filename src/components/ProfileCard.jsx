@@ -1,26 +1,33 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import Avatar from './Avatar.jsx'
+import PhotoViewer from './PhotoViewer.jsx'
+import { useAvatarUrl } from '../lib/avatars.js'
 
 // A player's public profile, as other players see it.
 
 const POSITION_NAMES = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' }
 
-export function initialsOf(name = '') {
-  return name
-    .split(/[\s._]+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-}
-
 export default function ProfileCard({ profile }) {
   const teen = profile.account_type === 'teen'
   const since = new Date(profile.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  const photo = profile.photo_path ?? null
+  const photoUrl = useAvatarUrl({ id: profile.id, given: photo, teen })
+  const [viewing, setViewing] = useState(false)
+  const picture = <Avatar id={profile.id} name={profile.display_name} photo={photo} teen={teen} size="lg" />
   return (
     <div className="card profile-card">
       <div className="profile-head">
-        <span className="avatar avatar-lg">{initialsOf(profile.display_name)}</span>
+        {photoUrl ? (
+          <button type="button" className="avatar-open" aria-label={`Open ${profile.display_name}'s photo`} onClick={() => setViewing(true)}>
+            {picture}
+          </button>
+        ) : (
+          picture
+        )}
+        {viewing && photoUrl && (
+          <PhotoViewer urls={[photoUrl]} index={0} title={`${profile.display_name}'s photo`} onIndex={() => {}} onClose={() => setViewing(false)} />
+        )}
         <div>
           <h2 className="profile-name">{profile.display_name}</h2>
           {profile.home_court_name && (

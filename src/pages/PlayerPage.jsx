@@ -24,7 +24,7 @@ export default function PlayerPage() {
     setState({ status: 'loading', profile: null })
     supabase
       .from('profiles')
-      .select('id, display_name, positions, skill, play_style, years_playing, bio, account_type, created_at, home_court_id, home_court_name')
+      .select('id, display_name, positions, skill, play_style, years_playing, bio, account_type, created_at, home_court_id, home_court_name, photo_path')
       .eq('id', id)
       .maybeSingle()
       .then(({ data, error }) => {

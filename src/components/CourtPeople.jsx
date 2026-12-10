@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import Avatar from './Avatar.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
@@ -346,9 +347,12 @@ function PioneerTools({ court, games, waiting, people, pioneers, busy, run, relo
         <ul className="people-list">
           {pioneers.map((p) => (
             <li key={p.id}>
-              <span>
-                <Link to={`/players/${p.id}`}>{p.name}</Link>
-                <span className="muted">{p.first ? ' · first pioneer' : ''}{p.id === me ? ' · you' : ''}</span>
+              <span className="person">
+                <Avatar id={p.id} name={p.name} photo={p.photo ?? null} size="sm" />
+                <span>
+                  <Link to={`/players/${p.id}`}>{p.name}</Link>
+                  <span className="muted">{p.first ? ' · first pioneer' : ''}{p.id === me ? ' · you' : ''}</span>
+                </span>
               </span>
               {!p.first && (first || p.id === me) && (
                 dropping === p.id ? (
@@ -434,9 +438,12 @@ function PioneerTools({ court, games, waiting, people, pioneers, busy, run, relo
           <ul className="people-list">
             {people.requests.map((r) => (
               <li key={r.id}>
-                <span>
-                  {r.name}
-                  {r.teen && <span className="muted"> · under 18</span>}
+                <span className="person">
+                  <Avatar id={r.id} name={r.name} photo={r.photo ?? null} teen={r.teen} size="sm" />
+                  <span>
+                    {r.name}
+                    {r.teen && <span className="muted"> · under 18</span>}
+                  </span>
                 </span>
                 <span className="people-actions">
                   <button type="button" className="btn btn-primary btn-small" disabled={Boolean(busy)} onClick={() => run(`ok-${r.id}`, 'decide_court_member', { p_court: court.id, p_player: r.id, p_approve: true })}>
@@ -463,14 +470,17 @@ function PioneerTools({ court, games, waiting, people, pioneers, busy, run, relo
             .filter((m) => m.id !== me)
             .map((m) => (
               <li key={m.id}>
-                {m.teen ? (
-                  <span>
-                    {m.name}
-                    <span className="muted"> · under 18</span>
-                  </span>
-                ) : (
-                  <Link to={`/players/${m.id}`}>{m.name}</Link>
-                )}
+                <span className="person">
+                  <Avatar id={m.id} name={m.name} photo={m.photo ?? null} teen={m.teen} size="sm" />
+                  {m.teen ? (
+                    <span>
+                      {m.name}
+                      <span className="muted"> · under 18</span>
+                    </span>
+                  ) : (
+                    <Link to={`/players/${m.id}`}>{m.name}</Link>
+                  )}
+                </span>
                 {removing === m.id ? (
                   <span className="people-actions">
                     <button

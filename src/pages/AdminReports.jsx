@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useData } from '../lib/data.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { photoUrl } from '../lib/photos.js'
+import { TEEN_BUCKET, useAvatarUrl } from '../lib/avatars.js'
 import { photoLinks } from '../lib/chatPhotos.js'
 import { fromB64, openMessage } from '../lib/e2ee.js'
 import { KIND_LABEL, REASON_LABEL } from '../lib/reports.js'
@@ -18,6 +19,22 @@ import NumbersTab from '../components/AdminNumbers.jsx'
 import ErrorsTab from '../components/AdminErrors.jsx'
 import FeedbackTab from '../components/AdminFeedback.jsx'
 import { useTitle } from '../lib/useTitle.js'
+
+// A reported player's profile photo, hidden until the admin chooses to look.
+function PlayerPhoto({ path, teen, label, alt }) {
+  const url = useAvatarUrl({ given: path, teen })
+  return (
+    <Veiled label={label}>
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          <img src={url} alt={alt} loading="lazy" />
+        </a>
+      ) : (
+        <span className="muted">Loading the photo…</span>
+      )}
+    </Veiled>
+  )
+}
 
 const ACTION_LABEL = {
   dismiss: 'Dismissed',
@@ -312,6 +329,29 @@ function ReportCard({ report: r, onChange }) {
           {t.bio && <span className="muted"> · Bio: {t.bio}</span>}
         </p>
       )}
+      {/* The player's photo now, and the one they had when they were reported (or when the report was held) if it has changed since. */}
+      {(() => {
+        const now = t && r.target_kind === 'player' ? t.photo : null
+        const kept = r.kept_photo && r.kept_photo.path !== now ? r.kept_photo : null
+        if (!now && !kept) return null
+        return (
+          <div className="admin-photos">
+            {now && (
+              <figure className="admin-photo admin-photo-square">
+                <PlayerPhoto path={now} teen={t.account_type === 'teen'} label="Show profile photo" alt={`${t.name}'s profile photo`} />
+                <figcaption className="muted">Profile photo now</figcaption>
+                {open && <Danger id="remove_profile_photo" label="Remove profile photo" confirmLabel="Yes, remove it" />}
+              </figure>
+            )}
+            {kept && (
+              <figure className="admin-photo admin-photo-square">
+                <PlayerPhoto path={kept.path} teen={kept.bucket === TEEN_BUCKET} label="Show the photo kept with this report" alt="Profile photo kept with this report" />
+                <figcaption className="muted">Profile photo kept with this report</figcaption>
+              </figure>
+            )}
+          </div>
+        )
+      })()}
       {t && r.target_kind === 'game' && (
         <p style={{ margin: 0 }}>
           <Link to={`/games/${r.target_id}`}>

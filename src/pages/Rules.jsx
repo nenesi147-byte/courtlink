@@ -11,6 +11,7 @@ export default function Rules() {
         <ul className="rules">
           <li>CourtLink is for players aged 13 and over. Players under 18 need a parent or guardian's approval.</li>
           <li>Be respectful. No harassment, threats, hate or offensive content.</li>
+          <li>Your profile photo should be a picture of you. Don't use someone else's photo.</li>
           <li>Only send photos anyone could see. No nude or sexual images, no violence, and no photos of other people without their permission.</li>
           <li>Meet at courts, never at private homes. CourtLink never shows anyone's home location.</li>
           <li>Don't ask young players for phone numbers, social media or to talk outside CourtLink.</li>

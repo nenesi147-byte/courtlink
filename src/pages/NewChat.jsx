@@ -8,7 +8,7 @@ import { useKeys } from '../lib/keys.jsx'
 import { linkedGameId } from '../lib/share.js'
 import { useTitle } from '../lib/useTitle.js'
 import { BackIcon } from '../components/Icons.jsx'
-import { initialsOf } from '../components/ProfileCard.jsx'
+import Avatar from '../components/Avatar.jsx'
 
 const MAX_LENGTH = 1000
 
@@ -40,7 +40,7 @@ export default function NewChat() {
     let stop = false
     supabase
       .from('profiles')
-      .select('id, display_name, username, home_court_name')
+      .select('id, display_name, username, home_court_name, photo_path')
       .eq('id', to)
       .maybeSingle()
       .then(({ data, error: e }) => {
@@ -147,9 +147,7 @@ export default function NewChat() {
               {results.list.map((p) => (
                 <li key={p.id}>
                   <button type="button" className="find-row" onClick={() => setPerson(p)}>
-                    <span className="avatar" aria-hidden="true">
-                      {initialsOf(p.username)}
-                    </span>
+                    <Avatar id={p.id} name={p.username} photo={p.photo_path} />
                     <span className="chat-row-text">
                       <strong>{p.username}</strong>
                       {p.home_court_name && <span className="chat-court">{p.home_court_name}</span>}
@@ -170,9 +168,7 @@ export default function NewChat() {
       {person && !existing && (
         <>
           <div className="find-picked">
-            <span className="avatar" aria-hidden="true">
-              {initialsOf(name)}
-            </span>
+            <Avatar id={person.id} name={name} photo={person.photo_path} />
             <span className="chat-row-text">
               <strong>{name}</strong>
               {person.home_court_name && <span className="chat-court">{person.home_court_name}</span>}

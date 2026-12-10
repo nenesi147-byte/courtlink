@@ -4,6 +4,8 @@
 // Chat photos (bucket chat-photos): encrypted .bin files (older ones are .jpg), from deleted chats and accounts,
 // after 90 days, when a report that held them closes, or an upload that was never sent. To move chat photos to
 // Cloudflare R2 later, this function and src/lib/chatPhotos.js are the two places that change.
+// Profile photos (buckets profile-photos for adults, teen-profile-photos for under 18s): replaced or removed
+// photos, photos of deleted accounts, and uploads that were never set. A photo kept with a report stays.
 //
 // Only the database can call this: each request carries a secret that only the database knows.
 // A file is never deleted while something still shows it.
@@ -13,6 +15,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const BUCKETS: Record<string, RegExp> = {
   'court-photos': /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/,
   'chat-photos': /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|bin)$/,
+  'profile-photos': /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/,
+  'teen-profile-photos': /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/,
 }
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -45,6 +49,11 @@ async function stillUsed(bucket: string, paths: string[]): Promise<Set<string>> 
     const { data, error } = await supabase.from('court_photos').select('path').in('path', paths)
     if (error) throw error
     return new Set((data ?? []).map((r: { path: string }) => r.path))
+  }
+  if (bucket === 'profile-photos' || bucket === 'teen-profile-photos') {
+    const { data, error } = await supabase.rpc('profile_photo_paths_in_use', { p_bucket: bucket, p_paths: paths })
+    if (error) throw error
+    return new Set((data as string[] | null) ?? [])
   }
   const { data, error } = await supabase.rpc('chat_photo_paths_in_use', { p_paths: paths })
   if (error) throw error

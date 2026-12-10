@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { friendlyAuthError, useAuth } from '../lib/auth.jsx'
 import HomePlaceFields from '../components/HomePlaceFields.jsx'
@@ -8,6 +8,10 @@ import { useTitle } from '../lib/useTitle.js'
 import { takeInvite } from '../lib/invite.js'
 import UsernameField from '../components/UsernameField.jsx'
 import { USERNAME_MESSAGES, usernameProblem } from '../lib/username.js'
+import Avatar from '../components/Avatar.jsx'
+import PhotoCropper from '../components/PhotoCropper.jsx'
+import { AVATAR_ERRORS, checkPicked, removeAvatar, saveAvatar } from '../lib/avatars.js'
+import { friendlyDbError } from '../lib/inbox.jsx'
 
 const POSITIONS = [
   ['PG', 'Point guard'],
@@ -109,6 +113,7 @@ export default function EditProfile() {
       {teen && <p className="note-dashed">Teen profiles show a username and positions only, so other details aren't asked for.</p>}
 
       <form className="card form" onSubmit={submit} noValidate>
+        <PhotoField auth={auth} />
         <NameField profile={auth.profile} value={form.name} error={errors.name} teen={teen} onChange={(v) => {
           setForm((f) => ({ ...f, name: v }))
           setErrors((x) => ({ ...x, name: undefined }))
@@ -177,6 +182,113 @@ export default function EditProfile() {
 function afterWelcome() {
   const court = takeInvite()
   return court ? `/courts/${court}?join=1` : '/profile'
+}
+
+// Your profile photo. It saves as soon as you choose it, separately from the rest of the form.
+function PhotoField({ auth }) {
+  const profile = auth.profile
+  const teen = auth.isTeen
+  const input = useRef(null)
+  const [picked, setPicked] = useState(null)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [cropError, setCropError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [said, setSaid] = useState('')
+  const has = Boolean(profile.photo_path)
+  const allowed = profile.account_status === 'active'
+
+  function pick(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setSaid('')
+    setCropError('')
+    const problem = checkPicked(file)
+    setError(problem ? AVATAR_ERRORS[problem] : '')
+    if (!problem) setPicked(file)
+  }
+
+  async function save(blob) {
+    setBusy('save')
+    setCropError('')
+    try {
+      await saveAvatar(profile.id, teen, blob, profile.photo_path)
+      await auth.reloadProfile()
+      setPicked(null)
+      setSaid('Your photo is saved.')
+    } catch (e) {
+      setCropError(friendlyDbError(e, "We couldn't save that photo. Check your connection, wait a minute and try again."))
+    }
+    setBusy('')
+  }
+
+  async function remove() {
+    setBusy('remove')
+    setError('')
+    try {
+      await removeAvatar(profile.id)
+      await auth.reloadProfile()
+      setSaid('Your photo is removed.')
+    } catch (e) {
+      setError(friendlyDbError(e, "We couldn't remove your photo. Try again."))
+    }
+    setConfirming(false)
+    setBusy('')
+  }
+
+  return (
+    <div className="field">
+      <span className="label">Profile photo</span>
+      <div className="photo-field">
+        <Avatar id={profile.id} name={profile.display_name} photo={profile.photo_path ?? null} teen={teen} size="xl" />
+        <div className="photo-field-side">
+          {allowed ? (
+            <div className="photo-field-actions">
+              {/* Not shown at all: the button below opens it. Hidden inline, because form styles size every input. */}
+              <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={pick} />
+              {confirming ? (
+                <>
+                  <button type="button" className="btn btn-danger btn-small" disabled={Boolean(busy)} onClick={remove}>
+                    {busy === 'remove' ? 'Removing…' : 'Yes, remove it'}
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-small" disabled={Boolean(busy)} onClick={() => setConfirming(false)}>
+                    Keep it
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="btn btn-secondary btn-small" disabled={Boolean(busy)} onClick={() => input.current?.click()}>
+                    {has ? 'Change photo' : 'Add a photo'}
+                  </button>
+                  {has && (
+                    <button type="button" className="btn btn-secondary btn-small btn-quiet-danger" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>
+                      Remove photo
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <span className="field-help">You can add a photo once your account is active.</span>
+          )}
+          <span className="field-help">
+            {teen ? 'Only you and the pioneers of your court can see your photo.' : 'Anyone can see your photo, like the rest of your profile.'} Use a picture of
+            yourself that follows the <Link to="/rules">rules</Link>.
+          </span>
+        </div>
+      </div>
+      {error && (
+        <span className="form-error" role="alert">
+          {error}
+        </span>
+      )}
+      <span className="visually-hidden" role="status">
+        {said}
+      </span>
+      {picked && <PhotoCropper file={picked} busy={busy === 'save'} error={cropError} onDone={save} onCancel={() => setPicked(null)} />}
+    </div>
+  )
 }
 
 const changeDate = (iso) => new Date(new Date(iso).getTime() + 30 * 24 * 3600 * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })

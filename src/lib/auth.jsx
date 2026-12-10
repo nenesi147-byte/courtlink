@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { openedFromRecoveryLink, supabase } from './supabase.js'
 import { TERMS_VERSION } from './site.js'
+import { forgetPhotos } from './avatars.js'
 
 // Who is signed in, and their profile. The database enforces every rule;
 // this file only keeps the website in step with it.
@@ -30,7 +31,7 @@ async function beforeSignOut() {
   }
 }
 
-const PROFILE_FIELDS = 'id, display_name, username, name_changed_at, positions, skill, play_style, years_playing, bio, account_type, account_status, created_at, home_court_id, home_court_name'
+const PROFILE_FIELDS = 'id, display_name, username, name_changed_at, positions, skill, play_style, years_playing, bio, account_type, account_status, created_at, home_court_id, home_court_name, photo_path'
 
 // Turns Supabase's technical messages into plain ones.
 export function friendlyAuthError(error) {
@@ -68,7 +69,11 @@ export function AuthProvider({ children }) {
     })
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
-      if (event === 'SIGNED_OUT') setRecovering(false)
+      if (event === 'SIGNED_OUT') {
+        setRecovering(false)
+        // Links to private (teen) photos belong to whoever was signed in.
+        forgetPhotos()
+      }
       setSession(next)
       setReady(true)
     })

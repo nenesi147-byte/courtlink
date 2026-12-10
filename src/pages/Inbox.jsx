@@ -6,7 +6,7 @@ import { useKeys } from '../lib/keys.jsx'
 import { KeysGate, RecoveryBanner } from '../components/ChatKeys.jsx'
 import { SlideChoice } from '../components/Controls.jsx'
 import { dayLabel, timeLabel } from '../lib/dates.js'
-import { initialsOf } from '../components/ProfileCard.jsx'
+import Avatar from '../components/Avatar.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import { useCleanText } from '../lib/useCleanText.js'
 
@@ -37,9 +37,7 @@ function ChatRow({ chat, current }) {
   return (
     <li>
       <Link to={`/inbox/${chat.id}`} className={`chat-row${chat.unread ? ' unread' : ''}${current ? ' current' : ''}`} aria-current={current ? 'page' : undefined}>
-        <span className="avatar" aria-hidden="true">
-          {initialsOf(chat.otherName)}
-        </span>
+        <Avatar id={chat.otherId} name={chat.otherName} photo={chat.otherPhoto} />
         <span className="chat-row-text">
           <span className="chat-row-top">
             <strong>{chat.otherName}</strong>

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
-import { initialsOf } from './ProfileCard.jsx'
+import Avatar from './Avatar.jsx'
 import { EditIcon, FeedbackIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
 import { promptInstall, useInstall } from '../lib/install.js'
 
@@ -59,7 +59,11 @@ export default function AccountMenu() {
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
       >
-        {signedIn && auth.profile ? initialsOf(name) : <PersonIcon width={20} height={20} />}
+        {signedIn && auth.profile ? (
+          <Avatar id={auth.profile.id} name={name} photo={auth.profile.photo_path ?? null} teen={auth.isTeen} className="avatar-in-btn" />
+        ) : (
+          <PersonIcon width={20} height={20} />
+        )}
       </button>
       {open && (
         <div id={menuId} className="account-menu-panel card">

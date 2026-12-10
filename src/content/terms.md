@@ -23,7 +23,7 @@ Keep your password private. You're responsible for what's done with your account
 We are responsible for running CourtLink safely, and we take these steps:
 
 - We check every player's age at sign up and only allow players aged 13 and over.
-- Teens need a parent or guardian's approval, their profiles aren't public, and they can't have private chats with adults.
+- Teens need a parent or guardian's approval, their profiles aren't public, and they can't have private chats with adults. A teen's profile photo is shown only to the teen and to the pioneers of their court.
 - Adults can message other adults by username. A first message from someone new arrives as a message request. They can't send more until you accept, and they aren't told if you delete it.
 - We never show anyone's home location, and we never ask for your live location.
 - You can block any player. Blocked players can't message you or ask to join your games.
@@ -59,6 +59,8 @@ CourtLink is free for now and doesn't handle payments. If a game or court charge
 ## What you post
 
 You're responsible for what you post on CourtLink, including your profile, games, courts, photos, court ratings and reviews, and messages. Only post things you have the right to share, and don't post photos of other people without their permission.
+
+A profile photo is optional. It should be a picture of you: not someone else's photo, not a nude or sexual image, and nothing violent or hateful. An adult's profile photo is public. We can remove a profile photo that breaks these terms or the community rules.
 
 You keep ownership of what you post. By posting it, you allow CourtLink to store it and show it on CourtLink so the site works. Courts you add stay on CourtLink after you delete your account, without your name, because other players rely on them.
 

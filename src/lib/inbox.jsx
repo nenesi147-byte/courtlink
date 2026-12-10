@@ -14,7 +14,7 @@ import { useKeys } from './keys.jsx'
 const InboxContext = createContext(null)
 const REFRESH_MS = 60000
 
-const PERSON = 'id, display_name, username, home_court_id, home_court_name'
+const PERSON = 'id, display_name, username, home_court_id, home_court_name, photo_path'
 export const CHAT_FIELDS =
   'id, user_a, user_b, status, requested_by, last_message_at, last_sender_id, last_message_preview, last_message_id, a_read_at, b_read_at, ' +
   `a:profiles!conversations_user_a_fkey(${PERSON}), b:profiles!conversations_user_b_fkey(${PERSON}), ` +
@@ -51,6 +51,7 @@ export function toChat(row, me, opened = null) {
     otherName: other?.display_name || 'Player',
     otherCourtId: other?.home_court_id || null,
     otherCourtName: other?.home_court_name || null,
+    otherPhoto: other?.photo_path || null,
     lastAt,
     preview: row.last_message_preview ?? (opened ? previewOf(opened) : row.last?.enc ? '…' : ''),
     lastFromMe: row.last_sender_id === me,
@@ -76,14 +77,17 @@ export function InboxProvider({ children }) {
   const [live, setLive] = useState(false)
   const loading = useRef(false)
   const again = useRef(false)
+  const waiters = useRef([])
   const listeners = useRef(new Set())
   const soonTimer = useRef(null)
 
   const load = useCallback(async () => {
     if (!me || isTeen) return
+    // A load is already running, and it may have read the list before the change this caller is waiting
+    // for. So one more runs straight after it, and this caller's promise settles when that one is done.
     if (loading.current) {
       again.current = true
-      return
+      return new Promise((resolve) => waiters.current.push(resolve))
     }
     loading.current = true
     const { data, error } = await supabase.from('conversations').select(CHAT_FIELDS).order('last_message_at', { ascending: false }).limit(200)
@@ -101,7 +105,10 @@ export function InboxProvider({ children }) {
     loading.current = false
     if (again.current) {
       again.current = false
-      load()
+      const waited = waiters.current
+      waiters.current = []
+      await load()
+      waited.forEach((resolve) => resolve())
     }
   }, [me, isTeen, keysReady, openRows])
 

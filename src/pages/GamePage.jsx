@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { friendlyDbError, useInbox } from '../lib/inbox.jsx'
 import BackButton from '../components/BackButton.jsx'
 import DataGate from '../components/DataGate.jsx'
-import { initialsOf } from '../components/ProfileCard.jsx'
+import Avatar from '../components/Avatar.jsx'
 import ShareGame from '../components/ShareGame.jsx'
 import { useBlocks } from '../lib/blocks.jsx'
 import NotFound from './NotFound.jsx'
@@ -228,9 +228,8 @@ function GameReady() {
               const chat = inbox?.chatWith(r.player_id)
               return (
                 <li key={r.id} className="request-row">
-                  <span className="avatar" aria-hidden="true">
-                    {initialsOf(r.player_name)}
-                  </span>
+                  {/* A teen's photo is only for the pioneers of their court, so a teen shows letters here. */}
+                  <Avatar id={r.player_is_teen ? null : r.player_id} name={r.player_name} photo={r.player_is_teen ? null : undefined} />
                   <span className="request-who">
                     {r.player_is_teen ? <strong>{r.player_name}</strong> : <Link to={`/players/${r.player_id}`}>{r.player_name}</Link>}
                     <span className="chip-row" style={{ gap: 6 }}>
@@ -508,7 +507,7 @@ function GameReady() {
       </dl>
 
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <span className="avatar">{initialsOf(organizerName)}</span>
+        <Avatar id={game.organizer?.id} name={organizerName} photo={game.organizer ? game.organizer.photo : null} />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="label">Organizer</span>
           {game.organizer ? (

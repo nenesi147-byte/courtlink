@@ -328,6 +328,29 @@ button.card:hover {
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  overflow: hidden;
+}
+
+/* A profile photo fills its circle. The letters stay underneath until it has loaded. */
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  font-size: 12px;
+}
+
+.avatar-xl {
+  width: 96px;
+  height: 96px;
+  border-radius: 48px;
+  font-size: 30px;
 }
 
 .court-photo {
@@ -772,7 +795,7 @@ button.card:hover {
 .review-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 2px 10px;
   font-size: 14px;
@@ -1215,13 +1238,118 @@ button.card:hover {
   font-weight: 700;
   font-size: 14px;
   color: var(--orange);
+  overflow: hidden;
+}
+
+/* Inside the account button the picture takes the button's own look until a photo covers it. */
+.avatar-in-btn {
+  width: 100%;
+  height: 100%;
+  background: none;
+  color: inherit;
 }
 
 .avatar-lg {
-  width: 60px;
-  height: 60px;
-  border-radius: 30px;
-  font-size: 20px;
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  font-size: 22px;
+}
+
+/* The profile photo can be opened full size. */
+.avatar-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  flex-shrink: 0;
+  cursor: zoom-in;
+}
+
+/* ---------- Your profile photo (Edit profile) ---------- */
+
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.photo-field-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photo-field .field-help {
+  margin: 0;
+}
+
+.cropper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cropper-stage {
+  position: relative;
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #111111;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cropper-stage:active {
+  cursor: grabbing;
+}
+
+.cropper-stage img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* Shows the circle the photo is cut to in lists. The whole square is what gets saved. */
+.cropper-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 400px rgba(17, 17, 17, 0.5);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+
+.cropper-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cropper-zoom input {
+  flex: 1;
+  min-height: 44px;
+  accent-color: var(--orange);
+}
+
+.cropper-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .profile-card {
@@ -2907,6 +3035,11 @@ input[type='file']:focus-visible + .file-button,
   display: block;
 }
 
+.admin-photo-square img {
+  width: 120px;
+  height: 120px;
+}
+
 .contact-line {
   margin: 0;
   display: flex;
@@ -3462,6 +3595,12 @@ input[type='file']:focus-visible + .file-button,
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .admin-tabs {
   display: flex;

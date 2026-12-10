@@ -23,7 +23,7 @@ import { MAX_CHAT_PHOTOS, cachedPhotoLink, forgetPhotoLink, photoLinks, photosLe
 import { PHOTO_ERRORS, shrinkPhoto } from '../lib/photos.js'
 import PhotoViewer from '../components/PhotoViewer.jsx'
 import { BackIcon, BallIcon, PhotoIcon, CloseIcon, CopyIcon, EditIcon, ForwardIcon, MoreIcon, ReplyIcon, SelectIcon, TrashIcon } from '../components/Icons.jsx'
-import { initialsOf } from '../components/ProfileCard.jsx'
+import Avatar from '../components/Avatar.jsx'
 
 const MAX_LENGTH = 1000
 const EDIT_MS = 15 * 60 * 1000
@@ -864,9 +864,7 @@ function Chat({ id }) {
         Inbox
       </Link>
       <header className="chat-head">
-        <span className="avatar" aria-hidden="true">
-          {initialsOf(chat.otherName)}
-        </span>
+        <Avatar id={chat.otherId} name={chat.otherName} photo={chat.otherPhoto} />
         <h1 className="chat-title">
           <PlayerName id={chat.otherId} name={chat.otherName} courtId={chat.otherCourtId} courtName={chat.otherCourtName} />
         </h1>

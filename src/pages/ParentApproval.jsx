@@ -115,6 +115,10 @@ export default function ParentApproval() {
         <ul className="rules">
           <li>Their username and the positions they play. Other players can see these. We suggest a username that doesn't include their real name.</li>
           <li>Their date of birth, their email and your email. Only CourtLink uses these, to apply the age rules and to ask for your approval.</li>
+          <li>
+            A profile photo, if they add one. Only they and the pioneers of a court they join can see it. Pioneers are the adults who lead a court's community
+            on CourtLink.
+          </li>
           <li>A home area, if they add one. Only they can see it.</li>
           <li>CourtLink never asks for their live location or phone number.</li>
         </ul>

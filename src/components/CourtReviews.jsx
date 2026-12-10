@@ -8,6 +8,7 @@ import { useCleanText } from '../lib/useCleanText.js'
 import { Sheet } from './Controls.jsx'
 import { Field, FormError } from './Form.jsx'
 import PlayerName from './PlayerName.jsx'
+import Avatar from './Avatar.jsx'
 import ReportButton from './ReportButton.jsx'
 import { StarInput, Stars, formatRating, ratingsWord } from './Stars.jsx'
 
@@ -178,7 +179,10 @@ export default function CourtReviews({ court }) {
               {reviews.slice(0, shown).map((r) => (
                 <li key={r.id} className="card review">
                   <div className="review-head">
-                    <PlayerName id={r.author_id} name={r.author_name} courtId={r.author_court_id} courtName={r.author_court_name} />
+                    <span className="person">
+                      <Avatar id={r.author_id} name={r.author_name} size="sm" />
+                      <PlayerName id={r.author_id} name={r.author_name} courtId={r.author_court_id} courtName={r.author_court_name} />
+                    </span>
                     <span className="muted">
                       {day(r.created_at)}
                       {r.edited && ' · edited'}
