@@ -37,6 +37,38 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
+    <script>
+      // If one of CourtLink's own files fails to load, this browser may be holding a broken copy of it.
+      // That can happen when the site is opened in the seconds while a new version goes live. Fetch a
+      // clean copy past the browser's store, then reload once. The flag stops it from looping, and the
+      // app clears it after it has started properly.
+      (function () {
+        var KEY = 'courtlink-reload';
+        function heal(url) {
+          try {
+            if (sessionStorage.getItem(KEY)) return;
+            sessionStorage.setItem(KEY, '1');
+          } catch (e) {
+            return;
+          }
+          var reload = function () { location.reload(); };
+          var own = url && url.indexOf(location.origin + '/') === 0;
+          if (own && window.fetch) fetch(url, { cache: 'reload' }).then(reload, reload);
+          else reload();
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (!t || t === window) return;
+          var url = t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '';
+          if (url && url.indexOf(location.origin + '/assets/') === 0) heal(url);
+        }, true);
+        // A part of the app that loads later (the map, for example) failed to load.
+        window.addEventListener('vite:preloadError', function (e) {
+          var m = /https?:\/\/[^\s'")]+/.exec((e.payload && e.payload.message) || '');
+          heal(m ? m[0] : '');
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

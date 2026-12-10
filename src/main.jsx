@@ -19,6 +19,13 @@ const report = (error, info) => {
 
 startErrorReveal()
 
+// The app's code loaded, so the one time reload in index.html may be used again if a file ever fails.
+try {
+  sessionStorage.removeItem('courtlink-reload')
+} catch {
+  // Storage is switched off in this browser. Nothing to clear.
+}
+
 ReactDOM.createRoot(document.getElementById('root'), { onCaughtError: report, onUncaughtError: report }).render(
   <React.StrictMode>
     <ErrorBoundary>
