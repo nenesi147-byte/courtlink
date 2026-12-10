@@ -22,6 +22,8 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [unconfirmed, setUnconfirmed] = useState(false)
+  // The email and password didn't match. Most often the person joined with Google and has no CourtLink password.
+  const [wrong, setWrong] = useState(false)
   const [resent, setResent] = useState('')
 
   useEffect(() => {
@@ -37,11 +39,13 @@ export default function Login() {
     }
     setBusy(true)
     setUnconfirmed(false)
+    setWrong(false)
     setResent('')
     try {
       await auth.signIn(email.trim(), password)
     } catch (err) {
       setUnconfirmed(/email not confirmed|email_not_confirmed/i.test(String(err?.message || err?.code || '')))
+      setWrong(/invalid login credentials|invalid_credentials/i.test(String(err?.message || err?.code || '')))
       setError(friendlyAuthError(err))
       setBusy(false)
     }
@@ -69,6 +73,12 @@ export default function Login() {
           {(p) => <input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         <FormError>{error}</FormError>
+        {wrong && (
+          <p className="field-help" style={{ margin: 0 }}>
+            If you joined with Google, you don't have a CourtLink password. Tap <strong>Continue with Google</strong> above instead. Your Google password
+            won't work here. Otherwise check the email address, or use “Forgot your password?” below.
+          </p>
+        )}
         {unconfirmed && (
           <button type="button" className="btn btn-secondary" onClick={resend} disabled={resent === 'Sending…'}>
             Send the confirmation email again
