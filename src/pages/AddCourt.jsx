@@ -10,7 +10,7 @@ import { findShortMapLink, formatLocation, looksLikeLink, metresBetween, parseLo
 import { MAX_PHOTOS_AT_ONCE, PHOTO_ERRORS, deletePhotos, shrinkPhoto, uploadPhotos } from '../lib/photos.js'
 import { Chip, SlideChoice } from '../components/Controls.jsx'
 import { Field, FormError } from '../components/Form.jsx'
-import { MapBoundary } from '../components/SafeMap.jsx'
+import { MapBoundary, MapHint } from '../components/SafeMap.jsx'
 import DataGate from '../components/DataGate.jsx'
 import BackButton from '../components/BackButton.jsx'
 import NotFound from './NotFound.jsx'
@@ -472,6 +472,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
           <p className="field-help" style={{ margin: 0 }}>
             Tap the map on the court itself, then drag the pin to adjust. Grey dots are courts already on CourtLink.
           </p>
+          <MapHint />
           <div className="map-box picker-box">
             <MapBoundary hint="Paste the court's location below instead.">
               <LocationPicker center={mapView.center} zoom={mapView.zoom} value={spot} onChange={pickSpot} otherCourts={cityCourts} />

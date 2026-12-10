@@ -2830,6 +2830,20 @@ fieldset {
   height: 320px;
 }
 
+/* How to move a map that sits in a scrolling page. */
+.map-hint {
+  margin: 0;
+}
+
+/* Dragging the pin with a finger moves the pin, not the page, and the map's two finger reminder stays quiet. */
+.picker-box .maplibregl-marker {
+  touch-action: none;
+}
+
+.pin-held .maplibregl-cooperative-gesture-screen {
+  display: none;
+}
+
 .picker-dot {
   width: 12px;
   height: 12px;

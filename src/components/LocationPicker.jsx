@@ -26,6 +26,8 @@ export default function LocationPicker({ center, zoom, value, onChange, otherCou
       center: value || center,
       zoom: value ? 16 : zoom,
       attributionControl: { compact: true },
+      // This map sits in the middle of a form: a swipe over it scrolls the form, two fingers move the map.
+      cooperativeGestures: true,
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.on('click', (e) => onChangeRef.current([e.lngLat.lng, e.lngLat.lat]))
@@ -68,6 +70,19 @@ export default function LocationPicker({ center, zoom, value, onChange, otherCou
     if (!pinRef.current) {
       const pin = new Marker({ color: '#ee6730', draggable: true }).setLngLat(value).addTo(map)
       pin.getElement().setAttribute('aria-label', 'Court pin. Drag to move it.')
+      // A finger on the pin is moving the pin, so the map's "use two fingers" reminder would be wrong then.
+      const box = map.getContainer()
+      let release
+      const hold = () => {
+        clearTimeout(release)
+        box.classList.add('pin-held')
+      }
+      const letGo = () => {
+        release = setTimeout(() => box.classList.remove('pin-held'), 400)
+      }
+      pin.getElement().addEventListener('touchstart', hold, { passive: true })
+      pin.getElement().addEventListener('touchend', letGo)
+      pin.getElement().addEventListener('touchcancel', letGo)
       pin.on('dragend', () => {
         const p = pin.getLngLat()
         onChangeRef.current([p.lng, p.lat])

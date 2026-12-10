@@ -1,3 +1,4 @@
+import { useMediaQuery } from '../lib/useMediaQuery.js'
 import { Component, Suspense, lazy } from 'react'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import MapStatus from './MapStatus.jsx'
@@ -78,6 +79,18 @@ export function MapBoundary({ hint = 'Courts and games are still listed on Explo
 function AskForWorker() {
   askForWorker()
   return null
+}
+
+// One line under (or beside) a map that sits in a scrolling page, saying how to move it.
+export function MapHint() {
+  const touch = useMediaQuery('(pointer: coarse)')
+  return (
+    <p className="field-help map-hint">
+      {touch
+        ? 'Use two fingers to move the map. One finger scrolls the page.'
+        : 'Drag to move the map. To zoom, hold Ctrl (⌘ on a Mac) and scroll, or use the + and − buttons.'}
+    </p>
+  )
 }
 
 export default function SafeMap(props) {

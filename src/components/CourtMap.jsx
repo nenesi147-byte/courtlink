@@ -27,7 +27,10 @@ function PinGraphic() {
 // Shows courts as pins and frames them all. Tapping a pin calls onSelect with the court's id.
 // `faded(court)` dims courts outside the chosen areas. With no courts, the map shows `bounds`
 // ([west, south, east, north]) if given, or `center` and `zoom`.
-export default function CourtMap({ courts, center, zoom, bounds = null, selectedId = null, onSelect, faded }) {
+// `inPage` is for a map that sits in a page people scroll: a swipe or the mouse wheel over it scrolls
+// the page, and moving the map takes two fingers (or Ctrl and the wheel). Without it the map would
+// swallow every scroll that starts on it. A map with a panel to itself leaves it off.
+export default function CourtMap({ courts, center, zoom, bounds = null, selectedId = null, onSelect, faded, inPage = false }) {
   const box = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
@@ -52,6 +55,7 @@ export default function CourtMap({ courts, center, zoom, bounds = null, selected
       style: STYLES[theme] || STYLES.light,
       ...start,
       attributionControl: { compact: true },
+      cooperativeGestures: inPage,
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.on('moveend', () => {

@@ -6,7 +6,7 @@ import { inPlace, inSearchArea } from '../lib/filters.js'
 import { addCourtLink, placeView } from '../lib/placeView.js'
 import { useSearch } from '../lib/search.jsx'
 import SearchArea from '../components/SearchArea.jsx'
-import SafeMap from '../components/SafeMap.jsx'
+import SafeMap, { MapHint } from '../components/SafeMap.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 export default function MapPage() {
@@ -34,8 +34,9 @@ function MapReady() {
     <div className="page">
       <h1 className="visually-hidden">Map of courts</h1>
       <SearchArea />
+      <MapHint />
       <div className="map-box">
-        <SafeMap courts={placeCourts} {...view.map} onSelect={openCourt} faded={faded} />
+        <SafeMap courts={placeCourts} {...view.map} onSelect={openCourt} faded={faded} inPage />
       </div>
       <p className="muted">
         {placeCourts.length
