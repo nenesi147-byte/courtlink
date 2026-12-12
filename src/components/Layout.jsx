@@ -45,6 +45,9 @@ export default function Layout() {
   // The bottom bar's highlight sits on the tab you're in, and can be slid along the bar to another one.
   const tab = PHONE_LINKS.findIndex(({ to, end }) => (end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)))
   const slide = useSlide({ count: PHONE_LINKS.length, chosen: tab, onPick: (i) => navigate(PHONE_LINKS[i].to) })
+  // The same on a computer's top bar, with the mouse.
+  const topTab = DESKTOP_LINKS.findIndex(({ to, end }) => (end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)))
+  const topSlide = useSlide({ count: DESKTOP_LINKS.length, chosen: topTab, onPick: (i) => navigate(DESKTOP_LINKS[i].to), watch: unread })
 
   // A new page starts at the top. Going back keeps the browser's own scroll position.
   useEffect(() => {
@@ -58,9 +61,18 @@ export default function Layout() {
           <Logo />
           <span>CourtLink</span>
         </Link>
-        <nav className="topnav" aria-label="Main">
-          {DESKTOP_LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+        <nav ref={topSlide.ref} className={`topnav${topSlide.state}`} aria-label="Main" {...topSlide.handlers}>
+          <span className="slide-mark" aria-hidden="true" style={topSlide.markStyle} />
+          {DESKTOP_LINKS.map((link, i) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) => (isActive ? 'active' : '')}
+              draggable={false}
+              data-slide-item=""
+              data-on={i === topSlide.shown}
+            >
               {link.label}
               {badge(link.to)}
             </NavLink>

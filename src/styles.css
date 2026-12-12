@@ -1254,6 +1254,8 @@ fieldset {
 }
 
 .avatar-btn {
+  /* No space inside, or the browser's own button padding squeezes a photo into an oval. */
+  padding: 0;
   font-weight: 700;
   font-size: 14px;
   color: var(--orange);
@@ -3432,6 +3434,14 @@ input[type='file']:focus-visible + .file-button,
   overflow-wrap: anywhere;
 }
 
+/* Who made CourtLink, at the foot of a page. */
+.credit {
+  margin: 8px 0 0;
+  color: var(--mu);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Browser storage notice ---------- */
 
 .storage-notice {
@@ -4258,7 +4268,8 @@ kbd {
 
 /* A highlight you can slide with a finger (useSlide): choice pills, two way switches and the bottom bar. */
 .slide-choice,
-.bottomnav {
+.bottomnav,
+.topnav {
   isolation: isolate;
   touch-action: pan-y;
   -webkit-user-select: none;
@@ -4350,6 +4361,32 @@ kbd {
 
 .bottomnav > .slide-mark {
   border-radius: 12px;
+}
+
+/* A computer's top bar: the same highlight, moved with the mouse. */
+.topnav {
+  position: relative;
+}
+
+.topnav > .slide-mark {
+  border-radius: 10px;
+}
+
+.topnav > .slide-mark::before {
+  background: var(--sf2);
+  box-shadow: inset 0 -3px 0 var(--orange);
+}
+
+.topnav a,
+.topnav a.active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--tx2);
+  transition: color 0.2s;
+}
+
+.topnav a[data-on='true'] {
+  color: var(--tx);
 }
 
 .bottomnav > .slide-mark::before {

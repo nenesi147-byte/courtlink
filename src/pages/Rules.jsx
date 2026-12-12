@@ -1,4 +1,5 @@
 import BackButton from '../components/BackButton.jsx'
+import Credit from '../components/Credit.jsx'
 import { useTitle } from '../lib/useTitle.js'
 
 export default function Rules() {
@@ -21,6 +22,7 @@ export default function Rules() {
           <li>Breaking these rules can get your account suspended or removed.</li>
         </ul>
       </div>
+      <Credit />
     </div>
   )
 }

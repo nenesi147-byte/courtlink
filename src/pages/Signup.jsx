@@ -9,6 +9,7 @@ import { useTitle } from '../lib/useTitle.js'
 import GoogleButton from '../components/GoogleButton.jsx'
 import UsernameField from '../components/UsernameField.jsx'
 import { USERNAME_HELP, usernameProblem } from '../lib/username.js'
+import Credit from '../components/Credit.jsx'
 import { supabase } from '../lib/supabase.js'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
@@ -185,6 +186,7 @@ export default function Signup() {
       <p className="muted">
         Already have an account? <Link to={`/login?next=${encodeURIComponent(next)}`}>Log in</Link>
       </p>
+      <Credit />
     </div>
   )
 }

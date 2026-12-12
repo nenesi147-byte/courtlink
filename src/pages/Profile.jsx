@@ -10,6 +10,7 @@ import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
 import MenuList from '../components/MenuList.jsx'
 import { EditIcon, FeedbackIcon, PhoneIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
+import Credit from '../components/Credit.jsx'
 import { useInstallAction } from '../components/Install.jsx'
 
 const ASKED_LABEL = { pending: 'Waiting for the organizer', accepted: "You're in", declined: 'Declined' }
@@ -159,6 +160,7 @@ export default function Profile() {
         </section>
       )}
 
+      <Credit />
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { useBlocks } from '../lib/blocks.jsx'
 import { friendlyDbError } from '../lib/inbox.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import { CONTACT_EMAIL } from '../lib/site.js'
+import Credit from '../components/Credit.jsx'
 import { onStorageChoice, setStorageChoice, storageChoice } from '../lib/storage.js'
 
 const MIN_PASSWORD = 8
@@ -94,6 +95,7 @@ export default function Settings() {
         <Link to="/privacy">Privacy notice</Link>
         <a href={`mailto:${CONTACT_EMAIL}`}>Contact: {CONTACT_EMAIL}</a>
       </nav>
+      <Credit />
     </div>
   )
 }

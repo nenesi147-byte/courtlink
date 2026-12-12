@@ -2,6 +2,7 @@ import BackButton from '../components/BackButton.jsx'
 import Markdown from '../components/Markdown.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import terms from '../content/terms.md?raw'
+import Credit from '../components/Credit.jsx'
 import privacy from '../content/privacy.md?raw'
 
 const PAGES = {
@@ -19,6 +20,7 @@ export default function Legal({ page }) {
       <div className="card">
         <Markdown source={source} skipTitle />
       </div>
+      <Credit />
     </div>
   )
 }
