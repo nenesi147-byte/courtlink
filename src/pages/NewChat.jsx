@@ -126,7 +126,7 @@ export default function NewChat() {
 
   return (
     <div className="chat-page">
-      <Link className="btn-text phone-only chat-back" to="/inbox">
+      <Link className="btn-text phone-only chat-back" to="/inbox" data-back="">
         <BackIcon />
         Inbox
       </Link>

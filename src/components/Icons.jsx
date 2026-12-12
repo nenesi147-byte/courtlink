@@ -60,6 +60,13 @@ export const SettingsIcon = (p) => (
   </svg>
 )
 
+export const KeyboardIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2" />
+    <path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" />
+  </svg>
+)
+
 export const MoonIcon = (p) => (
   <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />

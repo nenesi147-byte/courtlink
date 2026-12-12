@@ -95,7 +95,7 @@ function EditGate() {
   if (game.cancelledBy || game.status === 'cancelled' || game.startsAt <= new Date()) {
     return (
       <div className="page page-narrow">
-        <BackButton />
+        <BackButton esc={false} />
         <h1 className="page-title">Edit game</h1>
         <p className="note-warm">This game has already started or was cancelled, so it can't be changed.</p>
         <Link className="btn btn-secondary" to={`/games/${game.id}`}>
@@ -278,7 +278,7 @@ function CreateForm({ game = null }) {
 
   return (
     <div className="page page-narrow create-page">
-      {editing && <BackButton />}
+      {editing && <BackButton esc={false} />}
       <h1 className="page-title">{editing ? 'Edit game' : 'Create a game'}</h1>
       <div className="create-layout">
         <form id="create-game" className="card form" onSubmit={submit} noValidate>

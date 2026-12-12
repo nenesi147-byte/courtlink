@@ -10,6 +10,7 @@ import { useGameLine } from './Inbox.jsx'
 import { dayKey, dividerLabel, fullStamp, shortTime } from '../lib/chatTime.js'
 import { useLongPress } from '../lib/useLongPress.js'
 import BlockButton from '../components/BlockButton.jsx'
+import { escapeUsed } from '../lib/escape.js'
 import { useBlocks } from '../lib/blocks.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
@@ -586,6 +587,8 @@ function Chat({ id }) {
       if (selecting) stopSelecting()
       else if (editing) stopEditing()
       else if (replyTo) setReplyTo(null)
+      else return
+      escapeUsed(e)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -862,7 +865,7 @@ function Chat({ id }) {
 
   return (
     <div className="chat-page">
-      <Link className="btn-text phone-only chat-back" to="/inbox">
+      <Link className="btn-text phone-only chat-back" to="/inbox" data-back="">
         <BackIcon />
         Inbox
       </Link>

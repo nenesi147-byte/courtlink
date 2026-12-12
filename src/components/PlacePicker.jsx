@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useData } from '../lib/data.jsx'
 import { DESKTOP, useMediaQuery } from '../lib/useMediaQuery.js'
+import { escapeUsed } from '../lib/escape.js'
 import { CloseIcon } from './Icons.jsx'
 
 // Choose a place: country, then state (or province, region...), then optionally a city.
@@ -123,7 +124,9 @@ function PlacePanel({ value, mode, title, onClose, onPick }) {
   useEffect(() => {
     const opener = document.activeElement
     const onKey = (e) => {
-      if (e.key === 'Escape') closeRef.current()
+      if (e.key !== 'Escape') return
+      escapeUsed(e)
+      closeRef.current()
     }
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'

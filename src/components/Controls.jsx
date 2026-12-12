@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useSlide } from '../lib/useSlide.js'
 import { CloseIcon } from './Icons.jsx'
+import { escapeUsed } from '../lib/escape.js'
 
 export function Chip({ on, onClick, children }) {
   return (
@@ -87,7 +88,9 @@ export function Sheet({ title, onClose, children }) {
   useEffect(() => {
     const opener = document.activeElement
     const onKey = (e) => {
-      if (e.key === 'Escape') closeRef.current()
+      if (e.key !== 'Escape') return
+      escapeUsed(e)
+      closeRef.current()
     }
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

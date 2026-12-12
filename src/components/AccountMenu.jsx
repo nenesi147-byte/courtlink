@@ -2,14 +2,17 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import Avatar from './Avatar.jsx'
-import { EditIcon, FeedbackIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
+import { EditIcon, FeedbackIcon, KeyboardIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
 import { promptInstall, useInstall } from '../lib/install.js'
+import { escapeUsed } from '../lib/escape.js'
+import { useShortcuts } from '../lib/shortcuts.jsx'
 
 // Desktop only: the button in the top bar that opens your profile, settings and log out.
 // Phones use the Profile tab in the bottom bar instead.
 export default function AccountMenu() {
   const auth = useAuth()
   const install = useInstall()
+  const shortcuts = useShortcuts()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
@@ -26,6 +29,7 @@ export default function AccountMenu() {
     }
     const onKey = (e) => {
       if (e.key === 'Escape') {
+        escapeUsed(e)
         setOpen(false)
         button.current?.focus()
       }
@@ -101,6 +105,19 @@ export default function AccountMenu() {
                 <ShieldIcon />
                 Admin review
               </Link>
+            )}
+            {shortcuts.available && (
+              <button
+                type="button"
+                className="account-menu-item"
+                onClick={() => {
+                  setOpen(false)
+                  shortcuts.showList()
+                }}
+              >
+                <KeyboardIcon />
+                Keyboard shortcuts
+              </button>
             )}
             {install.canPrompt && (
               <button

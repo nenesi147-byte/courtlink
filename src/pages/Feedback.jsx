@@ -69,7 +69,7 @@ export default function Feedback() {
 
   return (
     <div className="page page-narrow">
-      <BackButton />
+      <BackButton esc={false} />
       <h1 className="page-title">Send feedback</h1>
       {!auth.user ? (
         <div className="card" style={{ gap: 10 }}>

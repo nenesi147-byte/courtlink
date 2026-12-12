@@ -127,7 +127,7 @@ function EditCourtLoader({ id }) {
   if (court.addedBy !== auth.user.id) {
     return (
       <div className="page page-narrow">
-        <BackButton />
+        <BackButton esc={false} />
         <h1 className="page-title">Edit court</h1>
         <p className="note-warm">Only the person who added this court can edit it.</p>
       </div>
@@ -398,7 +398,7 @@ function CourtForm({ court = null, initialEmail = '' }) {
 
   return (
     <div className="page page-narrow">
-      <BackButton />
+      <BackButton esc={false} />
       <h1 className="page-title">{editing ? 'Edit court' : 'Add a court'}</h1>
       <p className="muted" style={{ marginTop: -6 }}>
         {editing

@@ -51,7 +51,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="page page-narrow">
-      <BackButton />
+      <BackButton esc={false} />
       <h1 className="page-title">Reset your password</h1>
       <p className="muted">Enter the email you signed up with. We'll send you a link to choose a new password.</p>
       <form className="card form" onSubmit={submit} noValidate>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { SlideChoice } from '../components/Controls.jsx'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Field, FormError } from '../components/Form.jsx'
+import { SlideChoice, Switch } from '../components/Controls.jsx'
+import { useShortcuts } from '../lib/shortcuts.jsx'
 import NotificationSettings from '../components/NotificationSettings.jsx'
 import { PrivateChatSettings } from '../components/ChatKeys.jsx'
 import BackButton from '../components/BackButton.jsx'
@@ -20,6 +21,13 @@ export default function Settings() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   useTitle('Settings')
+  // A link such as /settings#shortcuts opens on that section (after the page's own jump to the top).
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [hash])
   return (
     <div className="page page-narrow">
       <BackButton />
@@ -62,6 +70,7 @@ export default function Settings() {
       {auth.user && <NotificationSettings />}
       <Appearance />
       <BrowserStorage />
+      <KeyboardShortcuts />
       {auth.user && !auth.isTeen && <PrivateChatSettings />}
       {auth.user && <BlockedPlayers />}
       {auth.user && (
@@ -134,6 +143,55 @@ function BrowserStorage() {
           ? 'CourtLink remembers your login and chat key, light or dark mode, the last place you searched, and whether you closed the welcome message or the home screen tip.'
           : 'CourtLink remembers only your login and chat key. Light or dark mode and your last search reset on each visit, the welcome message can show again on your next visit, and the home screen tip stays hidden.'}
       </p>
+    </section>
+  )
+}
+
+// Computers only. The switch is saved on the account, so someone who needs the keys off (they can fire
+// by accident with voice control) turns them off once.
+function KeyboardShortcuts() {
+  const shortcuts = useShortcuts()
+  const [on, setOn] = useState(shortcuts.on)
+  const [error, setError] = useState('')
+  useEffect(() => setOn(shortcuts.on), [shortcuts.on])
+  if (!shortcuts.available) return null
+
+  async function change(next) {
+    setOn(next)
+    setError('')
+    try {
+      await shortcuts.setOn(next)
+    } catch {
+      setOn(!next)
+      setError("That didn't save. Try again.")
+    }
+  }
+
+  return (
+    <section className="card" style={{ gap: 10 }} aria-labelledby="shortcuts">
+      <h2 id="shortcuts" className="settings-title">
+        Keyboard shortcuts
+      </h2>
+      <div className="setting-switch">
+        <Switch
+          on={on}
+          onChange={change}
+          label="Use keyboard shortcuts"
+          description={
+            shortcuts.saved
+              ? "Single keys, like G to create a game. They don't run while you're typing."
+              : "Single keys, like G to create a game. They don't run while you're typing. Log in to save this choice."
+          }
+        />
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <button type="button" className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={shortcuts.showList}>
+        See the shortcuts
+      </button>
     </section>
   )
 }

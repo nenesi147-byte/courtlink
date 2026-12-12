@@ -31,6 +31,7 @@ import AddCourt, { EditCourt } from './pages/AddCourt.jsx'
 import { InboxProvider } from './lib/inbox.jsx'
 import { KeysProvider } from './lib/keys.jsx'
 import { BlocksProvider } from './lib/blocks.jsx'
+import { ShortcutsProvider } from './lib/shortcuts.jsx'
 import './lib/push.js'
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
       <InboxProvider>
       <BlocksProvider>
       <SearchProvider>
+      <ShortcutsProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Explore />} />
@@ -75,6 +77,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+      </ShortcutsProvider>
       </SearchProvider>
       </BlocksProvider>
       </InboxProvider>
