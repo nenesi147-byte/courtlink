@@ -9,7 +9,7 @@ import { ageFrom } from '../lib/dates.js'
 import { useTitle } from '../lib/useTitle.js'
 import ProfileCard from '../components/ProfileCard.jsx'
 import MenuList from '../components/MenuList.jsx'
-import { EditIcon, FeedbackIcon, PhoneIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
+import { ComputerIcon, EditIcon, FeedbackIcon, PhoneIcon, SettingsIcon, ShieldIcon } from '../components/Icons.jsx'
 import Credit from '../components/Credit.jsx'
 import { useInstallAction } from '../components/Install.jsx'
 
@@ -20,7 +20,13 @@ export default function Profile() {
   useTitle('Your profile')
   const auth = useAuth()
   const install = useInstallAction()
-  const installBar = install.available && { onClick: install.run, label: install.label, icon: PhoneIcon, hint: install.hint }
+  // A computer installs it in its own window, a phone adds it to the home screen: each has its own picture.
+  const installBar = install.available && {
+    onClick: install.run,
+    label: install.label,
+    icon: install.platform === 'other' ? ComputerIcon : PhoneIcon,
+    hint: install.hint,
+  }
   const { games, waitingGames, courts, ready, gameById, upcomingGamesAt } = useData()
   const home = usePlace(auth.privateProfile?.home_region, auth.privateProfile?.home_city)
   const [params] = useSearchParams()

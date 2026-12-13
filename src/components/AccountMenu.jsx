@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import Avatar from './Avatar.jsx'
-import { EditIcon, FeedbackIcon, KeyboardIcon, LogOutIcon, PersonIcon, PhoneIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
+import { ComputerIcon, EditIcon, FeedbackIcon, KeyboardIcon, LogOutIcon, PersonIcon, SettingsIcon, ShieldIcon } from './Icons.jsx'
 import { promptInstall, useInstall } from '../lib/install.js'
 import { escapeUsed } from '../lib/escape.js'
 import { useShortcuts } from '../lib/shortcuts.jsx'
@@ -128,7 +128,7 @@ export default function AccountMenu() {
                   promptInstall()
                 }}
               >
-                <PhoneIcon />
+                <ComputerIcon />
                 Install CourtLink
               </button>
             )}

@@ -140,6 +140,15 @@ export const LogOutIcon = (p) => (
   </svg>
 )
 
+// Installing on a computer: a screen with an arrow coming down into it.
+export const ComputerIcon = (p) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
+    <rect x="2.5" y="3.5" width="19" height="13" rx="2" />
+    <path d="M8.5 20.5h7M12 16.5v4" />
+    <path d="M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5" />
+  </svg>
+)
+
 export const PhoneIcon = (p) => (
   <svg width="20" height="20" viewBox="0 0 24 24" {...base} {...p}>
     <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
