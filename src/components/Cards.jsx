@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useData } from '../lib/data.jsx'
 import { RatingLine } from './Stars.jsx'
+import { LockIcon } from './Icons.jsx'
 
 // preview: shows the card as it will look, without linking anywhere (used while creating a game).
 export function GameCard({ game, showCourt = true, preview = false }) {
@@ -35,6 +36,12 @@ export function GameCard({ game, showCourt = true, preview = false }) {
         <span className="pill">{game.cost}</span>
         {court && <span className="pill">{court.typeLabel}</span>}
         <span className={teenOk ? 'pill pill-ink' : 'pill'}>{game.age}</span>
+        {game.private && (
+          <span className="pill pill-private">
+            <LockIcon width="12" height="12" />
+            Private
+          </span>
+        )}
       </span>
     </Wrap>
   )

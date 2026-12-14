@@ -147,6 +147,7 @@ function CreateForm({ game = null }) {
           paid: !game.isFree,
           amount: game.isFree ? '' : String(game.cost || '').replace(/[^0-9]/g, ''),
           age: game.ageRule,
+          private: game.private,
         }
       : {
           courtId: pickedCourt ? pickedCourt.id : '',
@@ -159,6 +160,7 @@ function CreateForm({ game = null }) {
           paid: false,
           amount: '',
           age: 'adults',
+          private: false,
         }
   )
   const [errors, setErrors] = useState({})
@@ -203,6 +205,7 @@ function CreateForm({ game = null }) {
     open: Math.max(open || 0, 0),
     total: Number(form.total) || 0,
     age: form.age === '13plus' ? 'Open to 13 and over' : 'Adults only',
+    private: form.private,
   }
 
   // A new format resets the player count to that format's usual size. When editing, players who are
@@ -251,6 +254,15 @@ function CreateForm({ game = null }) {
         setBusy(false)
         return
       }
+      // Public or private is saved on its own. Players aren't told about it: nothing changes for them.
+      if (form.private !== game.private) {
+        const { error: seenError } = await supabase.rpc('set_game_visibility', { p_game: game.id, p_visibility: form.private ? 'private' : 'public' })
+        if (seenError) {
+          setFormError(friendlyGameError(seenError))
+          setBusy(false)
+          return
+        }
+      }
       await data.reload()
       navigate(`/games/${game.id}?saved=1`, { replace: true })
       return
@@ -266,6 +278,7 @@ function CreateForm({ game = null }) {
       p_is_free: !form.paid,
       p_cost_amount: form.paid ? Math.round(Number(form.amount)) : null,
       p_age_rule: form.age,
+      p_visibility: form.private ? 'private' : 'public',
     })
     if (error) {
       setFormError(friendlyGameError(error))
@@ -360,7 +373,7 @@ function CreateForm({ game = null }) {
             </p>
           )}
 
-          <h2 className="form-section">{editing ? 'Cost' : 'Cost and who can join'}</h2>
+          <h2 className="form-section">{editing ? 'Cost and who can find it' : 'Cost and who can join'}</h2>
           <div className="filter-group" role="group" aria-label="Cost">
             <span className="label">Cost</span>
             <SlideChoice
@@ -401,13 +414,35 @@ function CreateForm({ game = null }) {
             )}
           </div>}
 
+          <div className="filter-group" role="group" aria-label="Who can find it">
+            <span className="label">Who can find it</span>
+            <SlideChoice
+              options={[
+                { value: false, label: 'Public' },
+                { value: true, label: 'Private' },
+              ]}
+              value={Boolean(form.private)}
+              onPick={(choice) => set('private', choice)}
+            />
+            <p className="field-help">
+              {form.private
+                ? "Only people you send the link to can open it and ask to join. It won't show on Explore, the map or the court's page."
+                : "Anyone on CourtLink can find it on Explore, the map and the court's page."}
+              {form.private && editing && !game.private && ' People who already have the link can still open it.'}
+            </p>
+          </div>
+
         </form>
 
         <aside className="create-aside" aria-label="Preview and publish">
           <span className="label">Preview</span>
           <GameCard game={preview} preview />
           <p className="field-help" style={{ margin: 0 }}>
-            {editing ? 'Players who joined or asked to join will be told what changed.' : "This is how your game will show on Explore and on the court's page."}
+            {editing
+              ? 'Players who joined or asked to join will be told what changed.'
+              : form.private
+                ? 'This is how your game will look to the people you send the link to.'
+                : "This is how your game will show on Explore and on the court's page."}
           </p>
           <FormError>{formError}</FormError>
           <button type="submit" form="create-game" className="btn btn-primary" disabled={busy}>

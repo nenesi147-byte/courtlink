@@ -359,6 +359,13 @@ function Chat({ id }) {
         return
       }
       const found = Object.fromEntries((rows || []).map((g) => [g.id, g]))
+      // A private game sent in this chat isn't in the lists of someone who hasn't asked to join it yet,
+      // but its card opens it, the same as its link would.
+      const unlisted = missing.filter((g) => !found[g]).slice(0, 20)
+      const opened = await Promise.all(unlisted.map((g) => supabase.rpc('game_by_link', { p_id: g }).then((r) => r.data || null, () => null)))
+      opened.forEach((g) => {
+        if (g) found[g.id] = g
+      })
       setGames((prev) => ({ ...prev, ...Object.fromEntries(missing.map((g) => [g, found[g] || null])) }))
       loadYou(missing)
     },

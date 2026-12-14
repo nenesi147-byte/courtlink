@@ -9,7 +9,8 @@ import { SendGameSheet } from './MessageSheets.jsx'
 // Share a game with friends: one of your CourtLink chats, the phone's own share sheet,
 // WhatsApp, or a link to copy.
 // The link opens the game listing; joining still goes through the usual checks.
-export default function ShareGame({ game, court, city, prominent = false }) {
+// For a private game, only its organizer gets this, and the words say the link is the way in.
+export default function ShareGame({ game, court, city, prominent = false, privateGame = false }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [sending, setSending] = useState(false)
@@ -43,12 +44,14 @@ export default function ShareGame({ game, court, city, prominent = false }) {
   return (
     <div className="share-box">
       <button type="button" className={prominent ? 'btn btn-primary' : 'btn btn-secondary'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        Share this game
+        {privateGame ? 'Send the link' : 'Share this game'}
       </button>
       {open && (
         <div className="share-panel" role="group" aria-label="Share this game">
           <p className="field-help" style={{ margin: 0 }}>
-            Friends see this game's details. To join, they create a free account and ask the organizer, like anyone else.
+            {privateGame
+              ? "This game is private: only people with this link can open it. To join, they ask you, like anyone else. Anyone you send it to can pass it on, so send it to people you'd play with."
+              : "Friends see this game's details. To join, they create a free account and ask the organizer, like anyone else."}
           </p>
           <div className="share-actions">
             {canChat && (

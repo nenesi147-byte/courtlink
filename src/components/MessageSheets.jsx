@@ -265,7 +265,9 @@ export function PickGameSheet({ onClose, onPick }) {
     const court = data.courtById(g.court)
     return !q || [g.format, g.skill, court?.name, court?.area].some((x) => x && x.toLowerCase().includes(q))
   }
-  const upcoming = data.games.filter((g) => g.startsAt.getTime() > now && matches(g))
+  // Private games are the organizer's to hand out, so only their own private games are offered here.
+  const shareable = [...data.games, ...(data.privateGames || []).filter((g) => g.organizer?.id === me)].sort((a, b) => a.startsAt - b.startsAt)
+  const upcoming = shareable.filter((g) => g.startsAt.getTime() > now && matches(g))
   const isMine = (g) => g.organizer?.id === me || mine[g.id]
   const yours = upcoming.filter(isMine)
   const others = upcoming.filter((g) => !isMine(g)).slice(0, 30)
@@ -291,7 +293,7 @@ export function PickGameSheet({ onClose, onPick }) {
               {court.name}, {court.area}
             </span>
           )}
-          {tag && <span className="game-share-you">{tag}</span>}
+          {tag && <span className="game-share-you">{tag}{g.private ? ' · Private' : ''}</span>}
         </button>
       </li>
     )

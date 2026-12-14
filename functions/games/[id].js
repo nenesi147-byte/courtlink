@@ -8,17 +8,29 @@ const PUBLIC_KEY = 'sb_publishable_JVkHTFVR4E1E1VGx6Tc5MQ_8Lfekf1H'
 const FIELDS =
   'format,skill,starts_at,cost_label,spots_total,spots_filled,age_rule,status,court:courts(name,area,city:cities(name,timezone),region:regions(name,timezone))'
 
-async function loadGame(base, id) {
+const COURT_FIELDS = 'name,area,city:cities(name,timezone),region:regions(name,timezone)'
+
+async function getJson(url, init, signal) {
+  const res = await fetch(url, { ...init, headers: { apikey: PUBLIC_KEY, accept: 'application/json', ...(init?.headers || {}) }, signal })
+  return res.ok ? res.json() : null
+}
+
+// A public game comes straight from the list. A private one isn't in any list, but whoever has its link
+// can open it, so its preview is built the same way, from its link.
+export async function loadGame(base, id) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 2500)
   try {
-    const res = await fetch(`${base}/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=${FIELDS}`, {
-      headers: { apikey: PUBLIC_KEY, accept: 'application/json' },
-      signal: controller.signal,
-    })
-    if (!res.ok) return null
-    const rows = await res.json()
-    return Array.isArray(rows) && rows[0] ? rows[0] : null
+    const rows = await getJson(`${base}/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=${FIELDS}`, {}, controller.signal)
+    if (Array.isArray(rows) && rows[0]) return rows[0]
+    const game = await getJson(
+      `${base}/rest/v1/rpc/game_by_link`,
+      { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p_id: id }) },
+      controller.signal
+    )
+    if (!game || !game.court_id) return null
+    const courts = await getJson(`${base}/rest/v1/courts?id=eq.${encodeURIComponent(game.court_id)}&select=${COURT_FIELDS}`, {}, controller.signal)
+    return Array.isArray(courts) && courts[0] ? { ...game, court: courts[0] } : null
   } finally {
     clearTimeout(timer)
   }

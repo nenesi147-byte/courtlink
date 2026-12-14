@@ -13,6 +13,7 @@ import NotFound from './NotFound.jsx'
 import { useTitle } from '../lib/useTitle.js'
 import ReportButton from '../components/ReportButton.jsx'
 import PlayerName from '../components/PlayerName.jsx'
+import { LockIcon } from '../components/Icons.jsx'
 
 const NOTE_MAX = 300
 const STATUS_ORDER = { pending: 0, accepted: 1, declined: 2, withdrawn: 3 }
@@ -31,7 +32,7 @@ function GameReady() {
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { gameById, courtById, placeOf, isUpcoming, reload } = useData()
+  const { gameById, openGame, linkedTried, courtById, placeOf, isUpcoming, reload } = useData()
   const auth = useAuth()
   const inbox = useInbox()
   const blocks = useBlocks()
@@ -110,8 +111,30 @@ function GameReady() {
     }
   }, [waitingCourt, me])
 
-  useTitle(game && court ? `${game.format} at ${court.name}` : 'Game not found')
+  // A game that isn't in this person's lists, such as a private game opened from its link, is looked up by itself.
+  const [linkFailed, setLinkFailed] = useState(false)
+  const lookUp = !game && !linkedTried(id)
+  useEffect(() => {
+    if (!lookUp) return
+    setLinkFailed(false)
+    openGame(id).catch(() => setLinkFailed(true))
+  }, [lookUp, id, openGame])
+
+  useTitle(game && court ? `${game.format} at ${court.name}` : lookUp ? 'Game' : 'Game not found')
+  if (lookUp && !linkFailed) return <div className="page"><div className="skeleton" aria-label="Loading the game" /></div>
+  if (lookUp && linkFailed) {
+    return (
+      <div className="page page-narrow">
+        <BackButton />
+        <p className="note-warm" role="alert">We couldn't load this game. Check your connection and try again.</p>
+        <button type="button" className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={() => { setLinkFailed(false); openGame(id).catch(() => setLinkFailed(true)) }}>
+          Try again
+        </button>
+      </div>
+    )
+  }
   if (!game || !court) return <NotFound what="game" />
+  const isPrivate = Boolean(game.private)
 
   const city = placeOf(court)
   const full = game.open <= 0
@@ -218,7 +241,7 @@ function GameReady() {
     action = (
       <div className="card organizer-card">
         <span className="label">You're organizing this game</span>
-        {!started && !full && !waiting && <ShareGame game={game} court={court} city={city} prominent />}
+        {!started && !full && !waiting && <ShareGame game={game} court={court} city={city} prominent privateGame={isPrivate} />}
         <h2 style={{ margin: 0, fontSize: 17 }}>Requests</h2>
         {requests === null && <p className="muted">Loading requests…</p>}
         {requests?.length === 0 && <p className="muted">No requests yet. When players ask to join, they show up here and in your Inbox.</p>}
@@ -468,7 +491,9 @@ function GameReady() {
       )}
       {params.get('posted') === '1' && mine && !waiting && (
         <p className="note-warm" role="status">
-          Your game is live. Players in {city?.name} can find it on Explore now.
+          {isPrivate
+            ? "Your private game is ready. It won't show on Explore, so send the link to the players you want."
+            : `Your game is live. Players in ${city?.name} can find it on Explore now.`}
         </p>
       )}
       {waiting && (
@@ -491,6 +516,16 @@ function GameReady() {
           {court.name}, {court.area}, {city?.name}
         </span>
       </div>
+      {isPrivate && (
+        <p className="private-note">
+          <LockIcon width="16" height="16" />
+          <span>
+            {mine
+              ? "Private game. It isn't on Explore, the map or the court's page. Only people with the link can open it and ask to join."
+              : "Private game. Only people with the link can open it. Ask to join like any other game."}
+          </span>
+        </p>
+      )}
       {game.editedAt && (
         <p className="muted" style={{ margin: 0 }}>
           The organizer changed this game on {game.editedAt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: game.timezone || undefined })}.
@@ -524,7 +559,7 @@ function GameReady() {
 
       {action}
 
-      {!mine && !noOrganizer && !started && !waiting && <ShareGame game={game} court={court} city={city} />}
+      {!mine && !noOrganizer && !started && !waiting && !isPrivate && <ShareGame game={game} court={court} city={city} />}
 
       {!auth.user && !noOrganizer && (
         <p className="muted" style={{ fontSize: 13 }}>

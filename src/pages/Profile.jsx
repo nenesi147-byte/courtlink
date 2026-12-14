@@ -27,7 +27,7 @@ export default function Profile() {
     icon: install.platform === 'other' ? ComputerIcon : PhoneIcon,
     hint: install.hint,
   }
-  const { games, waitingGames, courts, ready, gameById, upcomingGamesAt } = useData()
+  const { games, waitingGames, privateGames, courts, ready, gameById, upcomingGamesAt } = useData()
   const home = usePlace(auth.privateProfile?.home_region, auth.privateProfile?.home_city)
   const [params] = useSearchParams()
   const [asked, setAsked] = useState(null)
@@ -70,7 +70,7 @@ export default function Profile() {
 
   const priv = auth.privateProfile
   const age = priv?.date_of_birth ? ageFrom(priv.date_of_birth) : null
-  const myGames = [...waitingGames, ...games].filter((g) => g.organizer?.id === auth.user.id && g.startsAt > new Date()).sort((a, b) => a.startsAt - b.startsAt)
+  const myGames = [...waitingGames, ...privateGames, ...games].filter((g) => g.organizer?.id === auth.user.id && g.startsAt > new Date()).sort((a, b) => a.startsAt - b.startsAt)
   const canOrganize = !auth.isTeen && !auth.isLocked
   const myCourts = courts.filter((c) => c.addedBy === auth.user.id)
 

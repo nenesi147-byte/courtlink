@@ -114,11 +114,18 @@ function toGame(row, timezone) {
     // A game at a court whose pioneers approve games first is 'waiting' until one of them says yes.
     // Only its organizer, those pioneers and admins are sent it.
     waiting: row.status === 'pending',
+    // A private game stays out of every list. Its organizer and players who asked to join are sent it,
+    // and anyone with its link can open it (see openGame below).
+    private: row.visibility === 'private',
   }
 }
 
+// Games that lists load: open or waiting, from six hours ago on.
+const SINCE_MS = 6 * 60 * 60 * 1000
+const listable = (row) => ['open', 'pending'].includes(row.status) && new Date(row.starts_at).getTime() >= Date.now() - SINCE_MS
+
 async function loadAll() {
-  const since = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
+  const since = new Date(Date.now() - SINCE_MS).toISOString()
   const [countries, courts, games] = await Promise.all([
     supabase.from('countries').select('*').order('name'),
     supabase.from('courts').select('*, manager:profiles(display_name), region:regions(*), city:cities(*)').order('name'),
@@ -144,12 +151,15 @@ async function loadAll() {
   const courtIds = new Set(courtList.map((c) => c.id))
   // Leftover sample games from the demo days are skipped.
   const all = games.data.filter((g) => !g.is_sample && courtIds.has(g.court_id)).map((g) => toGame(g, zoneByCourt.get(g.court_id)))
-  // Lists and the map only ever show public games. Waiting ones are kept apart for the few people who can see them.
+  // Lists and the map only ever show public games. Waiting ones are kept apart for the few people who can see them,
+  // and so are private ones, for their organizer and the players who asked to join.
   return {
     countries: countries.data.map(toCountry),
     courts: courtList,
-    games: all.filter((g) => !g.waiting),
+    games: all.filter((g) => !g.waiting && !g.private),
     waitingGames: all.filter((g) => g.waiting),
+    privateGames: all.filter((g) => !g.waiting && g.private),
+    zoneByCourt,
     regions,
     cities,
   }
@@ -157,7 +167,9 @@ async function loadAll() {
 
 export function DataProvider({ children }) {
   const { ready: authReady, user } = useAuth()
-  const [state, setState] = useState({ status: 'loading', countries: [], courts: [], games: [], waitingGames: [], error: null })
+  const [state, setState] = useState({ status: 'loading', countries: [], courts: [], games: [], waitingGames: [], privateGames: [], zoneByCourt: new Map(), error: null })
+  // Games opened from a link that aren't in this person's lists, such as a private game they haven't asked to join.
+  const [linked, setLinked] = useState(() => new Map())
   // Places loaded so far. Kept outside the games and courts so a reload doesn't throw them away.
   const [places, setPlaces] = useState({ regions: new Map(), cities: new Map(), regionsOf: new Map(), citiesOf: new Map() })
   const loading = useRef(new Map())
@@ -182,6 +194,8 @@ export function DataProvider({ children }) {
       const { regions, cities, ...data } = await loadAll()
       addPlaces([...regions.values()], [...cities.values()])
       setState({ status: 'ready', ...data, error: null })
+      // Games opened from a link are looked up again when next needed, so they're never stale.
+      setLinked(new Map())
     } catch (error) {
       setState((s) => ({ ...s, status: 'error', error }))
     }
@@ -252,6 +266,19 @@ export function DataProvider({ children }) {
     [once, addPlaces]
   )
 
+  // Opens one game from its link. Gives the game, or null when there's no such game for this person.
+  const openGame = useCallback(
+    async (id) => {
+      const { data: row, error } = await supabase.rpc('game_by_link', { p_id: id })
+      if (error) throw error
+      const zone = row ? state.zoneByCourt.get(row.court_id) : null
+      const game = row && zone && listable(row) ? toGame(row, zone) : null
+      setLinked((m) => new Map(m).set(id, game))
+      return game
+    },
+    [state.zoneByCourt]
+  )
+
   const value = useMemo(() => {
     const now = () => new Date()
     const countryByCode = (code) => state.countries.find((c) => c.code === code) || null
@@ -260,7 +287,10 @@ export function DataProvider({ children }) {
     const regionsOf = (country) => (places.regionsOf.get(country) || null)?.map((id) => places.regions.get(id))
     const citiesOf = (region) => (places.citiesOf.get(region) || null)?.map((id) => places.cities.get(id))
     const courtById = (id) => state.courts.find((c) => c.id === id)
-    const gameById = (id) => state.games.find((g) => g.id === id) || state.waitingGames.find((g) => g.id === id)
+    const gameById = (id) =>
+      state.games.find((g) => g.id === id) || state.waitingGames.find((g) => g.id === id) || state.privateGames.find((g) => g.id === id) || linked.get(id) || null
+    // Whether openGame has been tried for this id: undefined while it hasn't.
+    const linkedTried = (id) => linked.has(id)
     const isUpcoming = (game) => game.startsAt > now()
     const upcomingGamesAt = (courtId) => state.games.filter((g) => g.court === courtId && isUpcoming(g))
     // Where a court is, as names: "Wuse II, Abuja" or "Third Ward, Texas".
@@ -294,10 +324,12 @@ export function DataProvider({ children }) {
       placeOf,
       courtById,
       gameById,
+      openGame,
+      linkedTried,
       isUpcoming,
       upcomingGamesAt,
     }
-  }, [state, places, load, setCourtRating, loadRegions, loadCities, loadRegion, loadCity])
+  }, [state, places, linked, load, openGame, setCourtRating, loadRegions, loadCities, loadRegion, loadCity])
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }
